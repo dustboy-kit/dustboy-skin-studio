@@ -30,7 +30,7 @@ accepted; the file must match its sha256 (the caller's, or the site's `<path>.sh
 the same check as an upload. Three ways to ask:
 
 - Gallery: **Send to board** opens `http://<board>/skin/install?...`, which asks before it installs.
-- HTTP: `curl -X POST -d '{"path":"skins/face.skin.wasm"}' http://<board>/skin/fetch`, then `GET /skin` (`fetch`).
+- HTTP: `curl -X POST -H 'Content-Type: application/json' -d '{"path":"skins/face.skin.wasm"}' http://<board>/skin/fetch`, then `GET /skin` (`fetch`).
 - MQTT: publish `{"path":"skins/face.skin.wasm"}` to `<mqtt_topic_prefix>/skin` (optional `"sha256"`).
 
 Upload a design: `POST http://<board>/skin` with the Studio's `.skin.wasm` (Content-Type
