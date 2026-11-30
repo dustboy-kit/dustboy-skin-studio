@@ -277,10 +277,11 @@ void Nc28Skin::event(int ev) {
 // ------------------------------------------------------------------ design lifecycle (main loop)
 // How busy the screen is: every LVGL refresh is timed (moving designs redraw all the time).
 // Over each 1 s window: the longest refresh and the share of time spent refreshing. A design that
-// moves gets fewer redraws when the screen is busy (nc28n_anim_budget): its rain slows down, the
-// sensors, wake word and web page keep their time. Target: refreshing <= 20% of the time.
+// moves gets fewer redraws when the screen is busy (nc28n_anim_slow): its rain falls slower, the
+// sensors, touch, wake word and web page keep their time. Target: refreshing 20..35% of the time.
 static uint32_t g_refr_t0, g_refr_win_t0, g_refr_win_busy, g_refr_win_worst;
-static volatile uint32_t g_refr_worst_us, g_refr_busy_pct, g_anim_budget = 12;
+static volatile uint32_t g_refr_worst_us, g_refr_busy_pct, g_anim_slow = 100, g_anim_areas_s;
+static uint32_t g_anim_areas_last;
 static void refr_event_(lv_event_t *e) {
   uint32_t now = (uint32_t) esp_timer_get_time();
   if (lv_event_get_code(e) == LV_EVENT_REFR_START) { g_refr_t0 = now; return; }
@@ -291,10 +292,13 @@ static void refr_event_(lv_event_t *e) {
   if (win >= 1000000) {
     g_refr_worst_us = g_refr_win_worst;
     g_refr_busy_pct = (uint32_t) ((uint64_t) g_refr_win_busy * 100 / win);
-    uint32_t b = g_anim_budget;
-    if (g_refr_busy_pct > 20) b = b > 1 ? b / 2 : 1;   // busy: halve at once
-    else if (g_refr_busy_pct < 10 && b < 24) b++;      // calm: grow slowly
-    if (b != g_anim_budget) { g_anim_budget = b; nc28n_anim_budget((int) b); }
+    uint32_t areas = nc28n_anim_areas();
+    g_anim_areas_s = (uint32_t) ((uint64_t) (areas - g_anim_areas_last) * 1000000 / win);
+    g_anim_areas_last = areas;
+    uint32_t sl = g_anim_slow;
+    if (g_refr_busy_pct > 35) sl = sl * 5 / 4 > 1000 ? 1000 : sl * 5 / 4;   // busy: slower at once
+    else if (g_refr_busy_pct < 20 && sl > 100) sl = sl > 110 ? sl - 10 : 100;   // room: faster, slowly
+    if (sl != g_anim_slow) { g_anim_slow = sl; nc28n_anim_slow((int) sl); }
     g_refr_win_t0 = now; g_refr_win_busy = 0; g_refr_win_worst = 0;
   }
 }
@@ -445,7 +449,8 @@ std::string Nc28Skin::status_json_() {
     s += ",\"load_ms\":" + std::to_string(last_load_ms_) + ",\"worst_update_us\":" + std::to_string(worst_update_us_);
     s += ",\"bundle_bytes\":" + std::to_string(active_ ? active_buf_.n : 0);
     s += ",\"refr_worst_ms\":" + std::to_string(g_refr_worst_us / 1000) + ",\"refr_busy_pct\":" + std::to_string(g_refr_busy_pct) +
-         ",\"anim_budget\":" + std::to_string(g_anim_budget);
+         ",\"anim_slow_pct\":" + std::to_string(g_anim_slow) +
+         ",\"anim_areas_s\":" + std::to_string(g_anim_areas_s) + ",\"page\":" + std::to_string(nc28n_page_shown());
   }
   SkinPref pc;
   {

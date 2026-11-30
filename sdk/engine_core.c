@@ -562,30 +562,34 @@ static void rain_init(rain_t *r) {
  * screen, so every tick has a budget of RAIN_CELLS cells over all rain widgets; a column that
  * does not fit waits for the next tick (the rain slows down instead of the board). */
 #define RAIN_DIM 2   /* the last letters of a trail are dim */
-/* Each dirty area is drawn AND sent to the panel on its own, with a fixed cost per area (measured
- * on NC-901: 24 one-letter areas a tick kept the screen 38..88% busy). So a column step dirties two
- * areas (head end, tail end), and a tick dirties at most rain_areas of them. The firmware lowers
- * this when the screen gets busy (engine_anim_budget); the Studio keeps the default. */
-static int rain_areas = 12, rain_budget;
-static void rain_cells(rain_t *r, int c, int row0, int row1, int rows) {   /* rows row0..row1 */
+/* What a redraw costs on NC-901 (measured): every LVGL refresh has a fixed cost of ~8..10 ms on top
+ * of its pixels, and LVGL keeps only 32 dirty areas before it redraws the whole screen. So a rain
+ * step moves EVERY column at once (one refresh per step, not one per column) and dirties few areas:
+ * 2 small ones per column (head end, tail end) when they fit in RAIN_AREAS, else one strip per
+ * column, else the whole box. The firmware slows every rain down when the screen gets busy
+ * (engine_anim_slow: 100 = the speed the design asked for, 200 = half of it). */
+#define RAIN_AREAS 24
+static int rain_slow = 100;
+static uint32_t rain_area_count;   /* areas dirtied so far: the firmware reports the rate */
+static void rain_cells(rain_t *r, int c0, int c1, int row0, int row1, int rows) {   /* columns c0..c1, rows row0..row1 */
   if (row0 < 0) row0 = 0;
   if (row1 >= rows) row1 = rows - 1;
   if (row0 > row1) return;
   lv_area_t a;
   lv_obj_get_content_coords(r->o, &a);
-  a.x1 += c * r->cw; a.x2 = a.x1 + r->cw - 1;
+  a.x2 = a.x1 + (c1 + 1) * r->cw - 1;
+  a.x1 += c0 * r->cw;
   a.y2 = a.y1 + (row1 + 1) * r->ch - 1;
   a.y1 += row0 * r->ch;
   lv_obj_invalidate_area(r->o, &a);
-  rain_budget--;
+  rain_area_count++;
 }
-static uint8_t rain_next;   /* which column goes first this tick: fair when the budget runs out */
 static void rain_step(rain_t *r) {
   int cols, rows;
   rain_grid(r, &cols, &rows);
   if (cols <= 0 || rows <= 0) return;
-  for (int i = 0; i < cols && rain_budget >= 2; i++) {
-    int c = (i + rain_next) % cols;
+  int mode = 2 * cols <= RAIN_AREAS ? 2 : cols <= RAIN_AREAS ? 1 : 0;   /* areas per column; 0 = the whole box */
+  for (int c = 0; c < cols; c++) {
     if (r->skip[c]) { r->skip[c]--; continue; }
     r->skip[c] = r->slow[c];
     int h = r->head[c];
@@ -595,13 +599,19 @@ static void rain_step(rain_t *r) {
     }
     h = ++r->head[c];
     if (h >= 0 && h < rows) r->cell[c * RAIN_ROWS + h] = (uint8_t) (rnd() % r->nchars);
-    rain_cells(r, c, h - 1, h, rows);                             /* new head + old head (now trail colour) */
-    rain_cells(r, c, h - r->trail, h - (r->trail - RAIN_DIM), rows);   /* the one that leaves + the one that turns dim */
+    if (mode == 1) rain_cells(r, c, c, h - r->trail, h, rows);   /* the whole trail */
+    if (mode == 2) {
+      rain_cells(r, c, c, h - 1, h, rows);                                 /* new head + old head (now trail colour) */
+      rain_cells(r, c, c, h - r->trail, h - (r->trail - RAIN_DIM), rows);  /* the one that leaves + the one that turns dim */
+    }
   }
-  rain_next = (uint8_t) (rain_next + 7);
-  if (rain_budget > 0) {   /* flicker: one letter of a trail changes */
+  if (mode == 0) rain_cells(r, 0, cols - 1, 0, rows - 1, rows);
+  else {   /* flicker: one letter of a trail changes (its column is redrawn anyway in strip mode) */
     int c = (int) (rnd() % cols), row = r->head[c] - 1 - (int) (rnd() % r->trail);
-    if (row >= 0 && row < rows) { r->cell[c * RAIN_ROWS + row] = (uint8_t) (rnd() % r->nchars); rain_cells(r, c, row, row, rows); }
+    if (row >= 0 && row < rows) {
+      r->cell[c * RAIN_ROWS + row] = (uint8_t) (rnd() % r->nchars);
+      if (mode == 2) rain_cells(r, c, c, row, row, rows);
+    }
   }
 }
 static int utf8_put(char *o, uint32_t u) {
@@ -706,11 +716,10 @@ static void anim_tick(lv_timer_t *t) {
       typing_show(a, b->o);
     }
   }
-  rain_budget = rain_areas;
   for (int i = 0; i < rain_n; i++) {
     rain_t *r = &rains[i];
     if (r->page != page_shown || !due(now, r->due)) continue;
-    r->due = now + r->period;
+    r->due = now + (uint32_t) r->period * (uint32_t) rain_slow / 100;
     rain_init(r);
     rain_step(r);
   }
@@ -1077,6 +1086,8 @@ void engine_reset(uint8_t *new_bundle) {
 }
 const char *engine_error(void) { return err; }
 int engine_page_count(void) { return page_n; }
-/* dirty areas a rain may add per 50 ms tick (1..24): the firmware turns it down when the screen is busy */
-void engine_anim_budget(int n) { rain_areas = n < 1 ? 1 : n > 24 ? 24 : n; }
+/* how much slower than the design asked every rain falls, in percent (100..1000): the firmware
+ * raises it when the screen is busy */
+void engine_anim_slow(int pct) { rain_slow = pct < 100 ? 100 : pct > 1000 ? 1000 : pct; }
+uint32_t engine_anim_areas(void) { return rain_area_count; }
 #endif
