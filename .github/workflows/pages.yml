@@ -18,7 +18,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: latest
@@ -28,7 +28,7 @@ jobs:
       - name: LVGL v9.6.0
         run: git clone --depth 1 --branch v9.6.0 https://github.com/lvgl/lvgl "$RUNNER_TEMP/lvgl"
       - name: Build skins
-        run: LVGL_DIR="$RUNNER_TEMP/lvgl" ./build.sh
+        run: LVGL_DIR="$RUNNER_TEMP/lvgl" ./build.sh classic engine
       - name: Build Studio
         working-directory: studio
         run: bun install --frozen-lockfile && bun run build
