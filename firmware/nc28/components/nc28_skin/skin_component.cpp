@@ -309,11 +309,14 @@ bool Nc28Skin::load_(const uint8_t *p, size_t n, std::string &why, uint32_t &ms)
   }
   // timed render: draw every page once, for real. A page that takes too long would stall the
   // main loop on every sensor change, so the design is refused.
+  // Last page first: every frame here reaches the glass, and the last one stays until the next
+  // refresh. Ending on page 1 means the screen never sits on another page (it used to stop on the
+  // engine's "hi" wake page, which is always the last page).
   bool was_hidden = hidden_;
   set_hidden_(false);
   uint32_t worst = 0, cold = 0;
   int worst_page = 0, cold_page = 0;
-  for (int i = 0; i < nc28n_page_count(); i++) {
+  for (int i = nc28n_page_count() - 1; i >= 0; i--) {
     nc28n_show_page(i);
     for (int pass = 0; pass < 2; pass++) {   // pass 0 = cold (glyphs rasterised), pass 1 = what every redraw costs
       lv_obj_invalidate(root_);
