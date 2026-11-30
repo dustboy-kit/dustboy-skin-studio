@@ -1,0 +1,569 @@
+{
+ "abi": 1,
+ "name": "menu",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Menu app: buttons that open pages",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "bg": "#16131F",
+  "btn": "#2A2440",
+  "press": "#3D3560",
+  "fg": "#F3F0FA",
+  "soft": "#9C94B8",
+  "acc": "#B99CFF"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Menu",
+   "bg": "$bg",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 10,
+     "font": "kanit600.ttf",
+     "size": 22,
+     "text": "DustBoy",
+     "color": "$acc"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 16,
+     "font": "kanit500.ttf",
+     "size": 16,
+     "text": "{clock}",
+     "color": "$soft",
+     "align": "top-right"
+    },
+    {
+     "type": "box",
+     "x": 12,
+     "y": 50,
+     "w": 296,
+     "h": 54,
+     "bg": "$btn",
+     "id": "go_page:air",
+     "radius": 12,
+     "pressed_bg": "$press",
+     "on_click": "page:air",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 6,
+       "font": "kanit600.ttf",
+       "size": 18,
+       "text": "อากาศ",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 30,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "PM2.5 {pm25} · {band_th}",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": -16,
+       "y": 0,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": ">",
+       "color": "$acc",
+       "align": "right-mid"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 12,
+     "y": 112,
+     "w": 296,
+     "h": 54,
+     "bg": "$btn",
+     "id": "go_page:weather",
+     "radius": 12,
+     "pressed_bg": "$press",
+     "on_click": "page:weather",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 6,
+       "font": "kanit600.ttf",
+       "size": 18,
+       "text": "สภาพอากาศ",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 30,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "{temp}°C · ความชื้น {hum}%",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": -16,
+       "y": 0,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": ">",
+       "color": "$acc",
+       "align": "right-mid"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 12,
+     "y": 174,
+     "w": 296,
+     "h": 54,
+     "bg": "$btn",
+     "id": "go_page:about",
+     "radius": 12,
+     "pressed_bg": "$press",
+     "on_click": "page:about",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 6,
+       "font": "kanit600.ttf",
+       "size": 18,
+       "text": "เครื่องนี้",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 30,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "{device} · Wi-Fi",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": -16,
+       "y": 0,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": ">",
+       "color": "$acc",
+       "align": "right-mid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "air",
+   "title": "Air",
+   "bg": "$bg",
+   "timeout_ms": 20000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 12,
+     "font": "kanit600.ttf",
+     "size": 20,
+     "text": "อากาศ",
+     "color": "$acc"
+    },
+    {
+     "type": "box",
+     "x": 16,
+     "y": 46,
+     "w": 288,
+     "h": 128,
+     "bg": "band",
+     "radius": 14,
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 10,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "PM2.5",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 28,
+       "font": "kanit600.ttf",
+       "size": 60,
+       "text": "{pm25}",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": -16,
+       "y": 16,
+       "font": "kanit600.ttf",
+       "size": 20,
+       "text": "{band_th}",
+       "color": "#172326",
+       "align": "top-right"
+      },
+      {
+       "type": "text",
+       "x": -16,
+       "y": -12,
+       "font": "kanit500.ttf",
+       "size": 14,
+       "text": "PM10 {pm10} µg/m³",
+       "color": "#172326",
+       "align": "bottom-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$btn",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "weather",
+   "title": "Weather",
+   "bg": "$bg",
+   "timeout_ms": 20000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 12,
+     "font": "kanit600.ttf",
+     "size": 20,
+     "text": "สภาพอากาศ",
+     "color": "$acc"
+    },
+    {
+     "type": "box",
+     "x": 16,
+     "y": 46,
+     "w": 140,
+     "h": 128,
+     "bg": "$btn",
+     "radius": 14,
+     "children": [
+      {
+       "type": "text",
+       "x": 14,
+       "y": 12,
+       "font": "mdi.ttf",
+       "size": 22,
+       "text": "󰔏",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 46,
+       "font": "kanit600.ttf",
+       "size": 40,
+       "text": "{temp.1}°",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "อุณหภูมิ",
+       "color": "$soft",
+       "align": "bottom-left"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 164,
+     "y": 46,
+     "w": 140,
+     "h": 128,
+     "bg": "$btn",
+     "radius": 14,
+     "children": [
+      {
+       "type": "text",
+       "x": 14,
+       "y": 12,
+       "font": "mdi.ttf",
+       "size": 22,
+       "text": "󰖎",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 46,
+       "font": "kanit600.ttf",
+       "size": 40,
+       "text": "{hum}%",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "ความชื้น",
+       "color": "$soft",
+       "align": "bottom-left"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$btn",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "about",
+   "title": "About",
+   "bg": "$bg",
+   "timeout_ms": 20000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 12,
+     "font": "kanit600.ttf",
+     "size": 20,
+     "text": "เครื่องนี้",
+     "color": "$acc"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 50,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "ชื่อ",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 120,
+     "y": 50,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "{device}",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 78,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "IP",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 120,
+     "y": 78,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "{ip}",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 106,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "เวอร์ชัน",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 120,
+     "y": 106,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "{version}",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 134,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "สัญญาณ",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 120,
+     "y": 134,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "{rssi} dBm",
+     "color": "$fg"
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$btn",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": -8,
+     "w": 150,
+     "h": 34,
+     "bg": "$btn",
+     "id": "settings",
+     "align": "bottom-right",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "settings",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 14,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 16,
+       "text": "󰖩",
+       "color": "$acc",
+       "align": "left-mid"
+      },
+      {
+       "type": "text",
+       "x": 38,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "ตั้งค่า Wi-Fi",
+       "color": "$fg",
+       "align": "left-mid"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

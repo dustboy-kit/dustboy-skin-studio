@@ -11,21 +11,44 @@ values look.
 | DustBoy NC28 (ESP32-S3) | 320x240 colour touch, LVGL | Studio preview, `.skin.wasm`, upload; drawn natively by the firmware in [`firmware/nc28`](firmware/) |
 | DustBoy Kit (ESP32-C3) | SSD1306 OLED 128x32, one colour | Studio Kit mode (`?board=kit`): pages, big numbers, bars; downloads a `packages/oled.yaml` for [esp32c3-pm25-monitor](https://github.com/dustboy-kit/esp32c3-pm25-monitor) |
 
-Open it: **https://dustboy-kit.github.io/dustboy-skin-studio/** (pick the board at the top).
+Open it: **https://dustboy-kit.github.io/dustboy-skin-studio/**. It starts on the **Gallery**:
+every ready-made screen, drawn live by the same engines as the boards, with the air you pick
+(good, moderate, very unhealthy, no reading yet). Press **Open in Studio** on one to start from it.
 
 The Kit preview runs the generated ESPHome lambda itself, with the Kit's own renderer and the
 fonts baked from a real ESPHome build (`studio/src/kit/vendor/`), so what you see is the code that
 is flashed.
 
-**Ready-made looks** (Studio: "Start from…")
+## Gallery
 
-| NC28 VFD | NC28 Retro Blue |
-|---|---|
-| ![VFD](docs/looks/nc28-vfd.png) | ![Retro Blue](docs/looks/nc28-retro-blue.png) |
+**NC28: 14 designs** (`designs/`, list in `designs/index.json`)
 
-| Kit VFD clock | Kit big PM2.5 |
+![NC28 gallery](docs/gallery/nc28.png)
+
+| Design | What it shows |
 |---|---|
-| ![Kit VFD clock](docs/looks/kit-vfd-clock.png) | ![Kit big PM2.5](docs/looks/kit-vfd-big-pm25.png) |
+| Classic, Night | The NC28's own screen, light and dark |
+| VFD, Retro Blue | Glowing digits on black glass; an 8-bit boot screen |
+| Traffic light | Red, yellow or green lamp and "can we play outside?" in Thai |
+| DustBoy face | Smiles in clean air, frowns, then wears a mask |
+| Classroom board | Play outside, open windows, wear masks: yes / less / no |
+| Desk clock | A big clock that turns amber after 8 pm |
+| Dashboard tiles | Four tiles; tap one for its own page (5 pages) |
+| Menu app | Buttons that open Air, Weather and About pages (4 pages) |
+| Scale meter | The PM2.5 scale with a dot where the air is now |
+| Weather station | A thermometer that fills up, and a comfort hint |
+| Poster | One huge number on the colour of the air |
+| Green terminal | A phosphor terminal with scan lines |
+
+The ten new ones are written as data by `tools/examples.py` (run it to rebuild them). Each one
+passes the firmware's native engine (ASan) and the WAMR sandbox in every test state.
+
+**Kit: 9 screens** (`studio/src/kit/model.ts`, `KIT_TEMPLATES`)
+
+![Kit gallery](docs/gallery/kit.png)
+
+Big PM2.5 + all three, the original Kit screen, VFD clock, smiley face, traffic light, bar meter,
+poster number, three big pages (PM1 / PM2.5 / PM10) and a desk clock. Each becomes ESPHome C++.
 
 The retro looks were inspired by [Phosphor](https://github.com/melihkoray/phosphor), Melih Koray's
 retro firmware for a Waveshare bar display. They are our own designs; no Phosphor code is used.
@@ -53,9 +76,10 @@ The contract is `sdk/nc28_skin.h`: ABI 1, plus the SAFETY rules every host enfor
 sdk/            nc28_skin.h (contract) · skin_runtime.c (exports, LVGL, assets) · pack.py · bundle.py · lv_conf.h
 skins/classic/  the firmware's own screen written in C (ui.c + assets/)
 skins/engine/   a generic skin that draws a design.json bundle (used by the Studio)
-designs/classic the same screen as design.json: the Studio's starter
+designs/        ready-made designs as design.json (classic is the Studio's starter); index.json = the Gallery
+tools/          examples.py (writes the example designs), site.sh (GitHub Pages)
 viewer/         plain web page: run any skin, compare it with docs/proof shots
-studio/         React + Tailwind Skin Studio: page tabs, select/drag, build, dry run, upload
+studio/         React + Tailwind Skin Studio: gallery, page tabs, select/drag, build, dry run, upload
 host/           C++ host (WAMR): validate, dry run, time budgets, fallback, nc28-render CLI
 firmware/       NC28 ESPHome firmware (firmware/README.md)
 studio/src/kit/ Kit mode: model + C++ generator, preview runner, vendored Kit OLED engine

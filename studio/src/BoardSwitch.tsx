@@ -5,6 +5,11 @@ export const BOARDS: { id: Board; label: string; hint: string }[] = [
   { id: "kit", label: "Kit · OLED 128×32", hint: "DustBoy Kit (ESP32-C3), one-colour OLED" },
 ];
 
+// ?start=<design> (from the Gallery): read once for the whole app, then dropped from the address so
+// a refresh keeps the autosaved work instead of starting over.
+export const START = new URLSearchParams(location.search).get("start");
+if (START) { const u = new URL(location.href); u.searchParams.delete("start"); history.replaceState(null, "", u); }
+
 export function currentBoard(): Board {
   const q = new URLSearchParams(location.search).get("board");
   if (q === "kit" || q === "nc28") return q;

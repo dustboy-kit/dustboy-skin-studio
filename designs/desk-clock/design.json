@@ -1,0 +1,159 @@
+{
+ "abi": 1,
+ "name": "desk-clock",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Desk clock: big time, dims at night",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "bg": "#0E0F12",
+  "fg": "#F2F2F2",
+  "dim": "#D29A5C",
+  "soft": "#7D858C",
+  "pill": "#1B1E23"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$bg",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 14,
+     "y": 12,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "{device}",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 26,
+     "font": "kanit600.ttf",
+     "size": 108,
+     "text": "{clock}",
+     "color": "$fg",
+     "align": "top-mid",
+     "when": [
+      {
+       "if": "hour>=20",
+       "color": "$dim"
+      },
+      {
+       "if": "hour<6",
+       "color": "$dim"
+      },
+      {
+       "if": "wifi==2",
+       "color": "#FFA200"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 0,
+     "y": -14,
+     "w": 292,
+     "h": 52,
+     "bg": "$pill",
+     "id": "strip",
+     "align": "bottom-mid",
+     "radius": 26,
+     "children": [
+      {
+       "type": "box",
+       "x": 14,
+       "y": 0,
+       "w": 14,
+       "h": 14,
+       "bg": "band",
+       "radius": 7,
+       "align": "left-mid",
+       "id": "dot"
+      },
+      {
+       "type": "text",
+       "x": 38,
+       "y": 0,
+       "font": "kanit600.ttf",
+       "size": 18,
+       "text": "PM2.5  {pm25}",
+       "color": "$fg",
+       "align": "left-mid"
+      },
+      {
+       "type": "text",
+       "x": -14,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 16,
+       "text": "{temp}°  {hum}%",
+       "color": "$soft",
+       "align": "right-mid"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": 8,
+     "w": 34,
+     "h": 34,
+     "bg": "$pill",
+     "id": "settings",
+     "align": "top-right",
+     "radius": 17,
+     "pressed_bg": "#2A2F36",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "$soft",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, EV, dryRun, type SimState, type Frame } from "./lib/host";
 import Flow from "./Flow";
-import { BoardSwitch } from "./BoardSwitch";
+import { BoardSwitch, START } from "./BoardSwitch";
 import { packBundle, patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Asset } from "./lib/skinfile";
 
 const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
@@ -145,6 +145,9 @@ export default function App() {
   const [view, setView] = useState<"edit" | "flow">("edit");
   const [thumbs, setThumbs] = useState<(string | null)[]>([]);
   const pendingSel = useRef<Path | null>(null);
+  const [gallery, setGallery] = useState<{ name: string; title: string }[]>([
+    { name: "classic", title: "Classic" }, { name: "night", title: "Night" }, { name: "vfd", title: "VFD" }, { name: "retro-blue", title: "Retro Blue" }]);
+  useEffect(() => { fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then((l) => { if (Array.isArray(l) && l.length) setGallery(l); }).catch(() => {}); }, []);
 
   const engine = useRef<{ module: WebAssembly.Module; bytes: Uint8Array } | null>(null);
   const host = useRef(new SkinHost());
@@ -162,8 +165,11 @@ export default function App() {
       try {
         const eb = new Uint8Array(await (await fetch(new URL("dist/engine.skin.wasm", ROOT))).arrayBuffer());
         engine.current = { module: await WebAssembly.compile(eb), bytes: eb };
-        let d: Design = await (await fetch(new URL("designs/classic/design.json", ROOT))).json();
-        try {   // the last design edited in this browser (autosaved), if any
+        // ?start=<name> (from the Gallery) opens that ready-made design; otherwise the autosave
+        const start = START;
+        const folder = start && /^[a-z0-9-]{1,40}$/.test(start) ? start : "classic";
+        let d: Design = await (await fetch(new URL(`designs/${folder}/design.json`, ROOT))).json();
+        if (folder === "classic") try {   // the last design edited in this browser (autosaved), if any
           const saved = JSON.parse(localStorage.getItem("nc28.design") || "null");
           if (saved && Array.isArray(saved.pages) && saved.pages.length) d = saved;
         } catch { /* broken autosave: start from the starter design */ }
@@ -171,13 +177,14 @@ export default function App() {
         const walk = (ws?: Widget[]) => ws?.forEach((w) => { if (w.font) names.add(w.font); if (w.src) names.add(w.src); walk(w.children); });
         d.pages.forEach((p) => { if (p.font) names.add(p.font); walk(p.widgets); });
         const loaded = await Promise.all([...names].map(async (n) => {
-          const r = await fetch(new URL(`designs/classic/assets/${n}`, ROOT));
+          const r = await fetch(new URL(`designs/${folder}/assets/${n}`, ROOT));
           if (!r.ok) return null;   // an asset you opened yourself is not autosaved: open it again
           const blob = await r.blob();
           return /\.(png|jpe?g|gif|bmp)$/i.test(n) ? imageToAsset(n, blob) : ({ name: n, kind: KIND.FONT, w: 0, h: 0, data: new Uint8Array(await blob.arrayBuffer()) } as Asset);
         }));
         setAssets(loaded.filter(Boolean) as Asset[]);
         setDesign(d);
+        if (start) addLog(`opened the ${folder} design from the Gallery`);
       } catch (e) { setStatus({ ok: false, text: `could not load the engine: ${(e as Error).message}` }); }
     })();
   }, []);
@@ -480,11 +487,9 @@ export default function App() {
           </label>
           <select aria-label="start from a design" title="Start from a ready-made design" className="h-7 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong" value="" onChange={(e) => { if (e.target.value) startFrom(e.target.value); e.target.value = ""; }}>
             <option value="">Start from…</option>
-            <option value="classic">Classic</option>
-            <option value="night">Night</option>
-            <option value="vfd">VFD (glowing digits)</option>
-            <option value="retro-blue">Retro Blue (8-bit)</option>
+            {gallery.map((g) => <option key={g.name} value={g.name}>{g.title}</option>)}
           </select>
+          <a href="?view=gallery" title="Every ready-made design, drawn live" className="inline-flex h-7 items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Gallery</a>
           <Btn title="Download design.json" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" })); a.download = `${design.name || "design"}.json`; a.click(); }}>Save design</Btn>
           <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>
           <div className="flex items-center">

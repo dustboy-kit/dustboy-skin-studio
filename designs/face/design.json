@@ -1,0 +1,429 @@
+{
+ "abi": 1,
+ "name": "face",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "DustBoy face: happy air, sad air",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "cream": "#FFF4D6",
+  "ink": "#1C1C1C"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "#3BCCFF",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 240,
+     "bg": "band",
+     "id": "sky",
+     "when": [
+      {
+       "if": "nodata",
+       "bg": "#C9D3D6"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 85,
+     "y": 8,
+     "w": 150,
+     "h": 150,
+     "bg": "#FFF4D6",
+     "id": "face",
+     "radius": 75,
+     "border_color": "#1C1C1C",
+     "border_w": 5,
+     "children": [
+      {
+       "type": "box",
+       "x": 38,
+       "y": 46,
+       "w": 22,
+       "h": 30,
+       "bg": "#1C1C1C",
+       "radius": 11,
+       "when": [
+        {
+         "if": "band>=4",
+         "h": 10,
+         "y": 58
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 90,
+       "y": 46,
+       "w": 22,
+       "h": 30,
+       "bg": "#1C1C1C",
+       "radius": 11,
+       "when": [
+        {
+         "if": "band>=4",
+         "h": 10,
+         "y": 58
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 18,
+       "y": 82,
+       "w": 22,
+       "h": 12,
+       "bg": "#FF9AA8",
+       "radius": 6,
+       "id": "cheek_l",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band<=2",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 110,
+       "y": 82,
+       "w": 22,
+       "h": 12,
+       "bg": "#FF9AA8",
+       "radius": 6,
+       "id": "cheek_r",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band<=2",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 40,
+       "y": 70,
+       "w": 70,
+       "h": 70,
+       "bg": "#1C1C1C",
+       "radius": 35,
+       "id": "smile",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band<=2",
+         "hidden": 0
+        },
+        {
+         "if": "nodata",
+         "hidden": 1
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 36,
+       "y": 66,
+       "w": 78,
+       "h": 38,
+       "bg": "#FFF4D6",
+       "id": "smile_cover",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band<=2",
+         "hidden": 0
+        },
+        {
+         "if": "nodata",
+         "hidden": 1
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 48,
+       "y": 104,
+       "w": 54,
+       "h": 9,
+       "bg": "#1C1C1C",
+       "radius": 4,
+       "id": "flat",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band==3",
+         "hidden": 0
+        },
+        {
+         "if": "nodata",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 53,
+       "y": 86,
+       "w": 44,
+       "h": 44,
+       "bg": "#1C1C1C",
+       "radius": 22,
+       "id": "frown",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band>=4",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 49,
+       "y": 108,
+       "w": 52,
+       "h": 24,
+       "bg": "#FFF4D6",
+       "id": "frown_cover",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band>=4",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 23,
+       "y": 86,
+       "w": 104,
+       "h": 50,
+       "bg": "#E9F1F5",
+       "radius": 14,
+       "id": "mask",
+       "border_color": "#8FA3AF",
+       "border_w": 2,
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band>=5",
+         "hidden": 0
+        }
+       ],
+       "children": [
+        {
+         "type": "box",
+         "x": 10,
+         "y": 14,
+         "w": 84,
+         "h": 3,
+         "bg": "#B7C6CE"
+        },
+        {
+         "type": "box",
+         "x": 10,
+         "y": 26,
+         "w": 84,
+         "h": 3,
+         "bg": "#B7C6CE"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": -6,
+       "y": 94,
+       "w": 18,
+       "h": 3,
+       "bg": "#8FA3AF",
+       "id": "strap_l",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band>=5",
+         "hidden": 0
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 138,
+       "y": 94,
+       "w": 18,
+       "h": 3,
+       "bg": "#8FA3AF",
+       "id": "strap_r",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "band>=5",
+         "hidden": 0
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 166,
+     "font": "kanit600.ttf",
+     "size": 26,
+     "text": "อากาศ{band_th}",
+     "color": "#1C1C1C",
+     "align": "top-mid",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "กำลังดมอากาศ..."
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 204,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "PM2.5  {pm25}  µg/m³",
+     "color": "#1C1C1C",
+     "align": "top-mid",
+     "when": [
+      {
+       "if": "nodata",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": 8,
+     "w": 34,
+     "h": 34,
+     "bg": "#FFFFFF",
+     "id": "settings",
+     "align": "top-right",
+     "radius": 17,
+     "pressed_bg": "#DDDDDD",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "#1C1C1C",
+       "align": "center"
+      }
+     ],
+     "bg_opa": 90
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "#3BCCFF",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 280,
+     "h": 170,
+     "bg": "#FFF4D6",
+     "id": "hi_card",
+     "align": "center",
+     "radius": 18,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 22,
+       "font": "mdi.ttf",
+       "size": 24,
+       "text": "󰩫",
+       "color": "#1C1C1C",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 58,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "text": "สวัสดี!",
+       "color": "#1C1C1C",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 106,
+       "font": "kanit500.ttf",
+       "size": 17,
+       "text": "PM2.5  {pm25}  µg/m³",
+       "color": "#1C1C1C",
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "nodata",
+         "text": "กำลังอ่านค่า..."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

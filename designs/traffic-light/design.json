@@ -1,0 +1,306 @@
+{
+ "abi": 1,
+ "name": "traffic-light",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Traffic light: can we play outside?",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "bg": "#14171B",
+  "pole": "#262B31",
+  "soft": "#9AA4AE"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$bg",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 18,
+     "y": 10,
+     "w": 96,
+     "h": 220,
+     "bg": "$pole",
+     "id": "housing",
+     "radius": 22,
+     "children": [
+      {
+       "type": "box",
+       "x": 14,
+       "y": 10,
+       "w": 68,
+       "h": 68,
+       "bg": "#3A1D1D",
+       "radius": 34,
+       "id": "lamp_r",
+       "border_color": "#0B0D10",
+       "border_w": 3,
+       "when": [
+        {
+         "if": "band>=4",
+         "bg": "#FF3A37"
+        },
+        {
+         "if": "nodata",
+         "bg": "#3A1D1D"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 14,
+       "y": 80,
+       "w": 68,
+       "h": 68,
+       "bg": "#3A3519",
+       "radius": 34,
+       "id": "lamp_y",
+       "border_color": "#0B0D10",
+       "border_w": 3,
+       "when": [
+        {
+         "if": "band==3",
+         "bg": "#FFD400"
+        },
+        {
+         "if": "nodata",
+         "bg": "#3A3519"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 14,
+       "y": 150,
+       "w": 68,
+       "h": 68,
+       "bg": "#173A22",
+       "radius": 34,
+       "id": "lamp_g",
+       "border_color": "#0B0D10",
+       "border_w": 3,
+       "when": [
+        {
+         "if": "band<=2",
+         "bg": "#3BD16F"
+        },
+        {
+         "if": "nodata",
+         "bg": "#173A22"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 132,
+     "y": 22,
+     "font": "kanit500.ttf",
+     "size": 18,
+     "text": "ออกไปเล่นได้ไหม?",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 132,
+     "y": 54,
+     "font": "kanit600.ttf",
+     "size": 40,
+     "text": "ได้เลย!",
+     "color": "#3BD16F",
+     "when": [
+      {
+       "if": "band==3",
+       "text": "เล่นสั้นๆ",
+       "color": "#FFD400"
+      },
+      {
+       "if": "band>=4",
+       "text": "อยู่ในห้อง",
+       "color": "#FF3A37"
+      },
+      {
+       "if": "nodata",
+       "text": "รอสักครู่",
+       "color": "$soft"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 132,
+     "y": 112,
+     "font": "kanit500.ttf",
+     "size": 17,
+     "text": "อากาศ{band_th}",
+     "color": "band",
+     "when": [
+      {
+       "if": "nodata",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 132,
+     "y": 150,
+     "w": 136,
+     "h": 58,
+     "bg": "$pole",
+     "id": "reading",
+     "radius": 12,
+     "children": [
+      {
+       "type": "text",
+       "x": 14,
+       "y": 6,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "PM2.5",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 22,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "text": "{pm25}",
+       "color": "band"
+      },
+      {
+       "type": "text",
+       "x": -14,
+       "y": 30,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "µg/m³",
+       "color": "$soft",
+       "align": "top-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": -14,
+     "w": 34,
+     "h": 34,
+     "bg": "$pole",
+     "id": "settings",
+     "align": "bottom-right",
+     "radius": 17,
+     "pressed_bg": "#3A4148",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "$soft",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "$bg",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 280,
+     "h": 170,
+     "bg": "band",
+     "id": "hi_card",
+     "align": "center",
+     "radius": 18,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 22,
+       "font": "mdi.ttf",
+       "size": 24,
+       "text": "󰩫",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 58,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "text": "สวัสดี!",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 106,
+       "font": "kanit500.ttf",
+       "size": 17,
+       "text": "PM2.5  {pm25}  µg/m³",
+       "color": "#172326",
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "nodata",
+         "text": "กำลังอ่านค่า..."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

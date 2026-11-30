@@ -14,8 +14,8 @@ cp -R viewer _site/viewer
 cp -R docs/proof _site/docs/proof
 cat > _site/index.html <<'HTML'
 <!doctype html><meta charset="utf-8"><title>DustBoy Skin Studio</title>
-<meta http-equiv="refresh" content="0; url=studio/dist/">
-<a href="studio/dist/">DustBoy Skin Studio</a>
+<meta http-equiv="refresh" content="0; url=studio/dist/?view=gallery">
+<a href="studio/dist/?view=gallery">DustBoy Skin Studio: gallery</a>
 HTML
 touch _site/.nojekyll
 du -sh _site

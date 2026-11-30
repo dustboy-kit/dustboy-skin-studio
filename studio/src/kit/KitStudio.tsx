@@ -1,7 +1,7 @@
 // Kit mode: design the DustBoy Kit's 128x32 one-colour OLED. Output = a packages/oled.yaml for
 // dustboy-kit/esp32c3-pm25-monitor. The preview runs the generated lambda itself (run.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BoardSwitch } from "../BoardSwitch";
+import { BoardSwitch, START } from "../BoardSwitch";
 import {
   KIT_H, KIT_TEMPLATES, KIT_W, SRC_LABEL, segGeom, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
   type Align, type KitDesign, type KitType, type KitWidget, type Src, type When,
@@ -29,6 +29,8 @@ const PRESETS: { label: string; s: Partial<KitState> }[] = [
 ];
 
 function load(): KitDesign {
+  const t = KIT_TEMPLATES.find((x) => x.id === START);
+  if (t) return t.make();
   try {
     const d = JSON.parse(localStorage.getItem(STORE) || "null");
     if (d?.kind === "dustboy-kit-oled" && Array.isArray(d.pages)) return d;
@@ -176,6 +178,7 @@ export default function KitStudio() {
             <option value="">Start from…</option>
             {KIT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
+          <a href="?view=gallery" title="Every ready-made screen, drawn live" className="inline-flex h-7 items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Gallery</a>
           <Btn onClick={() => save(`${design.name || "kit"}.kit.json`, JSON.stringify(design, null, 1), "application/json")}>Save design</Btn>
           <Btn primary disabled={!!run.err} title="packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor" onClick={() => save("oled.yaml", yaml, "text/yaml")}>Download oled.yaml</Btn>
         </div>

@@ -1,0 +1,631 @@
+{
+ "abi": 1,
+ "name": "tiles",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Dashboard tiles: tap a tile for more",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "bg": "#101418",
+  "tile": "#1C232A",
+  "press": "#2A333C",
+  "fg": "#EEF2F4",
+  "soft": "#8796A0"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$bg",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 14,
+     "y": 8,
+     "font": "kanit600.ttf",
+     "size": 18,
+     "text": "{clock}",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 84,
+     "y": 11,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "{device}",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": 2,
+     "w": 30,
+     "h": 26,
+     "bg": "$tile",
+     "id": "settings",
+     "align": "top-right",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "$soft",
+       "align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": 36,
+     "w": 148,
+     "h": 96,
+     "bg": "band",
+     "id": "tile_pm25",
+     "radius": 14,
+     "pressed_bg": "$press",
+     "on_click": "page:pm25",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 12,
+       "y": 8,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "PM2.5",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 26,
+       "font": "kanit600.ttf",
+       "size": 36,
+       "text": "{pm25}",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "text": "µg/m³",
+       "color": "#172326",
+       "align": "bottom-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 164,
+     "y": 36,
+     "w": 148,
+     "h": 96,
+     "bg": "$tile",
+     "id": "tile_pm10",
+     "radius": 14,
+     "pressed_bg": "$press",
+     "on_click": "page:pm10",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 12,
+       "y": 8,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "PM10",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 26,
+       "font": "kanit600.ttf",
+       "size": 36,
+       "text": "{pm10}",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "text": "µg/m³",
+       "color": "$soft",
+       "align": "bottom-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": 140,
+     "w": 148,
+     "h": 96,
+     "bg": "$tile",
+     "id": "tile_temp",
+     "radius": 14,
+     "pressed_bg": "$press",
+     "on_click": "page:temp",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 12,
+       "y": 8,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "อุณหภูมิ",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 26,
+       "font": "kanit600.ttf",
+       "size": 36,
+       "text": "{temp.1}",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "text": "°C",
+       "color": "$soft",
+       "align": "bottom-right"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": 8,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰔏",
+       "color": "$soft",
+       "align": "top-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 164,
+     "y": 140,
+     "w": 148,
+     "h": 96,
+     "bg": "$tile",
+     "id": "tile_hum",
+     "radius": 14,
+     "pressed_bg": "$press",
+     "on_click": "page:hum",
+     "ext_click": 2,
+     "children": [
+      {
+       "type": "text",
+       "x": 12,
+       "y": 8,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "ความชื้น",
+       "color": "$soft"
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 26,
+       "font": "kanit600.ttf",
+       "size": 36,
+       "text": "{hum}",
+       "color": "$fg"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": -10,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "text": "%",
+       "color": "$soft",
+       "align": "bottom-right"
+      },
+      {
+       "type": "text",
+       "x": -12,
+       "y": 8,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰖎",
+       "color": "$soft",
+       "align": "top-right"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pm25",
+   "title": "PM2.5",
+   "bg": "$bg",
+   "timeout_ms": 15000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 14,
+     "font": "kanit600.ttf",
+     "size": 18,
+     "text": "PM2.5",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 36,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{pm25}",
+     "color": "band"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 112,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "{band_th}  ({band_en})",
+     "color": "band",
+     "when": [
+      {
+       "if": "nodata",
+       "text": ""
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 16,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "0-15  ดีมาก",
+     "color": "band1",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 38,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "15-25  ดี",
+     "color": "band2",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 60,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "25-37  ปานกลาง",
+     "color": "band3",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 82,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "37-75  เริ่มมีผลกระทบ",
+     "color": "band4",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 104,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "75+  มีผลกระทบ",
+     "color": "band5",
+     "align": "top-right"
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$tile",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pm10",
+   "title": "PM10",
+   "bg": "$bg",
+   "timeout_ms": 15000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 14,
+     "font": "kanit600.ttf",
+     "size": 18,
+     "text": "PM10",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 40,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{pm10}",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 76,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "µg/m³",
+     "color": "$soft",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 124,
+     "font": "kanit400.ttf",
+     "size": 13,
+     "text": "ฝุ่นหยาบ ขนาดไม่เกิน 10 ไมครอน",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 142,
+     "font": "kanit400.ttf",
+     "size": 13,
+     "text": "เกณฑ์ไทย: เฉลี่ย 24 ชม. ไม่เกิน 120",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$tile",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "temp",
+   "title": "อุณหภูมิ",
+   "bg": "$bg",
+   "timeout_ms": 15000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 14,
+     "font": "kanit600.ttf",
+     "size": 18,
+     "text": "อุณหภูมิ",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 40,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{temp.1}°",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 76,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "องศาเซลเซียส",
+     "color": "$soft",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 124,
+     "font": "kanit400.ttf",
+     "size": 13,
+     "text": "ในห้องที่สบาย: 24-28 °C",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$tile",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hum",
+   "title": "ความชื้น",
+   "bg": "$bg",
+   "timeout_ms": 15000,
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 14,
+     "font": "kanit600.ttf",
+     "size": 18,
+     "text": "ความชื้น",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 40,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{hum}%",
+     "color": "$fg"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 76,
+     "font": "kanit400.ttf",
+     "size": 15,
+     "text": "ความชื้นสัมพัทธ์",
+     "color": "$soft",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 124,
+     "font": "kanit400.ttf",
+     "size": 13,
+     "text": "ที่สบาย: 40-60 %",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 8,
+     "y": -8,
+     "w": 96,
+     "h": 34,
+     "bg": "$tile",
+     "id": "back",
+     "align": "bottom-left",
+     "radius": 17,
+     "pressed_bg": "$press",
+     "on_click": "home",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "< กลับ",
+       "color": "$fg",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

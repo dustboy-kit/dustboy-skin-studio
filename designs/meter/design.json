@@ -1,0 +1,420 @@
+{
+ "abi": 1,
+ "name": "meter",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Scale meter: where are we on the scale?",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "bg": "#F4F1EA",
+  "ink": "#1E2528",
+  "soft": "#6B767B",
+  "line": "#D8D3C8"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$bg",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 16,
+     "y": 12,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "PM2.5 ตอนนี้",
+     "color": "$soft"
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": 30,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{pm25}",
+     "color": "$ink"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 46,
+     "font": "kanit600.ttf",
+     "size": 22,
+     "text": "{band_th}",
+     "color": "$ink",
+     "align": "top-right"
+    },
+    {
+     "type": "text",
+     "x": -16,
+     "y": 80,
+     "font": "kanit500.ttf",
+     "size": 14,
+     "text": "{band_en}",
+     "color": "$soft",
+     "align": "top-right"
+    },
+    {
+     "type": "box",
+     "x": 14,
+     "y": 146,
+     "w": 55,
+     "h": 26,
+     "bg": "band1",
+     "radius": 4,
+     "id": "seg1",
+     "bg_opa": 110
+    },
+    {
+     "type": "text",
+     "x": 14,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "0",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 73,
+     "y": 146,
+     "w": 55,
+     "h": 26,
+     "bg": "band2",
+     "radius": 4,
+     "id": "seg2",
+     "bg_opa": 110
+    },
+    {
+     "type": "text",
+     "x": 73,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "15",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 132,
+     "y": 146,
+     "w": 55,
+     "h": 26,
+     "bg": "band3",
+     "radius": 4,
+     "id": "seg3",
+     "bg_opa": 110
+    },
+    {
+     "type": "text",
+     "x": 132,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "25",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 191,
+     "y": 146,
+     "w": 55,
+     "h": 26,
+     "bg": "band4",
+     "radius": 4,
+     "id": "seg4",
+     "bg_opa": 110
+    },
+    {
+     "type": "text",
+     "x": 191,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "37",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 250,
+     "y": 146,
+     "w": 55,
+     "h": 26,
+     "bg": "band5",
+     "radius": 4,
+     "id": "seg5",
+     "bg_opa": 110
+    },
+    {
+     "type": "text",
+     "x": 250,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "75",
+     "color": "$soft"
+    },
+    {
+     "type": "box",
+     "x": 14,
+     "y": 140,
+     "w": 55,
+     "h": 38,
+     "bg": "band1",
+     "radius": 6,
+     "id": "lit1",
+     "hidden": 1,
+     "border_color": "$ink",
+     "border_w": 3,
+     "when": [
+      {
+       "if": "band==1",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 73,
+     "y": 140,
+     "w": 55,
+     "h": 38,
+     "bg": "band2",
+     "radius": 6,
+     "id": "lit2",
+     "hidden": 1,
+     "border_color": "$ink",
+     "border_w": 3,
+     "when": [
+      {
+       "if": "band==2",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 132,
+     "y": 140,
+     "w": 55,
+     "h": 38,
+     "bg": "band3",
+     "radius": 6,
+     "id": "lit3",
+     "hidden": 1,
+     "border_color": "$ink",
+     "border_w": 3,
+     "when": [
+      {
+       "if": "band==3",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 191,
+     "y": 140,
+     "w": 55,
+     "h": 38,
+     "bg": "band4",
+     "radius": 6,
+     "id": "lit4",
+     "hidden": 1,
+     "border_color": "$ink",
+     "border_w": 3,
+     "when": [
+      {
+       "if": "band==4",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 250,
+     "y": 140,
+     "w": 55,
+     "h": 38,
+     "bg": "band5",
+     "radius": 6,
+     "id": "lit5",
+     "hidden": 1,
+     "border_color": "$ink",
+     "border_w": 3,
+     "when": [
+      {
+       "if": "band==5",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 34,
+     "y": 116,
+     "w": 16,
+     "h": 16,
+     "bg": "$ink",
+     "radius": 8,
+     "id": "pointer",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==1",
+       "hidden": 0,
+       "x": 34
+      },
+      {
+       "if": "band==2",
+       "hidden": 0,
+       "x": 93
+      },
+      {
+       "if": "band==3",
+       "hidden": 0,
+       "x": 152
+      },
+      {
+       "if": "band==4",
+       "hidden": 0,
+       "x": 211
+      },
+      {
+       "if": "band==5",
+       "hidden": 0,
+       "x": 270
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 16,
+     "y": -12,
+     "font": "kanit400.ttf",
+     "size": 13,
+     "text": "µg/m³  ·  {clock}",
+     "color": "$soft",
+     "align": "bottom-left"
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": -6,
+     "w": 30,
+     "h": 30,
+     "bg": "#E7E2D7",
+     "id": "settings",
+     "align": "bottom-right",
+     "radius": 17,
+     "pressed_bg": "$line",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "$soft",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "$bg",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 280,
+     "h": 170,
+     "bg": "band",
+     "id": "hi_card",
+     "align": "center",
+     "radius": 18,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 22,
+       "font": "mdi.ttf",
+       "size": 24,
+       "text": "󰩫",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 58,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "text": "สวัสดี!",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 106,
+       "font": "kanit500.ttf",
+       "size": 17,
+       "text": "PM2.5  {pm25}  µg/m³",
+       "color": "#172326",
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "nodata",
+         "text": "กำลังอ่านค่า..."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

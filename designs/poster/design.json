@@ -1,0 +1,124 @@
+{
+ "abi": 1,
+ "name": "poster",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Poster: one huge number",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "ink": "#111111"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "#3BCCFF",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 240,
+     "bg": "band",
+     "id": "bg",
+     "when": [
+      {
+       "if": "nodata",
+       "bg": "#CCCCCC"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 4,
+     "font": "kanit600.ttf",
+     "size": 150,
+     "text": "{pm25}",
+     "color": "$ink",
+     "align": "top-mid"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -40,
+     "font": "kanit600.ttf",
+     "size": 24,
+     "text": "{band_en}",
+     "color": "$ink",
+     "align": "bottom-mid"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -14,
+     "font": "kanit500.ttf",
+     "size": 14,
+     "text": "PM2.5  µg/m³  ·  {clock}",
+     "color": "$ink",
+     "align": "bottom-mid"
+    },
+    {
+     "type": "box",
+     "x": -8,
+     "y": 8,
+     "w": 34,
+     "h": 34,
+     "bg": "#FFFFFF",
+     "id": "settings",
+     "align": "top-right",
+     "radius": 17,
+     "pressed_bg": "#DDDDDD",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "$ink",
+       "align": "center"
+      }
+     ],
+     "bg_opa": 80
+    }
+   ]
+  }
+ ]
+}
