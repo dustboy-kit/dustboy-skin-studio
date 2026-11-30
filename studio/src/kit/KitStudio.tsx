@@ -164,7 +164,7 @@ export default function KitStudio() {
   return (
     <div className="grid h-full grid-rows-[48px_1fr]">
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
-        <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">DustBoy Skin Studio</span>
+        <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
         <BoardSwitch board="kit" />
         <input aria-label="design name" className={`${field} !w-44`} value={design.name} onChange={(e) => edit((d) => { d.name = e.target.value.replace(/[^\w .-]/g, ""); })} />
         <span className={`truncate text-[12px] ${run.err || problems.length ? "text-warn" : "text-ok"}`}>

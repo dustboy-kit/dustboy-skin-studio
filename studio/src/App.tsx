@@ -467,7 +467,7 @@ export default function App() {
       {/* ---------------- top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <div className="flex items-baseline gap-2 pr-2">
-          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">DustBoy Skin Studio</span>
+          <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
           <BoardSwitch board="nc28" />
         </div>
         <div className="w-36 shrink-0"><input aria-label="skin name" className={field} value={design.name ?? ""} onChange={(e) => setDesign({ ...design, name: e.target.value })} /></div>

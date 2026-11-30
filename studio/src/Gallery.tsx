@@ -201,7 +201,7 @@ export default function Gallery() {
     <div className="min-h-full">
       <header className="sticky top-0 z-10 border-b border-line bg-panel/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
-          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">DustBoy Skin Studio</span>
+          <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
           <span className="text-[13px] text-mute">Gallery</span>
           <div className="ml-auto flex items-center gap-2">
             <span className="text-[12px] text-faint">Show them with</span>
