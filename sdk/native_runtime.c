@@ -234,6 +234,7 @@ int nc28n_load(const uint8_t *file, size_t len, lv_obj_t *parent, char *why, siz
 
 int nc28n_loaded(void) { return g_loaded; }
 int nc28n_page_count(void) { return g_loaded ? engine_page_count() : 0; }
+void nc28n_anim_budget(int n) { engine_anim_budget(n); }
 int nc28n_page_shown(void) { return g_loaded ? page_shown : -1; }
 void nc28n_show_page(int i) { if (g_loaded) show_page(i); }
 uint32_t nc28n_bundle_bytes(void) { return g_bundle_len; }

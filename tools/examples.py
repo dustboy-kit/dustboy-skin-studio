@@ -4,7 +4,7 @@
     python3 tools/examples.py          # writes every example + designs/index.json
 
 Each example is plain data: the same design.json the Studio saves. They only use what the
-board draws natively: box, text and image widgets; Kanit 400/500/600 and the board's MDI icon
+board draws natively: box, text, image and rain widgets; blink_ms and typing_ms; Kanit 400/500/600 and the board's MDI icon
 subset; {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock}
 {device} {version} {ip}; "when" overrides on band / pm25 / pm10 / temp / hum / hour / wifi /
 nodata; taps that go to a page, home or the board's settings.
@@ -368,6 +368,38 @@ def terminal():
     return design("terminal", "Green terminal: a phosphor screen", {}, [{"id": "main", "title": "Main", "bg": "#020A05", "widgets": ws}])
 
 
+def matrix():
+    """Moving: digital rain (type "rain"), typed text ("typing_ms") and a blinking cursor ("blink_ms")."""
+    g, dim, glow = "#00FF41", "#0B7A2C", "#B8FFC9"
+    rain_chars = "0123456789กขคฆงจฉชซญฎฐณดตถทธนบปผพฟภมยรลวศษสหอฮ"
+    rain = dict(type="rain", chars=rain_chars, font=F5, size=13, color=g, speed=12, density=0.7, trail=9)
+    red = [{"if": "band>=4", "color": "#FF3A37"}]   # the rain turns red when the air is bad
+    main = [
+        box(232, 0, 88, 240, None, id="rain", **rain, when=red),
+        box(231, 0, 1, 240, dim, id="edge"),
+        text(132, 16, "AIR MATRIX", 14, F6, dim),
+        text(12, 52, "> wake up, {device}...", 14, F5, g, typing_ms=55, typing_repeat_ms=6000),
+        text(12, 76, "> the dust has you.", 14, F5, dim, typing_ms=55, typing_repeat_ms=6000),
+        text(12, 108, "{pm25}", 54, F6, glow, when=[{"if": "nodata", "text": "--"}]),
+        text(12, 176, "PM2.5 ug/m3  ·  {clock}", 13, F5, dim),
+        text(12, 196, "{band_en}", 17, F6, "band", when=[{"if": "band>=4", "blink_ms": 500}, {"if": "nodata", "text": "reading..."}]),
+        box(140, 219, 7, 13, g, id="cursor", blink_ms=530),
+        text(12, 216, "follow the white rabbit", 11, F4, dim, id="rabbit"),
+        box(-100, -8, 34, 34, "#001A08", [icon(0, 0, COG, 18, g, "center")], id="settings", align="bottom-right",
+            radius=17, border_color=dim, border_w=1, pressed_bg="#003A12", on_click="settings", ext_click=8),
+    ]
+    hi = {"id": "hi", "title": "Hi (wake word)", "bg": "#000000", "show_on": "wake", "timeout_ms": 5000, "widgets": [
+        box(0, 0, 320, 240, None, id="rain_all", **rain, when=red),
+        box(0, 22, 220, 120, "#000000", [
+            text(0, 18, "สวัสดี!", 30, F6, glow, "top-mid", typing_ms=90, typing_repeat_ms=900),
+            text(0, 70, "PM2.5  {pm25}  µg/m³", 15, F5, "band", "top-mid", typing_ms=40,
+                 when=[{"if": "nodata", "text": "กำลังอ่านค่า..."}]),
+        ], id="hi_card", align="center", radius=10, border_color=g, border_w=1, bg_opa=225),
+    ]}
+    return design("matrix", "Matrix: digital rain that turns red in bad air", {}, [
+        {"id": "main", "title": "Main", "bg": "#000000", "widgets": main}, hi])
+
+
 EXAMPLES = {
     "traffic-light": (traffic_light, "Red, yellow, green: can the kids play outside?", ["kids", "school"]),
     "face": (face, "A face that smiles in clean air and wears a mask in bad air.", ["kids", "fun"]),
@@ -379,6 +411,7 @@ EXAMPLES = {
     "weather": (weather, "Temperature with a thermometer that fills up, and a comfort hint.", ["weather"]),
     "poster": (poster, "One huge number on the colour of the air.", ["minimal"]),
     "terminal": (terminal, "A green phosphor terminal with scan lines.", ["retro"]),
+    "matrix": (matrix, "Moving: digital rain, typed text, a blinking cursor. The rain turns red in bad air.", ["animated", "retro"]),
 }
 EXISTING = {
     "classic": ("Classic", "The NC28's own screen: colour hero card, temperature, humidity.", ["original"]),

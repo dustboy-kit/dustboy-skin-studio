@@ -447,7 +447,7 @@ static void render_text(const char *t, char *out, int cap) {
 /* ------------------------------------------------------------------ widgets */
 #define W_MAX 400
 #define PAGE_MAX 12
-typedef struct { lv_obj_t *o; int node; uint32_t deps; uint8_t is_text; uint8_t page; } bind_t;
+typedef struct { lv_obj_t *o; int node; uint32_t deps; uint8_t is_text; uint8_t page; int8_t blink, typing; } bind_t;
 BIG(bind_t, binds, W_MAX);
 static int bind_n, widget_n;
 static lv_obj_t *pages[PAGE_MAX];
@@ -464,9 +464,277 @@ static lv_align_t align_of(const char *a) {
   return LV_ALIGN_DEFAULT;
 }
 
+/* ------------------------------------------------------------------ animation
+ * Things that move, all driven by ONE engine timer (ANIM_TICK_MS). A design only sets numbers; every
+ * speed, size and count is capped here, so no design can keep the board busy:
+ *   "blink_ms"   any widget, also inside "when": shown / hidden every blink_ms (150..5000)
+ *   "typing_ms"  a text: appears one letter at a time each time its page is shown (20..1000 per letter)
+ *   "typing_repeat_ms"  with typing_ms: once typed, wait this long, then type it again (300..60000)
+ *   type "rain"  falling letters (digital rain) inside the widget's box: "chars", "color" (band works),
+ *                "speed" rows a second (2..20), "density" 0..1, "trail" 2..16 letters.
+ *                At most RAIN_MAX per design and RAIN_COLS x RAIN_ROWS letters each.
+ * Only the page on screen moves; the rest of the design still redraws only when a value changes. */
+#define ANIM_TICK_MS 50
+#define ANIM_MAX 32
+#define TYPE_CAP 192
+#define RAIN_MAX 4
+#define RAIN_COLS 48
+#define RAIN_ROWS 32
+#define RAIN_CHARS 48
+typedef struct { int bind; uint8_t kind, on; uint16_t period, hold; uint32_t due; uint16_t len, shown; } anim_t;
+enum { ANIM_BLINK = 1, ANIM_TYPING = 2 };
+typedef struct {
+  lv_obj_t *o; uint8_t page, trail, nchars, cw, ch; uint16_t period; uint16_t density; uint32_t due;
+  uint32_t chars[RAIN_CHARS];
+  int16_t head[RAIN_COLS]; uint8_t slow[RAIN_COLS], skip[RAIN_COLS];
+  uint8_t cell[RAIN_COLS * RAIN_ROWS];
+} rain_t;
+static anim_t anims[ANIM_MAX];
+static int anim_n, rain_n;
+BIG(char, type_buf, ANIM_MAX * TYPE_CAP);
+BIG(rain_t, rains, RAIN_MAX);
+static lv_timer_t *anim_timer;
+static uint32_t rng = 0x2545F491u;
+static uint32_t rnd(void) { rng ^= rng << 13; rng ^= rng >> 17; rng ^= rng << 5; return rng; }
+static int due(uint32_t now, uint32_t at) { return (int32_t) (now - at) >= 0; }
+
+/* the first n letters of a UTF-8 text, never cut inside a letter */
+static uint16_t utf8_next(const char *t, uint16_t i, uint16_t len) {
+  if (i >= len) return len;
+  i++;
+  while (i < len && ((uint8_t) t[i] & 0xC0) == 0x80) i++;
+  return i;
+}
+static void typing_show(anim_t *a, lv_obj_t *o) {
+  char tmp[TYPE_CAP];
+  memcpy(tmp, type_buf + (a - anims) * TYPE_CAP, a->shown);
+  tmp[a->shown] = 0;
+  if (strcmp(lv_label_get_text(o), tmp) != 0) lv_label_set_text(o, tmp);
+}
+
+/* one UTF-8 letter at *i (bounds-checked; a broken byte counts as itself) */
+static uint32_t utf8_get(const char *t, uint32_t *i, uint32_t len) {
+  const uint8_t *p = (const uint8_t *) t + *i;
+  uint32_t n = len - *i, u = p[0];
+  int k = u >= 0xF0 ? 3 : u >= 0xE0 ? 2 : u >= 0xC0 ? 1 : 0;
+  if ((uint32_t) k >= n) k = 0;
+  if (k) {
+    u &= 0x3F >> k;
+    for (int j = 1; j <= k; j++) {
+      if ((p[j] & 0xC0) != 0x80) { *i += 1; return p[0]; }
+      u = (u << 6) | (p[j] & 0x3F);
+    }
+  }
+  *i += (uint32_t) k + 1;
+  return u;
+}
+static void rain_spawn(rain_t *r, int c, int rows, int first) {
+  r->slow[c] = rnd() % 3 == 0;   /* a third of the columns fall at half speed */
+  r->head[c] = first ? (int16_t) (rnd() % rows) : (int16_t) -(int) (rnd() % (rows / 2 + 1));
+}
+static void rain_grid(rain_t *r, int *cols, int *rows) {
+  if (!r->cw) { *cols = *rows = 0; return; }
+  *cols = lv_obj_get_content_width(r->o) / r->cw;
+  *rows = lv_obj_get_content_height(r->o) / r->ch;
+  if (*cols > RAIN_COLS) *cols = RAIN_COLS;
+  if (*rows > RAIN_ROWS) *rows = RAIN_ROWS;
+}
+/* sizes come from the font and the laid-out box: known at the first draw or step, not at build */
+static void rain_init(rain_t *r) {
+  if (r->cw) return;
+  const lv_font_t *f = lv_obj_get_style_text_font(r->o, 0);
+  int w = 0;
+  for (int k = 0; k < r->nchars; k++) { int g = (int) lv_font_get_glyph_width(f, r->chars[k], 0); if (g > w) w = g; }
+  r->cw = (uint8_t) (w < 4 ? 4 : w > 60 ? 60 : w + 1);
+  int h = lv_font_get_line_height(f);
+  r->ch = (uint8_t) (h < 6 ? 6 : h > 80 ? 80 : h);
+  int cols, rows;
+  rain_grid(r, &cols, &rows);
+  if (cols <= 0 || rows <= 0) { r->cw = 0; return; }   /* not laid out yet: try again next time */
+  for (int c = 0; c < cols; c++) {
+    if ((int) (rnd() % 1000) < r->density) rain_spawn(r, c, rows, 1); else r->head[c] = (int16_t) (rows + r->trail);
+    for (int k = 0; k < rows; k++) r->cell[c * RAIN_ROWS + k] = (uint8_t) (rnd() % r->nchars);
+  }
+}
+/* A step changes few cells: the new head, the old head (now trail), the cell that turns dim and
+ * the one that leaves. Only those cells are redrawn, never the whole box: a full redraw costs
+ * ~140 ms on the board. LVGL keeps 32 dirty areas before it gives up and redraws the whole
+ * screen, so every tick has a budget of RAIN_CELLS cells over all rain widgets; a column that
+ * does not fit waits for the next tick (the rain slows down instead of the board). */
+#define RAIN_DIM 2   /* the last letters of a trail are dim */
+/* Each dirty area is drawn AND sent to the panel on its own, with a fixed cost per area (measured
+ * on NC-901: 24 one-letter areas a tick kept the screen 38..88% busy). So a column step dirties two
+ * areas (head end, tail end), and a tick dirties at most rain_areas of them. The firmware lowers
+ * this when the screen gets busy (engine_anim_budget); the Studio keeps the default. */
+static int rain_areas = 12, rain_budget;
+static void rain_cells(rain_t *r, int c, int row0, int row1, int rows) {   /* rows row0..row1 */
+  if (row0 < 0) row0 = 0;
+  if (row1 >= rows) row1 = rows - 1;
+  if (row0 > row1) return;
+  lv_area_t a;
+  lv_obj_get_content_coords(r->o, &a);
+  a.x1 += c * r->cw; a.x2 = a.x1 + r->cw - 1;
+  a.y2 = a.y1 + (row1 + 1) * r->ch - 1;
+  a.y1 += row0 * r->ch;
+  lv_obj_invalidate_area(r->o, &a);
+  rain_budget--;
+}
+static uint8_t rain_next;   /* which column goes first this tick: fair when the budget runs out */
+static void rain_step(rain_t *r) {
+  int cols, rows;
+  rain_grid(r, &cols, &rows);
+  if (cols <= 0 || rows <= 0) return;
+  for (int i = 0; i < cols && rain_budget >= 2; i++) {
+    int c = (i + rain_next) % cols;
+    if (r->skip[c]) { r->skip[c]--; continue; }
+    r->skip[c] = r->slow[c];
+    int h = r->head[c];
+    if (h - r->trail >= rows) {   /* fallen out: start again, more often when dense */
+      if ((int) (rnd() % 1000) < r->density / 4) rain_spawn(r, c, rows, 0);
+      continue;
+    }
+    h = ++r->head[c];
+    if (h >= 0 && h < rows) r->cell[c * RAIN_ROWS + h] = (uint8_t) (rnd() % r->nchars);
+    rain_cells(r, c, h - 1, h, rows);                             /* new head + old head (now trail colour) */
+    rain_cells(r, c, h - r->trail, h - (r->trail - RAIN_DIM), rows);   /* the one that leaves + the one that turns dim */
+  }
+  rain_next = (uint8_t) (rain_next + 7);
+  if (rain_budget > 0) {   /* flicker: one letter of a trail changes */
+    int c = (int) (rnd() % cols), row = r->head[c] - 1 - (int) (rnd() % r->trail);
+    if (row >= 0 && row < rows) { r->cell[c * RAIN_ROWS + row] = (uint8_t) (rnd() % r->nchars); rain_cells(r, c, row, row, rows); }
+  }
+}
+static int utf8_put(char *o, uint32_t u) {
+  if (u < 0x80) { o[0] = (char) u; return 1; }
+  if (u < 0x800) { o[0] = (char) (0xC0 | (u >> 6)); o[1] = (char) (0x80 | (u & 0x3F)); return 2; }
+  if (u < 0x10000) { o[0] = (char) (0xE0 | (u >> 12)); o[1] = (char) (0x80 | ((u >> 6) & 0x3F)); o[2] = (char) (0x80 | (u & 0x3F)); return 3; }
+  o[0] = (char) (0xF0 | (u >> 18)); o[1] = (char) (0x80 | ((u >> 12) & 0x3F)); o[2] = (char) (0x80 | ((u >> 6) & 0x3F)); o[3] = (char) (0x80 | (u & 0x3F));
+  return 4;
+}
+/* the colour behind the rain: the first parent with a solid fill (the page always has one) */
+static lv_color_t rain_behind(lv_obj_t *o) {
+  for (lv_obj_t *p = o; p; p = lv_obj_get_parent(p))
+    if (lv_obj_get_style_bg_opa(p, 0) >= LV_OPA_COVER) return lv_obj_get_style_bg_color(p, 0);
+  return lv_color_black();
+}
+/* One draw task per column (a few lines of recoloured text), only the rows LVGL is redrawing. */
+static void rain_draw(lv_event_t *e) {
+  rain_t *r = (rain_t *) lv_event_get_user_data(e);
+  lv_layer_t *layer = lv_event_get_layer(e);
+  rain_init(r);
+  int cols, rows;
+  rain_grid(r, &cols, &rows);
+  if (cols <= 0 || rows <= 0) return;
+  lv_area_t a;
+  lv_obj_get_content_coords(r->o, &a);
+  const lv_area_t *clip = &layer->_clip_area;
+  lv_color_t base = lv_obj_get_style_text_color(r->o, 0);
+  lv_color_t head = lv_color_mix(lv_color_white(), base, 170), dim = lv_color_mix(base, rain_behind(r->o), 110);
+  uint32_t hc[3] = { lv_color_to_u32(head) & 0xFFFFFF, lv_color_to_u32(base) & 0xFFFFFF, lv_color_to_u32(dim) & 0xFFFFFF };
+  lv_draw_label_dsc_t d;
+  lv_draw_label_dsc_init(&d);
+  d.font = lv_obj_get_style_text_font(r->o, 0);
+  d.color = base;
+  d.flag = LV_TEXT_FLAG_RECOLOR | LV_TEXT_FLAG_EXPAND;   /* one letter a line: never wrap */
+  d.text_local = 1;
+  int r0 = (clip->y1 - a.y1) / r->ch, r1 = (clip->y2 - a.y1) / r->ch;
+  int c0 = (clip->x1 - a.x1) / r->cw, c1 = (clip->x2 - a.x1) / r->cw;
+  if (c0 < 0) c0 = 0;
+  if (c1 >= cols) c1 = cols - 1;
+  char buf[RAIN_ROWS * 16 + 1];
+  for (int c = c0; c <= c1; c++) {
+    int top = r->head[c] - r->trail + 1, bot = r->head[c];
+    if (top < r0) top = r0;
+    if (top < 0) top = 0;
+    if (bot > r1) bot = r1;
+    if (bot >= rows) bot = rows - 1;
+    if (top > bot) continue;
+    int n = 0;
+    for (int row = top; row <= bot; row++) {
+      int k = r->head[c] - row;
+      int lvl = k == 0 ? 0 : k >= r->trail - RAIN_DIM ? 2 : 1;
+      n += lv_snprintf(buf + n, 9, "#%06x ", (unsigned) hc[lvl]);
+      n += utf8_put(buf + n, r->chars[r->cell[c * RAIN_ROWS + row]]);
+      buf[n++] = '#';
+      if (row < bot) buf[n++] = '\n';
+    }
+    buf[n] = 0;
+    d.text = buf;
+    lv_area_t t = { a.x1 + c * r->cw, a.y1 + top * r->ch, a.x1 + c * r->cw + r->cw + 8, a.y1 + (bot + 1) * r->ch - 1 };
+    lv_draw_label(layer, &d, &t);
+  }
+}
+static int rain_add(lv_obj_t *o, int n) {
+  if (rain_n >= RAIN_MAX) { fail("too many rain widgets (max 4)", ""); return 0; }
+  rain_t *r = &rains[rain_n++];
+  memset(r, 0, sizeof(*r));
+  r->o = o;
+  r->page = (uint8_t) (page_n - 1);
+  r->trail = (uint8_t) jnum(n, "trail", 8, 2, 16);
+  r->period = (uint16_t) (1000 / jnum(n, "speed", 10, 2, 20));
+  r->density = (uint16_t) (jnum(n, "density", 0.6f, 0, 1) * 1000);
+  const char *t = jstr(n, "chars", "0123456789ABCDEF<>=+*:");
+  if (!t[0]) t = "01";
+  uint32_t i = 0, len = (uint32_t) strlen(t);
+  while (i < len && r->nchars < RAIN_CHARS) {
+    uint32_t u = utf8_get(t, &i, len);
+    if (u > ' ' && u != '#') r->chars[r->nchars++] = u;   /* '#' is the recolour marker */
+  }
+  if (!r->nchars) r->chars[r->nchars++] = '0';
+  lv_obj_add_event_cb(o, rain_draw, LV_EVENT_DRAW_MAIN_END, r);
+  return 1;
+}
+
+static int page_shown;
+static void anim_tick(lv_timer_t *t) {
+  (void) t;
+  uint32_t now = lv_tick_get();
+  for (int i = 0; i < anim_n; i++) {
+    anim_t *a = &anims[i];
+    bind_t *b = &binds[a->bind];
+    if (b->page != page_shown || !a->period || !due(now, a->due)) continue;
+    a->due = now + a->period;
+    if (a->kind == ANIM_BLINK) {
+      a->on = !a->on;
+      lv_obj_set_style_opa(b->o, a->on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    } else if (a->shown < a->len) {
+      a->shown = utf8_next(type_buf + i * TYPE_CAP, a->shown, a->len);
+      typing_show(a, b->o);
+      if (a->shown >= a->len && a->hold) a->due = now + a->hold;   /* typed: hold it, then again */
+    } else if (a->hold) {
+      a->shown = 0;
+      typing_show(a, b->o);
+    }
+  }
+  rain_budget = rain_areas;
+  for (int i = 0; i < rain_n; i++) {
+    rain_t *r = &rains[i];
+    if (r->page != page_shown || !due(now, r->due)) continue;
+    r->due = now + r->period;
+    rain_init(r);
+    rain_step(r);
+  }
+}
+static int anim_add(int bind, int kind) {
+  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 32)", ""); return -1; }
+  anims[anim_n] = (anim_t) { bind, (uint8_t) kind, 1, 0, 0, 0, 0, 0 };
+  return anim_n++;
+}
+/* a page comes on screen: its texts start typing again, its blinks start shown */
+static void anim_page(int i) {
+  uint32_t now = lv_tick_get();
+  for (int k = 0; k < anim_n; k++) {
+    anim_t *a = &anims[k];
+    bind_t *b = &binds[a->bind];
+    if (b->page != i) continue;
+    a->due = now + a->period;
+    if (a->kind == ANIM_TYPING) { a->shown = 0; typing_show(a, b->o); }
+    else { a->on = 1; lv_obj_set_style_opa(b->o, LV_OPA_COVER, 0); }
+  }
+}
+
 /* Pages are full-size containers under one parent (the wasm screen, or the firmware's skin layer);
  * showing one hides the others. No lv_screen_load: the firmware owns its screens. */
-static int page_shown;
 static void show_page(int i) {
   if (i < 0 || i >= page_n) return;
   if (page_timer) { lv_timer_delete(page_timer); page_timer = NULL; }
@@ -474,6 +742,7 @@ static void show_page(int i) {
     if (k == i) lv_obj_remove_flag(pages[k], LV_OBJ_FLAG_HIDDEN);
     else lv_obj_add_flag(pages[k], LV_OBJ_FLAG_HIDDEN);
   }
+  if (page_shown != i) anim_page(i);
   page_shown = i;
 }
 static void page_timeout(lv_timer_t *t) { (void) t; page_timer = NULL; show_page(0); }
@@ -505,6 +774,7 @@ static void apply(bind_t *b) {
   const char *bg = jstr(n, "bg", NULL), *col = jstr(n, "color", NULL), *bc = jstr(n, "border_color", NULL);
   const char *txt = jstr(n, "text", NULL);
   int hidden = (int) jnum(n, "hidden", 0, 0, 1);
+  float blink = jnum(n, "blink_ms", 0, 0, 5000);
   JFOR(c, jget(n, "when")) {
     if (!cond_true(jstr(c, "if", NULL))) continue;
     x = jnum(c, "x", x, -2000, 2000); y = jnum(c, "y", y, -2000, 2000);
@@ -513,6 +783,17 @@ static void apply(bind_t *b) {
     bg = jstr(c, "bg", bg); col = jstr(c, "color", col); bc = jstr(c, "border_color", bc);
     txt = jstr(c, "text", txt);
     hidden = (int) jnum(c, "hidden", hidden, 0, 1);
+    blink = jnum(c, "blink_ms", blink, 0, 5000);
+  }
+  if (b->blink >= 0) {
+    anim_t *a = &anims[b->blink];
+    uint16_t p = blink <= 0 ? 0 : blink < 150 ? 150 : (uint16_t) blink;
+    if (p != a->period) {
+      a->period = p;
+      a->due = lv_tick_get() + p;
+      a->on = 1;
+      lv_obj_set_style_opa(o, LV_OPA_COVER, 0);
+    }
   }
   if (w >= 0) lv_obj_set_width(o, (int32_t) w);
   if (h >= 0) lv_obj_set_height(o, (int32_t) h);
@@ -528,7 +809,18 @@ static void apply(bind_t *b) {
   if (b->is_text && txt) {
     char out[192];
     render_text(txt, out, sizeof(out));
-    if (strcmp(lv_label_get_text(o), out) != 0) lv_label_set_text(o, out);
+    if (b->typing >= 0) {   /* keep the whole text; show as much as has been typed */
+      anim_t *a = &anims[b->typing];
+      char *full = type_buf + b->typing * TYPE_CAP;
+      size_t L = strlen(out);
+      if (L >= TYPE_CAP) L = TYPE_CAP - 1;
+      int done = a->shown >= a->len;
+      memcpy(full, out, L); full[L] = 0;
+      a->len = (uint16_t) L;
+      if (done || a->shown > a->len) a->shown = a->len;
+      while (a->shown > 0 && a->shown < a->len && ((uint8_t) full[a->shown] & 0xC0) == 0x80) a->shown--;
+      typing_show(a, o);
+    } else if (strcmp(lv_label_get_text(o), out) != 0) lv_label_set_text(o, out);
   }
 }
 
@@ -555,6 +847,10 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     } else {
       o = lv_obj_create(parent);
       lv_obj_remove_style_all(o);
+      if (!strcmp(type, "rain")) {
+        if (!jstr(n, "color", NULL)) lv_obj_set_style_text_color(o, lv_color_hex(0x00FF41), 0);
+        if (!rain_add(o, n)) return;
+      }
       lv_obj_set_style_radius(o, (int32_t) jnum(n, "radius", 0, 0, 320), 0);
       lv_obj_set_style_border_opa(o, (lv_opa_t) jnum(n, "border_opa", 255, 0, 255), 0);
     }
@@ -571,7 +867,17 @@ static void build(lv_obj_t *parent, int arr, int depth) {
       lv_obj_add_event_cb(o, on_click, LV_EVENT_CLICKED, (void *) (intptr_t) n);
     }
     bind_t *b = &binds[bind_n++];
-    *b = (bind_t) { o, n, 0, (uint8_t) is_text, (uint8_t) (page_n - 1) };
+    *b = (bind_t) { o, n, 0, (uint8_t) is_text, (uint8_t) (page_n - 1), -1, -1 };
+    int has_blink = jget(n, "blink_ms") >= 0;
+    JFOR(c, jget(n, "when")) if (jget(c, "blink_ms") >= 0) has_blink = 1;
+    if (has_blink && (b->blink = (int8_t) anim_add(bind_n - 1, ANIM_BLINK)) < 0) return;
+    if (is_text && jget(n, "typing_ms") >= 0) {
+      if ((b->typing = (int8_t) anim_add(bind_n - 1, ANIM_TYPING)) < 0) return;
+      anims[b->typing].period = (uint16_t) jnum(n, "typing_ms", 60, 20, 1000);
+      float rep = jnum(n, "typing_repeat_ms", 0, 0, 60000);
+      anims[b->typing].hold = (uint16_t) (rep <= 0 ? 0 : rep < 300 ? 300 : rep);
+      anims[b->typing].shown = 0;
+    }
     b->deps = deps_of_text(jstr(n, "text", NULL));
     if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
@@ -666,7 +972,7 @@ static void error_screen(lv_obj_t *scr) {
   lv_obj_set_style_text_color(l, lv_color_hex(0xF49B88), 0);
   lv_label_set_text_fmt(l, "Skin design error\n\n%s", err);
   lv_obj_align(l, LV_ALIGN_CENTER, 0, 0);
-  page_n = 1; pages[0] = scr; bind_n = 0;
+  page_n = 1; pages[0] = scr; bind_n = 0; anim_n = rain_n = 0;
 }
 
 void ui_create(lv_obj_t *screen) {
@@ -704,6 +1010,8 @@ void ui_create(lv_obj_t *screen) {
   if (err[0]) { error_screen(screen); return; }
   page_shown = 0;
   for (int i = 0; i < bind_n; i++) apply(&binds[i]);
+  anim_page(0);
+  if (anim_n || rain_n) anim_timer = lv_timer_create(anim_tick, ANIM_TICK_MS, NULL);
 }
 
 void ui_update(const nc28_state_t *s, uint32_t changed) {
@@ -748,11 +1056,15 @@ int engine_begin(void) {
   if (!jt) jt = (jn_t *) big_alloc(sizeof(jn_t) * JN_MAX);
   if (!js) js = (char *) big_alloc(JS_MAX);
   if (!binds) binds = (bind_t *) big_alloc(sizeof(bind_t) * W_MAX);
-  return jt && js && binds;
+  if (!type_buf) type_buf = (char *) big_alloc(ANIM_MAX * TYPE_CAP);
+  if (!rains) rains = (rain_t *) big_alloc(sizeof(rain_t) * RAIN_MAX);
+  return jt && js && binds && type_buf && rains;
 }
 /* Forget the previous design. The caller has already deleted its widgets. */
 void engine_reset(uint8_t *new_bundle) {
   if (page_timer) { lv_timer_delete(page_timer); page_timer = NULL; }
+  if (anim_timer) { lv_timer_delete(anim_timer); anim_timer = NULL; }
+  anim_n = rain_n = 0;
   bundle = new_bundle;
   err[0] = 0; crc_checked = 0; asset_n = 0; design_src = NULL; design_len = 0;
   root = -1; parsed = 0; jn_count = 0; js_len = 0;
@@ -765,4 +1077,6 @@ void engine_reset(uint8_t *new_bundle) {
 }
 const char *engine_error(void) { return err; }
 int engine_page_count(void) { return page_n; }
+/* dirty areas a rain may add per 50 ms tick (1..24): the firmware turns it down when the screen is busy */
+void engine_anim_budget(int n) { rain_areas = n < 1 ? 1 : n > 24 ? 24 : n; }
 #endif

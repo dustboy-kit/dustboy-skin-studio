@@ -1,0 +1,277 @@
+{
+ "abi": 1,
+ "name": "matrix",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Matrix: digital rain that turns red in bad air",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {},
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "#000000",
+   "widgets": [
+    {
+     "type": "rain",
+     "x": 232,
+     "y": 0,
+     "w": 88,
+     "h": 240,
+     "id": "rain",
+     "chars": "0123456789กขคฆงจฉชซญฎฐณดตถทธนบปผพฟภมยรลวศษสหอฮ",
+     "font": "kanit500.ttf",
+     "size": 13,
+     "color": "#00FF41",
+     "speed": 12,
+     "density": 0.7,
+     "trail": 9,
+     "when": [
+      {
+       "if": "band>=4",
+       "color": "#FF3A37"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 231,
+     "y": 0,
+     "w": 1,
+     "h": 240,
+     "bg": "#0B7A2C",
+     "id": "edge"
+    },
+    {
+     "type": "text",
+     "x": 132,
+     "y": 16,
+     "font": "kanit600.ttf",
+     "size": 14,
+     "text": "AIR MATRIX",
+     "color": "#0B7A2C"
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 52,
+     "font": "kanit500.ttf",
+     "size": 14,
+     "text": "> wake up, {device}...",
+     "color": "#00FF41",
+     "typing_ms": 55,
+     "typing_repeat_ms": 6000
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 76,
+     "font": "kanit500.ttf",
+     "size": 14,
+     "text": "> the dust has you.",
+     "color": "#0B7A2C",
+     "typing_ms": 55,
+     "typing_repeat_ms": 6000
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 108,
+     "font": "kanit600.ttf",
+     "size": 54,
+     "text": "{pm25}",
+     "color": "#B8FFC9",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "--"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 176,
+     "font": "kanit500.ttf",
+     "size": 13,
+     "text": "PM2.5 ug/m3  ·  {clock}",
+     "color": "#0B7A2C"
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 196,
+     "font": "kanit600.ttf",
+     "size": 17,
+     "text": "{band_en}",
+     "color": "band",
+     "when": [
+      {
+       "if": "band>=4",
+       "blink_ms": 500
+      },
+      {
+       "if": "nodata",
+       "text": "reading..."
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 140,
+     "y": 219,
+     "w": 7,
+     "h": 13,
+     "bg": "#00FF41",
+     "id": "cursor",
+     "blink_ms": 530
+    },
+    {
+     "type": "text",
+     "x": 12,
+     "y": 216,
+     "font": "kanit400.ttf",
+     "size": 11,
+     "text": "follow the white rabbit",
+     "color": "#0B7A2C",
+     "id": "rabbit"
+    },
+    {
+     "type": "box",
+     "x": -100,
+     "y": -8,
+     "w": 34,
+     "h": 34,
+     "bg": "#001A08",
+     "id": "settings",
+     "align": "bottom-right",
+     "radius": 17,
+     "border_color": "#0B7A2C",
+     "border_w": 1,
+     "pressed_bg": "#003A12",
+     "on_click": "settings",
+     "ext_click": 8,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 18,
+       "text": "󰒓",
+       "color": "#00FF41",
+       "align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "#000000",
+   "show_on": "wake",
+   "timeout_ms": 5000,
+   "widgets": [
+    {
+     "type": "rain",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 240,
+     "id": "rain_all",
+     "chars": "0123456789กขคฆงจฉชซญฎฐณดตถทธนบปผพฟภมยรลวศษสหอฮ",
+     "font": "kanit500.ttf",
+     "size": 13,
+     "color": "#00FF41",
+     "speed": 12,
+     "density": 0.7,
+     "trail": 9,
+     "when": [
+      {
+       "if": "band>=4",
+       "color": "#FF3A37"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 0,
+     "y": 22,
+     "w": 220,
+     "h": 120,
+     "bg": "#000000",
+     "id": "hi_card",
+     "align": "center",
+     "radius": 10,
+     "border_color": "#00FF41",
+     "border_w": 1,
+     "bg_opa": 225,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 18,
+       "font": "kanit600.ttf",
+       "size": 30,
+       "text": "สวัสดี!",
+       "color": "#B8FFC9",
+       "align": "top-mid",
+       "typing_ms": 90,
+       "typing_repeat_ms": 900
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 70,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "PM2.5  {pm25}  µg/m³",
+       "color": "band",
+       "align": "top-mid",
+       "typing_ms": 40,
+       "when": [
+        {
+         "if": "nodata",
+         "text": "กำลังอ่านค่า..."
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
