@@ -23,6 +23,8 @@ jobs:
         with:
           version: latest
       - uses: oven-sh/setup-bun@v2
+      - name: Pillow (sdk/pack.py)
+        run: pip install pillow
       - name: LVGL v9.6.0
         run: git clone --depth 1 --branch v9.6.0 https://github.com/lvgl/lvgl "$RUNNER_TEMP/lvgl"
       - name: Build skins

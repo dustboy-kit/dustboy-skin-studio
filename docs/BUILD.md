@@ -18,7 +18,7 @@ Logic and sensors stay in the firmware. A design only decides how values look. T
 
 - LVGL v9.6.0: `git clone --depth 1 --branch v9.6.0 https://github.com/lvgl/lvgl <dir>`, then
   `LVGL_DIR=<dir>` (default `/opt/tmp/dustboy-kit-oracle/lvgl-src`).
-- Emscripten (`emcc`) for the wasm skins.
+- Emscripten (`emcc`) and Python 3 with Pillow (`pip install pillow`) for the wasm skins.
 - bun for the Studio.
 - For the C++ host and the safety suite: WAMR-2.4.6 and stb headers
   (`cmake -DWAMR_ROOT_DIR=... -DSTB_DIR=...`, default `/opt/tmp/nc28-skin-deps/`).
