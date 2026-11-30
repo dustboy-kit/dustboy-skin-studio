@@ -1,0 +1,19 @@
+globals:
+  - <<: !include { file: ../../00_commons/01_globals/01_global_ota_url.yml }
+  - <<: !include { file: ../../00_commons/01_globals/02_global_ota_md5.yml }
+  - <<: !include { file: ../../00_commons/01_globals/03_global_wifi_state.yml }
+  - <<: !include { file: ../../00_commons/01_globals/04_global_uptime_last_mqtt.yml }
+  - <<: !include { file: ../../00_commons/01_globals/05_global_hotspot_start_time.yml }
+  - <<: !include { file: ../../00_commons/01_globals/06_global_boot_count.yml }
+  - <<: !include { file: ../../00_commons/01_globals/07_global_myName.yml }
+  - <<: !include { file: ../../00_commons/01_globals/08_global_wifi_has_connected.yml }
+  - <<: !include { file: ../../00_commons/01_globals/09_global_mqtt_publish_count.yml }
+  # Wi-Fi join progress shown on the settings page (display/wifi_events.yml)
+  - { id: wf_joining, type: bool, initial_value: "false" }
+  - { id: wf_join_ms, type: uint32_t, initial_value: "0" }
+  - { id: wf_evt, type: int, initial_value: "0" }        # 0 none, 1 associated, 2 disconnected, 3 got IP
+  - { id: wf_reason, type: int, initial_value: "0" }     # last WIFI_EVENT_STA_DISCONNECTED reason
+  - { id: wf_tries, type: int, initial_value: "0" }
+  # Screen rotation chosen on the settings page (90 or 270); kept across restarts.
+  - { id: screen_rot, type: int, restore_value: yes, initial_value: "${lvgl_rotation}" }
+

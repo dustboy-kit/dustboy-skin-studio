@@ -1,0 +1,4 @@
+/.esphome/
+/config/*
+!/config/secrets.yaml.example
+secrets.yaml

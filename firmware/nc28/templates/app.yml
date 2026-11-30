@@ -1,0 +1,129 @@
+substitutions:
+  id: "{{id}}"
+  # New model: NC firmware on the ES3C28P 2.8" ESP32-S3 board. Same nc-/NC- prefix as
+  # NC-2025, so it lands in the same pipeline (DustBoy2025/NC-xxx). Use numbers from the
+  # NC28 range NC-901..NC-998: free in all NC-2025 data (checked 2026-11-26); an NC number
+  # that is already in the field would share its MQTT topic and client id.
+{% if public %}
+  # Public bootstrap: one image for every board; hostname gets the MAC suffix
+  # (nc28-setup-xxxxxx.local) and the real NC number arrives with the OTA firmware.
+  esphome_name: "nc28-setup"
+  friendly_name: "NC28"
+{% else %}
+  esphome_name: "nc-${id}"
+  friendly_name: "NC-${id}"
+{% endif %}
+  myName: "${friendly_name}"
+
+  mqtt_broker: !secret mqtt_broker
+  mqtt_port: "1883"
+  mqtt_username: !secret mqtt_username
+{% if public %}
+  mqtt_password: ""          # public bootstrap image: no fleet secret inside
+{% else %}
+  mqtt_password: !secret mqtt_password
+{% endif %}
+  mqtt_client_id: "7.1730782336.1.${esphome_name}.${id}"
+
+  wifi_ap_password: "12345678"
+  wifi_ap_timeout_seconds: "60"
+
+  # ================================================
+  mqtt_topic_prefix: "DustBoy2025/${myName}"
+  publish_interval: "60s"
+
+  # Voice comes from a sound API on the LAN, not from flash.
+  sound_api: !secret sound_api     # e.g. http://my-mac.local:8790 (the sound server on your LAN)
+  lvgl_rotation: "270"   # 180° from the first build (board mounted the other way up); touch follows (LVGL rotates touch points too)
+  <<: !include { file: ../templates/display/tokens.yml }
+
+  # PMS UART (Sarawoot, Massmore 2026-11-27): PMS TX -> GPIO14 (ESP RX), PMS RX -> GPIO21 (ESP TX).
+  pms_tx_pin: GPIO21
+  pms_rx_pin: GPIO14
+  # ==============================================
+
+  mqtt_ota_topic: "${mqtt_topic_prefix}/ota"
+  # Own OTA path: an NC (esp32dev) image must never reach this S3 board.
+  mqtt_ota_payload: !secret ota_base_url   # where your OTA images are served
+  mqtt_ota_suffix_url: "/${esphome_name}-esp32/${esphome_name}-esp32.ota.bin"
+  mqtt_ota_md5_suffix_url: "/${esphome_name}-esp32/md5"
+
+  mqtt_status_topic: "${mqtt_topic_prefix}/status"
+  mqtt_health_check_topic: "${mqtt_status_topic}"
+
+  mqtt_lwt_topic: "${mqtt_topic_prefix}/lwt"
+  mqtt_will_topic: "${mqtt_lwt_topic}"
+  mqtt_birth_topic: "${mqtt_lwt_topic}"
+  mqtt_shutdown_topic: "${mqtt_lwt_topic}"
+
+esp32:
+  board: esp32-s3-devkitc-1
+  variant: esp32s3
+  flash_size: 16MB
+  partitions: ../templates/partitions_skin.csv   # adds the 4 MB "skin" partition (USB flash once)
+  framework:
+    type: arduino
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+esphome:
+  name: "${esphome_name}"
+{% if public %}
+  name_add_mac_suffix: true
+{% endif %}
+  friendly_name: "${myName}"
+  includes:
+    - <nvs.h>          # Forget Wi-Fi erases one NVS key (display/ui_wifi_device.yml)
+    - <esp_wifi.h>     # Wi-Fi join progress events (display/wifi_events.yml)
+    - <esp_event.h>
+    - ../templates/display/nc28_ui.h   # shared OTA overlay + simulator hooks
+  on_boot:
+    - priority: -100
+      then:
+        - delay: 1s
+        # A volume saved by an older build would win over volume_initial; set it every boot.
+        - media_player.volume_set: { id: nc_audio, volume: 100% }
+        - micro_wake_word.start:
+        # The chime streams from the sound API, so wait for Wi-Fi (it used to be skipped at 1 s).
+        - wait_until: { condition: wifi.connected, timeout: 90s }
+        - if:
+            condition: wifi.connected
+            then:
+              - delay: 1s
+              - script.execute: { id: play_url, path: "/api/sound/chime.wav" }   # chime file is 7.5 dB down: same loudness as before the DAC raise
+    - priority: 300
+      then:
+        # - display.page.show: page1
+        - logger.log: "Booting..."
+        - lambda: |-
+            id(global_boot_count) += 1;
+            ESP_LOGI("boot", "Boot count: %d", id(global_boot_count));
+
+{% if public %}
+<<: !include { file: ../templates/public/00_system_public.yml }
+{% else %}
+<<: !include { file: ../../00_commons/00_system.yml }
+{% endif %}
+<<: !include { file: ../templates/01_global.yml }
+<<: !include { file: ../templates/02_wifi.yml }
+<<: !include { file: ../templates/03_mqtt.yml }
+<<: !include { file: ../templates/06_display.yml }
+<<: !include { file: ../templates/07_sensor.yml }
+<<: !include { file: ../templates/08_text_sensor.yml }
+<<: !include { file: ../templates/09_button.yml }
+<<: !include { file: ../templates/10_output.yml }
+<<: !include { file: ../templates/11_interval.yml }
+<<: !include { file: ../templates/12_audio.yml }
+<<: !include { file: ../templates/13_skin.yml }
+script: !include { file: ../templates/display/ui_wifi_device.yml }
+
+time:
+  - <<: !include { file: ../../00_commons/08_time/01_time.ntp.yml }
+
+logger:
+  level: INFO
+  # logs:
+  # mqtt.component: INFO
+  # mqtt.client: ERROR

@@ -1,0 +1,6 @@
+- platform: factory_reset
+  name: Factory Reset
+  internal: false
+  web_server:
+    sorting_group_id: button_group_id
+    sorting_weight: 1000

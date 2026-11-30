@@ -1,0 +1,45 @@
+- interval: 1s
+  then:
+    if:
+      condition:
+        not: wifi.connected
+      then:
+        lambda: |-
+          uint32_t reboot_after_minutes = 10;
+
+          uint32_t reboot_after = reboot_after_minutes*60*1000;
+          
+          if (millis() > reboot_after) {
+            ESP_LOGI("interval", "WiFi not connected within 10 minute");
+            esp_deep_sleep(1);
+          }
+          else {
+            uint32_t left_time = reboot_after - millis();
+            id(global_hotspot_start_time) = 60 - millis()/1000;
+            int hotspot_start_time = id(global_hotspot_start_time);
+            if (hotspot_start_time <= 0 && id(global_wifi_state_has_connected) == 0) {
+              hotspot_start_time = 0;
+              id(global_wifi_state) = 2;
+              // print nickname
+              // global_myName
+              ESP_LOGI("[interval]", "${myName} AP Mode: %d seconds", left_time/1000);
+            }
+            else {
+              id(global_wifi_state) = 1;
+              ESP_LOGI("[interval]", "${myName} [Connecting WiFi] start-over time: %d seconds, hotspot be started in %d seconds", left_time/1000, hotspot_start_time);
+            }
+          }
+      else:
+        lambda: |-
+          id(global_wifi_state) = 3; // Status = 3, WiFi connected
+          id(global_wifi_state_has_connected) = 1;
+          if (id(uptime_at_last_mqtt_sensor).has_state()) {
+              if (id(uptime_at_last_mqtt_sensor).state > 15*60) {
+                ESP_LOGI("[interval]", "[MQTT] Uptime at last MQTT message: %f seconds", id(uptime_at_last_mqtt_sensor).state);
+                ESP_LOGI("[interval]", "[MQTT] Rebooting after 15 minutes");
+                esp_deep_sleep(1);
+              }
+              else {
+                // ESP_LOGI("[interval]", "[MQTT] Uptime at last MQTT message: %f seconds", id(uptime_at_last_mqtt_sensor).state);
+              }
+          }

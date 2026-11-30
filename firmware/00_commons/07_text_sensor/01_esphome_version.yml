@@ -1,0 +1,8 @@
+
+- platform: version
+  id: esphome_version
+  name: "Version"
+  web_server: 
+    sorting_group_id: system_info_group_id
+    sorting_weight: 20000
+  # update_interval: 60s

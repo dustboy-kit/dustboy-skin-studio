@@ -8,8 +8,14 @@ values look.
 
 | Board | Screen | Status |
 |---|---|---|
-| DustBoy NC28 (ESP32-S3) | 320x240 colour touch, LVGL | works: Studio preview, upload, drawn natively by the firmware |
-| DustBoy Kit (ESP32-C3) | SSD1306 OLED 128x32, one colour | planned: board picker + a small mono engine |
+| DustBoy NC28 (ESP32-S3) | 320x240 colour touch, LVGL | Studio preview, `.skin.wasm`, upload; drawn natively by the firmware in [`firmware/nc28`](firmware/) |
+| DustBoy Kit (ESP32-C3) | SSD1306 OLED 128x32, one colour | Studio Kit mode (`?board=kit`): pages, big numbers, bars; downloads a `packages/oled.yaml` for [esp32c3-pm25-monitor](https://github.com/dustboy-kit/esp32c3-pm25-monitor) |
+
+Open it: **https://dustboy-kit.github.io/dustboy-skin-studio/** (pick the board at the top).
+
+The Kit preview runs the generated ESPHome lambda itself, with the Kit's own renderer and the
+fonts baked from a real ESPHome build (`studio/src/kit/vendor/`), so what you see is the code that
+is flashed.
 
 Quick start (Studio):
 
@@ -38,6 +44,8 @@ designs/classic the same screen as design.json: the Studio's starter
 viewer/         plain web page: run any skin, compare it with docs/proof shots
 studio/         React + Tailwind Skin Studio: page tabs, select/drag, build, dry run, upload
 host/           C++ host (WAMR): validate, dry run, time budgets, fallback, nc28-render CLI
+firmware/       NC28 ESPHome firmware (firmware/README.md)
+studio/src/kit/ Kit mode: model + C++ generator, preview runner, vendored Kit OLED engine
 host/native/    the same engine compiled natively (what the NC28 firmware runs), desktop render
 docs/proof/     reference screenshots from the firmware simulator
 tests/          49 broken skins + run.sh (every one must be contained)

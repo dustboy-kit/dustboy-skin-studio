@@ -1,0 +1,11 @@
+- platform: sntp
+  id: sntp_time
+  servers:
+    - "th.pool.ntp.org"
+    - "clock.nectec.or.th"
+  timezone: "Asia/Bangkok" # Change this to your timezone
+  on_time_sync:
+    then:
+      - logger.log: "Synchronized system clock"
+      - lambda: |
+          ESP_LOGI("time", "Synchronized system clock");

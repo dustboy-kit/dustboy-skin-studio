@@ -1,0 +1,9 @@
+- platform: template
+  name: "Reboot Switch"
+  id: reboot_switch
+  internal: False
+  on_press:
+    - lambda: |-
+        esp_restart();
+  web_server:
+    sorting_group_id: button_group_id

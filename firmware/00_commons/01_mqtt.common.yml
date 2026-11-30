@@ -1,0 +1,27 @@
+broker: "${mqtt_broker}"
+id: mqtt_id
+port: ${mqtt_port}
+username: "${mqtt_username}"
+password: "${mqtt_password}"
+client_id: "${mqtt_client_id}"
+topic_prefix: "${mqtt_topic_prefix}"
+birth_message:
+  topic: "${mqtt_birth_topic}"
+  payload: "online"
+  retain: true
+will_message:
+  topic: "${mqtt_will_topic}"
+  payload: "offline"
+  retain: true  
+shutdown_message:
+  topic: "${mqtt_shutdown_topic}"
+  payload: "offline"
+  retain: true
+discovery: true
+log_topic: null
+discovery_unique_id_generator: mac
+on_connect:
+  then:
+    - logger.log: 
+        format: "Connected to MQTT broker"
+        level: INFO

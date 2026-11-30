@@ -1,0 +1,26 @@
+# Screen design from the Skin Studio (the repo root: studio/, sdk/), drawn natively by this firmware.
+# The board never runs the .skin.wasm code: it takes the design out of it. Upload: POST http://<board>/skin.
+# Bad design, unknown font, reset while trying, 5 s hold -> this firmware's own screen.
+external_components:
+  - source: { type: local, path: ../components }
+    components: [nc28_skin]
+
+nc28_skin:
+  id: nc_skin
+  device_name: "${myName}"
+  pm25: pms_pm_2_5
+  pm10: pms_pm_10_0
+  temperature: bme_temp
+  humidity: bme_humidity
+  rssi: signal_wifi
+  ap_countdown: ap_count_down_sensor
+  time: sntp_time
+  wifi_state: !lambda |-
+    if (wifi::global_wifi_component->is_connected()) return 1;
+    return id(global_wifi_state) == 2 ? 2 : 0;
+  ui_hook: true          # the wake word (ui_hi) reaches the skin through nc28_ui.h
+  on_settings:
+    - script.execute: ui_wifi_status
+    - lvgl.page.show: page_wifi
+  on_click:
+    - script.execute: ui_click

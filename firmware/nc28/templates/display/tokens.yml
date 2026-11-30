@@ -1,0 +1,38 @@
+# Shared by the NC28 display and its RGB565 desktop simulator.
+c_bg: "0x19282C"
+c_surface: "0x2A3C40"
+c_line: "0x3D5054"
+c_text: "0xF6F5EC"
+c_muted: "0xC1CECA"
+c_ok: "0x84C7A6"
+c_bad: "0xF49B88"
+c_action: "0x365E62"
+
+# Thai PCD PM2.5 bands (µg/m³): ≤15 / ≤25 / ≤37.5 / ≤75 / >75.
+# Thai PCD bands in the Air4Thai colours (Nat, 2026-11-26: option 1), measured 2026-11-27 from the
+# legend bar of PCD's official Air4Thai screenshot (pcd.go.th/?p=34396): 37CDFD 92CF49 FEFE01 FCA300 FE3A37.
+# Ink 0x172326 stays on all five.
+c_band1: "0x3BCCFF"
+c_band2: "0x92D050"
+c_band3: "0xFFFF00"
+c_band4: "0xFFA200"
+c_band5: "0xFF3A37"
+c_on_band_dark: "0x172326"
+
+# Classic NC-2025 dial, outlines and clock.
+c_classic_disc: "0xF9F6ED"
+c_classic_ink: "0x293C41"
+c_classic_caption: "0x50636A"
+c_classic_rule: "0xCCD3CA"
+c_classic_pill: "0x315E63"
+# legacy page: the exact NC-2025 page1 colours (my_blue/green/yellow/orange/red, my_grey)
+c_lg_band1: "0x019CDF"
+c_lg_band2: "0x03AE50"
+c_lg_band3: "0xF4BB14"
+c_lg_band4: "0xFA7F06"
+c_lg_band5: "0xF70909"
+c_lg_grey: "0x808080"
+c_lg_white: "0xFFFFFF"
+c_lg_green: "0x03AE50"   # NC my_green
+c_lg_red: "0xF70909"     # NC my_red
+c_lg_yellow: "0xF4BB14"

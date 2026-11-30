@@ -1,0 +1,6 @@
+
+- id: global_ota_md5
+  type: std::string
+  restore_value: yes
+  max_restore_data_length: 24
+  initial_value: '"1"'

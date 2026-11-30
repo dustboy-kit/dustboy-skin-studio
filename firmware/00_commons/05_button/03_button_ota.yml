@@ -1,0 +1,13 @@
+- platform: template
+  name: "OTA Update Switch"
+  id: ota_switch
+  internal: false
+  on_press:
+    - logger.log: "OTA button pressed, publishing to MQTT"
+    - mqtt.publish:
+        topic: "${ota_topic}"
+        payload: "${ota_payload}"
+        qos: 1
+        retain: false
+  web_server:
+    sorting_group_id: button_group_id

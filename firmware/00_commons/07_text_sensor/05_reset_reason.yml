@@ -1,0 +1,13 @@
+- platform: debug
+  device:
+    name: "Device Info"
+    web_server:
+      sorting_group_id: system_info_group_id
+      sorting_weight: 7000
+  reset_reason:
+    name: "Reset Reason"
+    web_server:
+      sorting_group_id: system_info_group_id
+      sorting_weight: 7010
+    icon: "mdi:restart"
+

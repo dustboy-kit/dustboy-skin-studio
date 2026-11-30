@@ -1,0 +1,5 @@
+
+- id: global_wifi_state
+  type: int
+  restore_value: no
+  initial_value: '0'

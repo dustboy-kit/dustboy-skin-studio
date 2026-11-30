@@ -1,0 +1,10 @@
+- topic: "${mqtt_health_check_topic}"
+  then:
+    - logger.log: "System health message received"
+    - lambda: |-
+        ESP_LOGI("mqtt", "System health message received: %s", x.c_str());
+        id(global_last_mqtt) = id(uptime_sensor).state;
+        id(global_mqtt_publish_count)++;
+        id(mqtt_publish_count).update();
+        ESP_LOGI("mqtt", "Updated global_last_mqtt: %d", id(global_last_mqtt));
+        ESP_LOGI("mqtt", "Updated global_mqtt_publish_count: %d", id(global_mqtt_publish_count));

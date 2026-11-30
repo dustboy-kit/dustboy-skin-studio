@@ -1,0 +1,34 @@
+# PUBLIC bootstrap build only (gen.py --public): 00_commons/00_system.yml without the OTA
+# password and the API encryption key, so the image carries no fleet secret. The org then
+# installs the real firmware over OTA. Generated from commons; do not edit by hand.
+
+web_server:
+  version: 3
+  include_internal: true
+  sorting_groups:
+    - id: app_sensor_group_id
+      name: "App Sensors"
+      sorting_weight: 0
+    - id: light_group_id
+      name: "Lights"
+      sorting_weight: 50
+    - id: light_indicators_group_id
+      name: "Light Indicators"
+      sorting_weight: 55
+    - id: button_group_id
+      name: "Buttons"
+      sorting_weight: 100
+    - id: system_info_group_id
+      name: "System Info"
+      sorting_weight: 300
+http_request:
+  verify_ssl: false
+ota:
+  - platform: esphome
+    
+  - platform: http_request
+    id: ota_action
+api:
+  reboot_timeout: 0s
+
+captive_portal:

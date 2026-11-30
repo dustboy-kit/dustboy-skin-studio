@@ -1,0 +1,131 @@
+# Refresh the classic page and Wi-Fi card from the sensors every 2 s. Only touches a widget when its value
+# changed, so LVGL redraws nothing on a steady reading (the old NC page redrew everything).
+interval: 2s
+then:
+  - lambda: |-
+      static int last_pm25 = -2, last_pm10 = -2, last_t = -999, last_h = -2, last_band = -1;
+      static char last_hm[8] = "";
+
+      // Thai PCD PM2.5 bands
+      static const uint32_t band_bg[5] = { ${c_band1}, ${c_band2}, ${c_band3}, ${c_band4}, ${c_band5} };
+
+      if (id(pms_pm_2_5).has_state()) {
+        float pm = id(pms_pm_2_5).state;
+        int v = (int) roundf(pm);
+        int b = pm <= 15 ? 0 : pm <= 25 ? 1 : pm <= 37.5f ? 2 : pm <= 75 ? 3 : 4;
+        // Voice: say the band on the first reading and when it changes. Worse news is said at
+        // once; better news waits until 5 min after the last announcement (no chatter on a threshold).
+        static int said_band = -1;
+        static uint32_t said_at = 0;
+        if (b != said_band && (said_band < 0 || b > said_band || millis() - said_at > 300000)) {
+          said_band = b;
+          said_at = millis();
+          id(say_band).execute(b);
+        }
+        if (b != last_band) {
+          static const char *band_name[5] = { "ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลกระทบ", "มีผลกระทบ" };   // short: must fit the 184 px sign
+          lv_obj_t *const seg[] = { id(cl_band1), id(cl_band2), id(cl_band3), id(cl_band4), id(cl_band5) };
+          for (int i = 0; i < 5; i++) {
+            bool on = i == b;
+            lv_obj_set_y(seg[i], on ? 188 : 192);
+            lv_obj_set_height(seg[i], on ? 44 : 40);
+            lv_obj_set_style_border_width(seg[i], on ? 2 : 0, LV_PART_MAIN);
+          }
+          last_band = b;
+          lv_obj_set_style_bg_color(id(cl_hero), lv_color_hex(band_bg[b]), LV_PART_MAIN);
+          lv_label_set_text(id(cl_band_name), band_name[b]);
+        }
+        if (v != last_pm25) { last_pm25 = v; lv_label_set_text_fmt(id(cl_pm25), "%d", v); }
+      }
+      if (id(pms_pm_10_0).has_state()) {
+        int v = (int) roundf(id(pms_pm_10_0).state);
+        if (v != last_pm10) { last_pm10 = v; lv_label_set_text_fmt(id(cl_pm10), "%d", v); }
+      }
+      if (id(bme_temp).has_state()) {
+        int v = (int) roundf(id(bme_temp).state * 10);
+        if (v != last_t) { last_t = v; lv_label_set_text_fmt(id(cl_temp), "%d °C", (v + 5) / 10); }
+      }
+      if (id(bme_humidity).has_state()) {
+        int v = (int) roundf(id(bme_humidity).state);
+        if (v != last_h) { last_h = v; lv_label_set_text_fmt(id(cl_hum), "%d %%", v); }
+      }
+
+      int wifi_up = 1;
+      #ifdef USE_WIFI
+      wifi_up = wifi::global_wifi_component->is_connected() ? 1 : 0;
+      #endif
+      if (nc28_sim_wifi >= 0) wifi_up = nc28_sim_wifi;   // simulator proof tour (display/nc28_ui.h)
+      // Top pill: the time; while Wi-Fi is down it shows the hotspot countdown, then "AP".
+      char hm[8] = "--:--";
+      auto t = id(sntp_time).now();
+      if (t.is_valid()) t.strftime(hm, sizeof(hm), "%H:%M");
+      if (!wifi_up) {
+        if (id(global_wifi_state) == 2) snprintf(hm, sizeof(hm), "AP");
+        else snprintf(hm, sizeof(hm), "%ds", (int) id(ap_count_down_sensor).state);
+      }
+      if (strcmp(hm, last_hm) != 0) { strcpy(last_hm, hm); lv_label_set_text(id(cl_time), hm); }
+      // Hotspot (AP) mode: the time pill blinks teal <-> orange so the mode is seen from across the room.
+      {
+        static bool blinking = false;
+        bool ap = !wifi_up && id(global_wifi_state) == 2;
+        if (ap && !blinking) {
+          lv_anim_t a;
+          lv_anim_init(&a);
+          lv_anim_set_var(&a, id(cl_time_pill));
+          lv_anim_set_values(&a, 0, 255);
+          lv_anim_set_duration(&a, 500);
+          lv_anim_set_reverse_duration(&a, 500);
+          lv_anim_set_repeat_count(&a, LV_ANIM_REPEAT_INFINITE);
+          lv_anim_set_exec_cb(&a, [](void *o, int32_t v) {
+            lv_obj_set_style_bg_color((lv_obj_t *) o, lv_color_mix(lv_color_hex(${c_band4}), lv_color_hex(${c_classic_pill}), v), LV_PART_MAIN);
+          });
+          lv_anim_start(&a);
+          blinking = true;
+        } else if (!ap && blinking) {
+          lv_anim_delete(id(cl_time_pill), nullptr);
+          lv_obj_set_style_bg_color(id(cl_time_pill), lv_color_hex(${c_classic_pill}), LV_PART_MAIN);
+          blinking = false;
+        }
+      }
+
+      // Wi-Fi page status card: state + signal, IP, MAC.
+      {
+        static char last_state[48] = "", last_ip[40] = "";
+        static int last_wicon = -1;
+        static bool mac_done = false;
+        char st[48], ip[40];
+        int wicon = 4;
+        snprintf(ip, sizeof(ip), "IP  -");
+        if (wifi_up) {
+          char ip_buf[40] = "192.168.1.179";     // simulator
+          #ifdef USE_WIFI
+          wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str_to(ip_buf);
+          #endif
+          float r = std::isnan(id(signal_wifi).state) ? -55 : id(signal_wifi).state;
+          wicon = r < -70 ? 1 : r < -60 ? 2 : r < -50 ? 3 : 4;
+          snprintf(st, sizeof(st), "Connected  ·  %d dBm", (int) r);
+          snprintf(ip, sizeof(ip), "IP  %s", ip_buf);
+        } else {
+          wicon = 0;
+          if (id(global_wifi_state) == 2) { snprintf(st, sizeof(st), "Hotspot on"); snprintf(ip, sizeof(ip), "IP  192.168.4.1 (hotspot)"); }
+          else snprintf(st, sizeof(st), "Not connected");
+        }
+        if (strcmp(st, last_state) != 0) { strcpy(last_state, st); lv_label_set_text(id(wf_state), st); }
+        if (strcmp(ip, last_ip) != 0) { strcpy(last_ip, ip); lv_label_set_text(id(wf_ip), ip); }
+        if (!mac_done) {
+          mac_done = true;
+          lv_label_set_text_fmt(id(wf_mac), "MAC  %s", get_mac_address_pretty().c_str());
+          // Firmware version as CalVer from the build time (GMT+7): vYY.M.D-HHMM
+          time_t bt = App.get_build_time() + 7 * 3600;
+          struct tm tm;
+          gmtime_r(&bt, &tm);
+          lv_label_set_text_fmt(id(wf_ver), "v%02d.%d.%d-%02d%02d", tm.tm_year % 100, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min);
+        }
+        if (wicon != last_wicon) {
+          last_wicon = wicon;
+          static const char *wg[5] = { "\U000F092B", "\U000F091F", "\U000F0922", "\U000F0925", "\U000F0928" };
+          uint32_t wc = wicon == 0 ? ${c_bad} : wicon == 1 ? ${c_band3} : ${c_ok};
+          lv_label_set_text(id(wf_icon), wg[wicon]);
+          lv_obj_set_style_text_color(id(wf_icon), lv_color_hex(wc), LV_PART_MAIN);
+        }
+      }

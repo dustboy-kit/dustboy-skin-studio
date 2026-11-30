@@ -1,0 +1,41 @@
+# ES3C28P (Freenove ESP32-S3 Display 2.8): ILI9341 240x320 on SPI.
+# Pins from xiaozhi freenove-esp32s3-display-2.8-lcd / esp32-oracle jc3248-pet-idf lcd28.
+spi:
+  clk_pin: GPIO12
+  mosi_pin: GPIO11
+  miso_pin: GPIO13
+
+# ILI9XXX display configuration
+display:
+  - platform: ili9xxx
+    model: ILI9341
+    cs_pin: GPIO10
+    dc_pin: GPIO46
+    # no reset pin on this board
+    data_rate: 40MHz
+    # LVGL owns the screen: no pages/lambda, no auto clear, LVGL pushes updates.
+    auto_clear_enabled: false
+    update_interval: never
+    # ES3C28P panel needs inverted colours + BGR (proven in esp32-oracle
+    # jc3248-pet-idf lcd28: esp_lcd_panel_invert_color(true), RGB_ELEMENT_ORDER_BGR).
+    # NC's ILI9341 used invert false. Full RGB565 (no 8BIT palette): PSRAM has room.
+    invert_colors: true
+    color_order: BGR
+    id: my_display
+
+# FT6336 capacitive touch, I2C 0x38 on the shared bus (SDA16/SCL15).
+touchscreen:
+  - platform: ft63x6
+    id: my_touch
+    i2c_id: bus_a
+    display: my_display
+    update_interval: 20ms
+    # Log every tap so orientation can be checked: tap the 4 corners, read the log.
+    on_touch:
+      - lambda: |-
+          for (auto &t : touches)
+            ESP_LOGI("touch", "x=%d y=%d raw=(%d,%d)", t.x, t.y, t.x_raw, t.y_raw);
+
+<<: !include { file: ../templates/display/lvgl.yml }
+
+<<: !include { file: ../templates/display/fonts.yml }

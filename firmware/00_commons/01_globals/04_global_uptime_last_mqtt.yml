@@ -1,0 +1,5 @@
+
+- id: global_last_mqtt
+  type: int
+  restore_value: no
+  initial_value: '0'

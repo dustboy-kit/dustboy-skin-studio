@@ -1,0 +1,50 @@
+button:
+  # <<: !include { file: ../../00_commons/05_button/05_button.yml }
+  - <<: !include { file: ../../00_commons/05_button/01_button.factory_reset.yml }
+  - <<: !include { file: ../../00_commons/05_button/02_button.reboot.yml }
+  - <<: !include { file: ../../00_commons/05_button/03_button_ota.yml, vars: {
+      ota_topic: "${mqtt_ota_topic}",
+      ota_payload: "${mqtt_ota_payload}"
+   }
+  }
+
+# binary_sensor:
+  # - platform: gpio
+  #   name: "Top Button"
+  #   internal: true
+  #   web_server:
+  #     sorting_group_id: button_group_id
+  #   pin:
+  #     number: 39
+  #     mode: INPUT
+  #   on_click:
+  #     then:
+  #       - lambda: |-
+  #           ESP_LOGI("button", "Top Button Pressed");
+  # - platform: gpio
+  #   name: "Middle Button" 
+  #   internal: true
+  #   web_server:
+  #     sorting_group_id: button_group_id
+  #   pin:
+  #     inverted: true
+  #     number: 37
+  #     mode: INPUT
+  #   on_press:
+  #     then:
+  #       - display.page.show: page2
+  #   on_release:
+  #     then:
+  #       - display.page.show: page1
+
+  # - platform: gpio
+  #   name: "Bottom Button"
+  #   internal: true
+  #   web_server:
+  #     sorting_group_id: button_group_id
+  #   pin:
+  #     number: 38
+  #     mode: INPUT
+  #   on_click:
+  #     then:
+  #       - logger.log: "Bottom Button 2 Pressed"

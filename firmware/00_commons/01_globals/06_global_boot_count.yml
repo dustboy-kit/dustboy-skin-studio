@@ -1,0 +1,4 @@
+- id: global_boot_count
+  type: int
+  restore_value: yes
+  initial_value: "1"

@@ -1,0 +1,14 @@
+# NC28 with a 4 MB "skin" partition for the downloaded .skin.wasm (components/nc28_skin).
+# Same offsets as ESPHome's 16 MB default for otadata, phy, eeprom, spiffs and nvs (Wi-Fi and
+# settings survive); both app slots shrink from 7.75 MB to 5.75 MB (firmware is ~2 MB).
+# A partition table only changes with a USB/serial flash, never over OTA: a board that only gets
+# this firmware by OTA has no "skin" partition, and the component then runs uploads from RAM only.
+# Name,   Type, SubType, Offset,   Size
+otadata,  data, ota,     0x9000,   0x2000
+phy_init, data, phy,     0xB000,   0x1000
+app0,     app,  ota_0,   0x10000,  0x5C0000
+app1,     app,  ota_1,   0x5D0000, 0x5C0000
+skin,     data, 0x40,    0xB90000, 0x400000
+eeprom,   data, 0x99,    0xF90000, 0x1000
+spiffs,   data, spiffs,  0xF91000, 0xF000
+nvs,      data, nvs,     0xFA0000, 0x60000

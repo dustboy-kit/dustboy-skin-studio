@@ -1,0 +1,35 @@
+- topic: "${ota_topic}"
+  qos: 1
+  then:
+    - lambda: |-
+        ESP_LOGD("OTA", "MQTT OTA message received on topic: ${ota_topic}");
+        ESP_LOGD("OTA", "Payload: %s", x.c_str());
+        
+        std::string base_url = x.c_str();
+        
+        std::string ota_url = base_url + "${ota_suffix_url}";
+        std::string md5_url = base_url + "${md5_suffix_url}";
+
+        id(global_ota_url) = ota_url;
+        id(global_ota_md5) = md5_url;
+        ESP_LOGI("OTA", "Received OTA URL: %s", ota_url.c_str());
+        ESP_LOGI("OTA", "Received MD5 URL: %s", md5_url.c_str());
+        ESP_LOGD("OTA", "Base URL: %s", base_url.c_str());
+        ESP_LOGD("OTA", "OTA suffix: ${ota_suffix_url}");
+        ESP_LOGD("OTA", "MD5 suffix: ${md5_suffix_url}");
+        ESP_LOGI("OTA", "Starting OTA update");
+    - lambda: |-
+        ESP_LOGI("OTA", "Starting OTA HTTP request");
+        ESP_LOGD("OTA", "Free heap before OTA: %d bytes", esp_get_free_heap_size());
+    - ota.http_request.flash:
+        url: !lambda |-
+          ESP_LOGD("OTA", "Fetching firmware from: %s", id(global_ota_url).c_str());
+          return id(global_ota_url);
+        md5_url: !lambda |-
+          ESP_LOGD("OTA", "MD5 verification from: %s", id(global_ota_md5).c_str());
+          return id(global_ota_md5);
+    - delay: 5s
+    - lambda: |-
+        // If we reach here after OTA, it means it failed (successful OTA would reboot)
+        ESP_LOGE("OTA", "OTA update completed or failed");
+        ESP_LOGD("OTA", "This message should not appear after successful OTA");

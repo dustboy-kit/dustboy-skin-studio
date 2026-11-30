@@ -1,0 +1,32 @@
+# Patched copy of esphome-fw/fw/00_commons/07_text_sensor/06_mqtt_json_info.yml
+# for ESPHome 2026.8 (IPAddress::str() removed). Upstream fix belongs in esphome-fw.
+- platform: template
+  name: "MQTT JSON Info"
+  id: mqtt_json_info
+  internal: false
+  update_interval: "10s"
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 9999 
+  lambda: |-
+    char buffer[1024];
+    const char* jsonTemplate = R"({ 
+      "info": { 
+        "ssid": "%s", 
+        "mac": "%s", 
+        "ip": "%s", 
+        "version": "%s" 
+      }
+    })";
+
+    // ESPHome 2026.8: IPAddress::str() removed, wifi_ssid() deprecated -> *_to(buf)
+    char ssid_buf[wifi::SSID_BUFFER_SIZE];
+    char ip_buf[network::IP_ADDRESS_BUFFER_SIZE];
+    sprintf(buffer, jsonTemplate,
+          wifi::global_wifi_component->wifi_ssid_to(ssid_buf),
+          get_mac_address_pretty().c_str(),
+          wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str_to(ip_buf),
+          id(esphome_version).state.c_str()
+    );
+    return { buffer };
+

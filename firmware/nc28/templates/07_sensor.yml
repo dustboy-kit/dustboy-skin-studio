@@ -1,0 +1,139 @@
+uart:
+  # TODO: PMS pins on the ES3C28P are not wired yet. NC used tx 16 / rx 17,
+  # but GPIO16 is I2C SDA here. Set pms_tx_pin / pms_rx_pin in app.yml.
+  tx_pin: ${pms_tx_pin}
+  rx_pin: ${pms_rx_pin}
+  baud_rate: 9600
+
+i2c:
+  # ES3C28P shared bus: FT6336 touch 0x38, ES8311 codec 0x18, BME280 0x76.
+  # NC used sda 27 / scl 22; GPIO22 does not exist on the S3.
+  sda: GPIO16
+  scl: GPIO15
+  scan: true
+  id: bus_a
+
+
+sensor:
+  - <<: !include { file: ../../00_commons/06_sensor/01_uptime.sensor.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/02_wifi.signal.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/02_wifi.signal_percent.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/03_uptime.last.mqtt.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/04_boot_count.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/05_ap_count_down_sensor.yml }
+  - <<: !include { file: ../../00_commons/06_sensor/09_mqtt_publish_count.yml }
+  - platform: bme280_i2c
+    address: 0x76
+    temperature:
+      name: "BME280 Temperature Raw"
+      id: bme_temp_raw
+      internal: True
+    pressure:
+      name: "BME280 Pressure"
+      id: bme_pressure
+      internal: True
+    humidity:
+      name: "BME280 Humidity Raw"
+      id: bme_humidity_raw
+      internal: True
+
+  - platform: template
+    name: "BME280 Temperature"
+    id: bme_temp
+    internal: True
+    unit_of_measurement: "°C"
+    update_interval: "10s"
+    lambda: |-
+      if (!id(bme_temp_raw).has_state()) return {};
+      float raw = id(bme_temp_raw).state;
+      float offset = (millis() < 1800000)
+        ? 3.5f * ((float)millis() / 1800000.0f)
+        : 3.5f;
+      float comp = raw - offset;
+      ESP_LOGD("comp", "TEMP raw=%.1f offset=%.2f comp=%.1f uptime=%lums", raw, offset, comp, millis());
+      return comp;
+
+  - platform: template
+    name: "BME280 Humidity"
+    id: bme_humidity
+    internal: True
+    unit_of_measurement: "%"
+    update_interval: "10s"
+    lambda: |-
+      if (!id(bme_temp_raw).has_state() || !id(bme_humidity_raw).has_state()) return {};
+      float raw_temp = id(bme_temp_raw).state;
+      float raw_hum = id(bme_humidity_raw).state;
+      float offset = (millis() < 1800000)
+        ? 3.5f * ((float)millis() / 1800000.0f)
+        : 3.5f;
+      float comp_temp = raw_temp - offset;
+      float es_raw = 6.112f * exp((17.67f * raw_temp) / (raw_temp + 243.5f));
+      float e_actual = es_raw * (raw_hum / 100.0f);
+      float es_comp = 6.112f * exp((17.67f * comp_temp) / (comp_temp + 243.5f));
+      float comp_hum = (e_actual / es_comp) * 100.0f;
+      if (comp_hum > 100.0f) comp_hum = 100.0f;
+      if (comp_hum < 0.0f) comp_hum = 0.0f;
+      ESP_LOGD("comp", "HUM raw=%.1f comp=%.1f offset=%.2f uptime=%lums", raw_hum, comp_hum, offset, millis());
+      return comp_hum;
+
+  - platform: template
+  
+    name: "PM 10 (external)"
+    id: pm10
+    icon: "mdi:gauge"
+    internal: false
+    lambda: |-
+      return { id(pms_pm_10_0).state };
+    unit_of_measurement: "µg/m³"
+    update_interval: "10s"
+
+  - platform: template
+    name: "PM 2.5 (external)"
+    id: pm25
+    internal: false
+    icon: "mdi:gauge"
+    lambda: |-
+      return { id(pms_pm_2_5).state };
+    unit_of_measurement: "µg/m³"
+    update_interval: "10s"
+    # pm25:
+    #   name: "PM 2.5"
+    #   id: pm25
+    #   internal: True
+    #   lambda: |-
+    #     return { uint16_t(id(pms_pm_2_5).state) };
+    
+  - platform: pmsx003
+    type: PMSX003
+    pm_1_0:
+      name: "PM 1.0"
+      id: pms_pm_1_0
+      internal: true
+      filters:
+        - median:
+            window_size: 5
+            send_every: 5
+            send_first_at: 1
+    pm_2_5:
+      name: "PM 2.5"
+      id: pms_pm_2_5 # Adding ID for PM2.5
+      internal: true
+      filters:
+        - median:
+            window_size: 5
+            send_every: 5
+            send_first_at: 1
+    pm_10_0:
+      name: "PM 10.0"
+      id: pms_pm_10_0 # Adding ID for PM10
+      internal: true
+      filters:
+        - median:
+            window_size: 5
+            send_every: 5
+            send_first_at: 1
+            # update_interval: 1s
+      on_value:
+        then:
+          - lambda: |-
+              ESP_LOGD("display", "PM10: %f", id(pms_pm_10_0).state);

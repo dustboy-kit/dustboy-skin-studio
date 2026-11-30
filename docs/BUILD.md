@@ -72,3 +72,20 @@ Logic and sensors stay in the firmware. A design only decides how values look. T
   <= 300 ms, first draw <= 2 s; classic measured 148 / 243 ms).
 - Studio "Flow" tab (`studio/src/Flow.tsx`): pages as rendered cards, arrows for tap (on_click),
   wake word (show_on), timeout / 45 s idle, board settings and back; "Set link" edits on_click.
+
+## Kit mode (DustBoy Kit, OLED 128x32)
+
+- Code: `studio/src/kit/`. `model.ts` turns a Kit design into ONE ESPHome display lambda and a
+  `packages/oled.yaml`; `run.ts` previews that lambda by translating it to JS and drawing it with
+  `vendor/oled-canvas-engine.js` (the Kit repo's renderer, fonts baked from a real ESPHome build,
+  self-test 15/15 against ESPHome text metrics).
+- Generated code avoids what C++ and JS disagree on: no integer division (`(x - x % n) / n`),
+  no float suffixes, no arrays, no runtime strings. Keep it that way when adding a widget.
+- The boot splash, "CHECKING SENSOR..." and "SENSOR ERROR" screens are always emitted first:
+  they are firmware logic, not design.
+- Fonts are limited to the four the Kit ships (`vendor/fonts.yaml`). A character outside a font
+  is a hollow box on the OLED; the Studio lists every such character before download.
+- Check a change: download `oled.yaml`, copy it over `packages/oled.yaml` in a checkout of
+  dustboy-kit/esp32c3-pm25-monitor, `esphome config dbk.yaml` and `esphome compile dbk.yaml`.
+- Vendored files come from esp32c3-pm25-monitor (commit in each file's first line). Refresh them
+  when the Kit's fonts or engine change.

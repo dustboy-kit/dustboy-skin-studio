@@ -1,0 +1,110 @@
+debug:
+  update_interval: 5s
+  
+text_sensor:
+  - <<: !include { file: ../../00_commons/07_text_sensor/01_esphome_version.yml }
+  - <<: !include { file: ../../00_commons/07_text_sensor/05_reset_reason.yml }
+  - <<: !include { file: ../templates/commons_patch/06_mqtt_json_info.yml }
+  # Wi-Fi scan results feed the setup page's SSID list (only when it changes).
+  - platform: wifi_info
+    scan_results:
+      id: wifi_scan
+      internal: true
+      on_value:
+        - lambda: |-
+            std::string opts;
+            size_t start = 0;
+            const std::string &s = x;
+            while (start < s.size()) {
+              size_t end = s.find('\n', start);
+              if (end == std::string::npos) end = s.size();
+              std::string line = s.substr(start, end - start);
+              size_t c = line.rfind(':');            // "SSID: -60dB"
+              if (c != std::string::npos) line = line.substr(0, c);
+              if (!line.empty() && opts.find(line + "\n") == std::string::npos) opts += line + "\n";
+              start = end + 1;
+            }
+            if (opts.empty()) return;
+            opts.pop_back();
+            static std::string last;
+            if (opts == last) return;                // no redraw if list unchanged
+            if (lv_dropdown_is_open(id(dd_ssid)->obj)) return;  // never yank an open list
+            last = opts;
+            lv_dropdown_set_options(id(dd_ssid)->obj, opts.c_str());
+            lv_label_set_text_fmt(id(lbl_wifi_status), "%d networks found", (int) std::count(opts.begin(), opts.end(), '\n') + 1);
+  - platform: template
+    name: "MQTT JSON Data"
+    id: mqtt_json_data
+    internal: false
+    icon: "mdi:chart-line"
+    web_server:
+      sorting_group_id: system_info_group_id
+      sorting_weight: 9999
+    update_interval: "${publish_interval}"
+    lambda: |-
+        uint16_t pm1 =   uint16_t(id(pms_pm_1_0).state);
+        uint16_t pm10 =  uint16_t(id(pms_pm_10_0).state);
+        uint16_t pm2_5 = uint16_t(id(pms_pm_2_5).state);
+        float pressure_pa = id(bme_pressure).state*100;
+        float temp_c = id(bme_temp).state;
+        float humid_rh = id(bme_humidity).state;
+
+        if (!id(pms_pm_1_0).has_state()) {
+          return {};
+        }
+
+        DynamicJsonDocument json_document(1024);
+        JsonObject root = json_document.to<JsonObject>();
+
+        // JsonObject d = root.createNestedObject("d");
+        root["pm1"] = pm1;
+        root["pm2_5"] = pm2_5;
+        root["pm10"] = pm10;
+        root["pressure_pa"] = pressure_pa;
+        root["temp_c"] = temp_c;
+        root["humid_rh"] = humid_rh;
+
+
+        static char buffer[1024];
+        serializeJsonPretty(root, buffer);
+
+        return { buffer };
+    on_value:
+      then: 
+        - if:
+            condition:
+              lambda: |-
+                return id(mqtt_id).is_connected();
+            then:
+              - mqtt.publish_json:
+                  topic: ${mqtt_status_topic}
+                  payload: !lambda |-
+                    // ESPHome APIs instead of Arduino WiFi (not linked on the S3 build)
+                    char ssid_buf[wifi::SSID_BUFFER_SIZE];
+                    char ip_buf[network::IP_ADDRESS_BUFFER_SIZE];
+                    wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str_to(ip_buf);
+                    JsonObject info = root.createNestedObject("info");
+                    info["ssid"] = wifi::global_wifi_component->wifi_ssid_to(ssid_buf);
+                    info["id"] = App.get_name();
+                    info["mac"] = get_mac_address_pretty();
+                    info["ip"] = ip_buf;
+                    info["flash_size"] = ESP.getFlashChipSize();
+                    info["version"] = id(esphome_version).state;
+
+                    json::parse_json(x, [&](JsonObject d) {
+                      root.createNestedObject("d");
+                      root["d"] = d;
+                      root["millis"] = millis();
+                      root["rssi"] = wifi::global_wifi_component->wifi_rssi();  // was WiFi.RSSI()
+                      root["nickname"] = "${myName}";
+                      root["heap"] = ESP.getFreeHeap();
+                      return true;
+                    });
+
+
+
+
+  
+  # - <<: !include { file: ../../00_commons/01_globals/01_global_ota_url.yml }
+  # - <<: !include { file: ../../00_commons/01_globals/02_global_ota_md5.yml }
+  # - <<: !include { file: ../../00_commons/08_time/01_ntp_time_string.yml }

@@ -1,0 +1,27 @@
+- platform: template
+  name: "MQTT JSON Info"
+  id: mqtt_json_info
+  internal: false
+  update_interval: "10s"
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 9999 
+  lambda: |-
+    char buffer[1024];
+    const char* jsonTemplate = R"({ 
+      "info": { 
+        "ssid": "%s", 
+        "mac": "%s", 
+        "ip": "%s", 
+        "version": "%s" 
+      }
+    })";
+
+    sprintf(buffer, jsonTemplate,
+          wifi::global_wifi_component->wifi_ssid().c_str(),
+          get_mac_address_pretty().c_str(),
+          wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str().c_str(),
+          id(esphome_version).state.c_str()
+    );
+    return { buffer };
+

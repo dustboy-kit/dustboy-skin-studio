@@ -1,0 +1,45 @@
+
+
+interval:
+  - <<: !include { file: ../../00_commons/04_interval/00_wait-config-and-reboot.yml }
+  - <<: !include { file: ../templates/display/lvgl_refresh.yml }
+  - <<: !include { file: ../templates/display/wifi_events.yml }
+  # - interval: 60s
+  #   then:
+  #     if:
+  #       condition:
+  #         lambda: |-
+  #           // if (!id(pms_pm_1_0).has_state() || !id(pms_pm_2_5).has_state() || !id(pms_pm_10_0).has_state()) {
+  #           //   return false;
+  #           // }
+  #           return id(mqtt_id).is_connected();
+  #       then:
+  #         - mqtt.publish_json:
+  #             topic: ${mqtt_status_topic}
+  #             payload: !lambda |-
+  #               uint16_t pm1 =   uint16_t(id(pms_pm_1_0).state);
+  #               uint16_t pm10 =  uint16_t(id(pms_pm_10_0).state);
+  #               uint16_t pm2_5 = uint16_t(id(pms_pm_2_5).state);
+
+  #               // Create 'info' object
+  #               JsonObject info = root.createNestedObject("info");
+  #               info["ssid"] = WiFi.SSID();
+  #               info["id"] = App.get_name();
+  #               info["mac"] = WiFi.macAddress();
+  #               info["ip"] = WiFi.localIP().toString();
+  #               info["flash_size"] = ESP.getFlashChipSize();
+  #               info["rssi"] = WiFi.RSSI();
+  #               info["millis"] = millis();
+  #               info["heap"] = ESP.getFreeHeap();
+  #               info["version"] = id(esphome_version).state;
+                
+  #               // Create 'd' object for data
+  #               JsonObject d = root.createNestedObject("d");
+  #               d["pm1"] = pm1;  // Replace 'pm1' with your actual PM1.0 variable
+  #               d["pm2_5"] = pm2_5;  // Replace 'pm2_5' with your actual PM2.5 variable
+  #               d["pm10"] = pm10;  // Replace 'pm10' with your actual PM10 variable
+  #               d["pressure_pa"] = id(bme_pressure).state*100;
+  #               d["temp_c"] = id(bme_temp).state;  // Replace 'temperature' with your actual temperature variable
+  #               d["humid_rh"] = id(bme_humidity).state;  // Replace 'humidity' with your actual humidity variable
+  #               d["millis"] = millis();
+  #               d["nickname"] = "${myName}";  // Set your nickname here

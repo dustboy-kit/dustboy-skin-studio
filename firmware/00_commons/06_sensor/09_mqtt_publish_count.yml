@@ -1,0 +1,12 @@
+- platform: template
+  name: "MQTT Publish Count"
+  id: mqtt_publish_count
+  internal: false
+  # update_interval: 500ms
+  update_interval: never
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 300
+
+  lambda: |-
+    return { static_cast<float>(id(global_mqtt_publish_count)) };

@@ -1,0 +1,83 @@
+# Fonts: Kanit (Thai-capable) only, glyph sets kept tight for flash + speed.
+font:
+  # c11 hero PM2.5 number
+  - file: { type: gfonts, family: Kanit, weight: 600 }
+    id: fnt_hero
+    size: 72
+    bpp: 4
+    glyphs: "0123456789-"
+  # c11 band name (Thai) and secondary values
+  - file: { type: gfonts, family: Kanit, weight: 600 }
+    id: fnt_band
+    size: 22
+    bpp: 4
+    glyphs: " 0123456789-.%°Cดีมากปนลงเริ่ผะทบตอสุขภพวัค!"
+  # classic dial's primary reading
+  - file: { type: gfonts, family: Kanit, weight: 600 }
+    id: fnt_dial
+    size: 52
+    bpp: 4
+    glyphs: "0123456789-"
+  # tile values (PM10, temp, humidity)
+  - file: { type: gfonts, family: Kanit, weight: 500 }
+    id: fnt_val
+    size: 30
+    bpp: 4
+    glyphs: "0123456789-.%°"
+  # UI text: labels, units, band names (EN + TH), buttons
+  - file: { type: gfonts, family: Kanit, weight: 400 }
+    id: fnt_ui
+    size: 15
+    bpp: 4
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~µ³°ดีมากปนลงเริ่ผะทบตอสุขภพณหูควชื้·ไยแฝ"
+  - file: { type: gfonts, family: Kanit, weight: 600 }
+    id: fnt_ui_bold
+    size: 17
+    bpp: 4
+    glyphs: " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~µ³°ดีมากปนลงเริ่ผะทบตอสุขภพ·"
+  # legend pills / captions on the classic page
+  - file: { type: gfonts, family: Kanit, weight: 500 }
+    id: fnt_xs
+    size: 11
+    bpp: 4
+    glyphs: " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.()/µ³°%:-·อุณหภูมิควาชื้น"
+  # icons drawn as glyphs (Material Design Icons) instead of a background bitmap
+  - file:
+      type: web
+      url: https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: fnt_icons
+    size: 20
+    bpp: 4
+    glyphs:
+      - "\U000F050F"   # thermometer
+      - "\U000F0A3B"   # screen-rotation (settings)
+      - "\U000F0A6B"   # hand-wave (hi page)
+      - "\U000F0493"   # cog
+      - "\U000F05A9"   # wifi
+      - "\U000F058E"   # water-percent
+
+  # Wi-Fi status icon for the Wi-Fi page status card (anti-aliased)
+  - file:
+      type: web
+      url: https://cdn.jsdelivr.net/npm/@mdi/font@7.4.47/fonts/materialdesignicons-webfont.ttf
+    id: fnt_wifi_s
+    size: 14
+    bpp: 4
+    glyphs:
+      - "\U000F091F"   # wifi-strength-1
+      - "\U000F0922"   # wifi-strength-2
+      - "\U000F0925"   # wifi-strength-3
+      - "\U000F0928"   # wifi-strength-4
+      - "\U000F092B"   # wifi-strength-alert-outline
+      - "\U000F0493"   # cog (settings, in the NC-901 slot)
+
+# The only bitmap left: partner logos cut from the old bg.png (158x44, transparent).
+image:
+  - file: ../templates/display/logos_s.png     # 70 % of logos.png (111x31), c11 header
+    id: img_logos_s
+    type: RGB565
+    transparency: alpha_channel
+  - file: ../templates/display/logos.png
+    id: img_logos
+    type: RGB565
+    transparency: alpha_channel

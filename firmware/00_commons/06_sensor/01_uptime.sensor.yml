@@ -1,0 +1,9 @@
+- platform: uptime
+  type: seconds
+  name: Uptime Sensor  
+  id: uptime_sensor
+  update_interval: 1s
+  internal: True
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 355

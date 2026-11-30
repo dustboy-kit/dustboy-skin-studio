@@ -1,0 +1,8 @@
+- platform: wifi_signal
+  name: "signal_wifi"
+  id: "signal_wifi"
+  internal: True
+  update_interval: 10s
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 320

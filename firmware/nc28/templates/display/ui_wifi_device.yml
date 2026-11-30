@@ -1,0 +1,197 @@
+# Device-side actions for page_wifi (real Wi-Fi). The simulator has its own fakes.
+- id: ui_wifi_status
+  then:
+    - lambda: |-
+        char ip_buf[network::IP_ADDRESS_BUFFER_SIZE] = "-";
+        bool up = wifi::global_wifi_component->is_connected();
+        if (up) wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str_to(ip_buf);
+        lv_label_set_text_fmt(id(lbl_wifi_status), "%s   IP %s", up ? "Connected" : "Not connected", ip_buf);
+- id: ui_wifi_scan
+  then:
+    - lambda: |-
+        if (wifi::global_wifi_component->is_connected()) {
+          lv_label_set_text(id(lbl_wifi_status), "Connected - list shows the last scan");
+        } else {
+          lv_label_set_text(id(lbl_wifi_status), "Scanning...");
+          wifi::global_wifi_component->start_scanning();
+        }
+- id: ui_wifi_join
+  mode: single
+  then:
+    - lambda: |-
+        char buf[64];
+        lv_dropdown_get_selected_str(id(dd_ssid)->obj, buf, sizeof(buf));
+        lv_label_set_text_fmt(id(lbl_wifi_status), "Connecting to %s ...", buf);
+        id(wf_evt) = 0; id(wf_reason) = 0; id(wf_tries) = 0;
+        id(wf_join_ms) = millis(); id(wf_joining) = true;
+    - wifi.configure:
+        ssid: !lambda |-
+          char buf[64];
+          lv_dropdown_get_selected_str(id(dd_ssid)->obj, buf, sizeof(buf));
+          return std::string(buf);
+        password: !lambda |-
+          return std::string(lv_textarea_get_text(id(ta_pass)));
+        save: true
+        timeout: 15s
+        on_connect:
+          - script.execute: { id: play_url, path: "/api/say?event=wifi_ok" }
+          - lvgl.widget.enable: btn_connect
+          - lambda: |-
+              id(wf_joining) = false;
+              char ip[network::IP_ADDRESS_BUFFER_SIZE] = "-";
+              wifi::global_wifi_component->wifi_sta_ip_addresses()[0].str_to(ip);
+              lv_label_set_text_fmt(id(lbl_wifi_status), "Connected and saved  ·  IP %s", ip);
+          - delay: 2s
+          - lvgl.page.show: page_classic
+        on_error:
+          - lvgl.widget.enable: btn_connect
+          - lambda: |-
+              id(wf_joining) = false;
+              int r = id(wf_reason);
+              const char *why = r == WIFI_REASON_NO_AP_FOUND || r == WIFI_REASON_BEACON_TIMEOUT ? "network not found"
+                : r == WIFI_REASON_AUTH_FAIL || r == WIFI_REASON_4WAY_HANDSHAKE_TIMEOUT || r == WIFI_REASON_HANDSHAKE_TIMEOUT || r == WIFI_REASON_AUTH_EXPIRE || r == WIFI_REASON_MIC_FAILURE ? "wrong password"
+                : r == 0 ? "no answer in 15 s" : "router refused";
+              lv_label_set_text_fmt(id(lbl_wifi_status), "Could not join: %s (%d tries)", why, id(wf_tries) > 0 ? id(wf_tries) : 1);
+              ESP_LOGW("wifi-ui", "join failed: reason %d, %d tries", r, id(wf_tries));
+- id: ui_wifi_join_go
+  mode: single
+  then:
+    - logger.log: { format: "ui: join", level: INFO }
+    - lvgl.widget.disable: btn_connect          # one attempt at a time
+    - lambda: |-
+        size_t n = strlen(lv_textarea_get_text(id(ta_pass)));
+        std::string shown = n ? std::string(lv_textarea_get_text(id(ta_pass))) : std::string("Password");
+        lv_label_set_text(id(lbl_pass), shown.c_str());
+    - lvgl.page.show: page_wifi
+    - script.execute: ui_wifi_join
+# Thai voice for a PM2.5 band (0..4); called by the refresh lambda when the band changes.
+- id: say_band
+  mode: restart
+  parameters:
+    band: int
+  then:
+    - lambda: |-
+        if (band < 0 || band > 4) return;
+        char path[32];
+        snprintf(path, sizeof(path), "/api/say?band=%d", band);
+        id(play_url).execute(std::string(path));
+# Test button on the Wi-Fi page: chime, then the current band in Thai.
+- id: ui_sound_test
+  mode: restart
+  then:
+    - logger.log: { format: "ui: sound test", level: INFO }
+    - lvgl.label.update: { id: lbl_wifi_status, text: "Playing test sound..." }
+    - script.execute: { id: play_url, path: "/api/sound/chime.wav" }
+    - delay: 700ms
+    - lambda: |-
+        // With a PM reading: say the current band. Without one (PMS not wired yet): each tap
+        // says the next band, so all five voice lines can be checked.
+        static int demo = 0;
+        int b;
+        if (id(pms_pm_2_5).has_state()) {
+          float pm = id(pms_pm_2_5).state;
+          b = pm <= 15 ? 0 : pm <= 25 ? 1 : pm <= 37.5f ? 2 : pm <= 75 ? 3 : 4;
+        } else {
+          b = demo;
+          demo = (demo + 1) % 5;
+        }
+        id(say_band).execute(b);
+
+# Key tick on every touch press. Skipped while a voice line or chime is playing,
+# so a tap never cuts an announcement short.
+- id: ui_click
+  mode: single
+  then:
+    - lambda: |-
+        if (id(nc_audio)->state == media_player::MEDIA_PLAYER_STATE_ANNOUNCING) return;
+        id(nc_audio)->play_file(id(snd_click), true, false);
+
+# Put the two confirm buttons back to their normal text 4 s after the first tap.
+- id: ui_disarm
+  mode: restart
+  then:
+    - delay: 4s
+    - lvgl.label.update: { id: lbl_forget, text: "Forget Wi-Fi" }
+    - lvgl.label.update: { id: lbl_factory, text: "Factory reset" }
+
+- id: dev_restart
+  then:
+    - delay: 300ms
+    - lambda: App.safe_reboot();
+
+# Erase only the network saved from the screen (wifi.configure). ESPHome keeps it in NVS
+# namespace "esphome" under the config hash (+1 = fast-connect slot); after a restart the
+# board falls back to the networks compiled into the firmware, then the setup hotspot.
+- id: dev_forget_wifi
+  then:
+    - delay: 300ms
+    - lambda: |-
+        global_preferences->sync();
+        nvs_handle_t h;
+        if (nvs_open("esphome", NVS_READWRITE, &h) == ESP_OK) {
+          uint32_t hash = App.get_config_version_hash();
+          for (uint32_t k : { hash, hash + 1 }) {
+            char key[12];
+            snprintf(key, sizeof(key), "%" PRIu32, k);
+            esp_err_t err = nvs_erase_key(h, key);
+            ESP_LOGI("ui", "forget wifi: erase %s -> %s", key, esp_err_to_name(err));
+          }
+          nvs_commit(h);
+          nvs_close(h);
+        }
+        esp_restart();
+
+# Same as ESPHome's factory_reset button: wipe every saved setting, then restart.
+- id: dev_factory_reset
+  then:
+    - delay: 300ms
+    - lambda: |-
+        global_preferences->reset();
+        App.safe_reboot();
+
+# Stream one sound from the LAN sound API (${sound_api}). Needs Wi-Fi; without it, stay quiet
+# instead of queueing a request that cannot succeed.
+- id: play_url
+  mode: queued
+  max_runs: 3
+  parameters:
+    path: string
+  then:
+    - lambda: |-
+        if (!wifi::global_wifi_component->is_connected()) {
+          ESP_LOGW("sound", "no Wi-Fi, skip %s", path.c_str());
+          return;
+        }
+        std::string url = std::string("${sound_api}") + path;
+        ESP_LOGI("sound", "play %s", url.c_str());
+        id(nc_audio)->make_call().set_media_url(url).set_announcement(true).perform();
+
+# Wake word heard: flash the time pill white for 1 s so you can see it was heard.
+- id: ui_wake_flash
+  mode: restart
+  then:
+    - lambda: lv_obj_set_style_bg_color(id(cl_time_pill), lv_color_hex(${c_classic_disc}), LV_PART_MAIN);
+    - delay: 1s
+    - lambda: lv_obj_set_style_bg_color(id(cl_time_pill), lv_color_hex(${c_classic_pill}), LV_PART_MAIN);
+
+# Wake word heard ("dust boy"): hi page in the current band colour with the PM2.5 reading, the
+# embedded ding-dong (no network needed), then back home after 4 s.
+- id: ui_hi
+  mode: restart
+  then:
+    - lambda: |-
+        static const uint32_t band_bg[5] = { ${c_band1}, ${c_band2}, ${c_band3}, ${c_band4}, ${c_band5} };
+        if (id(pms_pm_2_5).has_state()) {
+          float pm = id(pms_pm_2_5).state;
+          int b = pm <= 15 ? 0 : pm <= 25 ? 1 : pm <= 37.5f ? 2 : pm <= 75 ? 3 : 4;
+          lv_obj_set_style_bg_color(id(hi_card), lv_color_hex(band_bg[b]), LV_PART_MAIN);
+          lv_label_set_text_fmt(id(hi_pm), "PM2.5  %d  µg/m³", (int) roundf(pm));
+        } else {
+          lv_label_set_text(id(hi_pm), "");
+        }
+        if (nc28_skin_event_hook) nc28_skin_event_hook(2);   // NC28_EV_WAKE: a downloaded skin shows its own hi page
+        id(nc_audio)->play_file(id(snd_ack), true, false);
+    - lvgl.page.show: page_hi
+    - delay: 4s
+    - lvgl.page.show: page_classic
+

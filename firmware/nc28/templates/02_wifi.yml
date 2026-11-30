@@ -1,0 +1,22 @@
+wifi:
+  ap:
+    ssid: "${friendly_name} Hotspot"
+    password: "${wifi_ap_password}"
+    ap_timeout: ${wifi_ap_timeout_seconds}s
+  on_connect:
+    - mqtt.enable:
+    - logger.log: "WiFi connected"
+    # - light.turn_on: green_led
+    # - light.turn_on: red_led
+    # - light.turn_on: common_wifi_light
+    # - display.page.show: page1
+    # - switch.turn_on: blink_switch # Stop blinking when WiFi is connected
+  on_disconnect:
+    - mqtt.disable:
+    - logger.log: "WiFi disconnected"
+    # - light.turn_on: red_led
+    # - switch.turn_off: blink_switch # Start blinking when WiFi is disconnected
+
+  fast_connect: false
+  # Mic hum: xiaozhi keeps Wi-Fi out of power-save during audio (WIFI_PS_NONE); same here.
+  power_save_mode: none

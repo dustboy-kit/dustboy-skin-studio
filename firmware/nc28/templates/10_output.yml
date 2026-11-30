@@ -1,0 +1,18 @@
+output:
+  # ES3C28P backlight: GPIO45, active high (NC used GPIO21)
+  - platform: ledc
+    pin: GPIO45
+    id: backlight_pwm
+  # Speaker amp enable: GPIO1, ACTIVE LOW (xiaozhi pa_inverted = true;
+  # nexus-oracle #130 silent-speaker root cause). inverted: true makes
+  # "off" drive the pin HIGH, so the amp stays off until audio is added.
+  - platform: gpio
+    pin: GPIO1
+    inverted: true
+    id: amp_enable
+light:
+  - platform: monochromatic
+    output: backlight_pwm
+    name: "Display Backlight"
+    id: back_light
+    restore_mode: RESTORE_AND_ON

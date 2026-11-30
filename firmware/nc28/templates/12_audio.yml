@@ -1,0 +1,92 @@
+# Sound and voice on the ES3C28P: ES8311 codec on I2S + the on-board speaker amp.
+# Pins from the board's xiaozhi config (MCLK4 BCLK5 WS7 DOUT8, mic DIN6), codec at I2C 0x18.
+# The amp enable (GPIO1) is ACTIVE LOW (nexus-oracle #130 root cause); 10_output.yml declares
+# it inverted, so turn_on = amp on. It is only on while something plays (no idle hiss).
+i2s_audio:
+  - id: i2s_bus
+    i2s_lrclk_pin: GPIO7
+    i2s_bclk_pin: GPIO5
+    i2s_mclk_pin: GPIO4
+
+audio_dac:
+  - platform: es8311
+    id: es8311_dac
+    i2c_id: bus_a
+    address: 0x18
+    use_mclk: true
+    # NOT use_microphone: in ESPHome it sets REG14 bit 6 = PDM digital mic (0x5A) and the ADC reads zeros.
+    # This board has an ANALOG mic: the default REG14 = 0x1A (analog mic, max PGA) is xiaozhi's value.
+    use_microphone: false
+    mic_gain: 30DB
+    sample_rate: 16000
+    bits_per_sample: 16bit
+
+speaker:
+  - platform: i2s_audio
+    id: spk_hw
+    i2s_audio_id: i2s_bus
+    i2s_dout_pin: GPIO8
+    dac_type: external
+    audio_dac: es8311_dac
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: mono
+
+microphone:
+  - platform: i2s_audio
+    id: mic_hw
+    i2s_audio_id: i2s_bus
+    i2s_din_pin: GPIO6
+    adc_type: external
+    sample_rate: 16000
+    bits_per_sample: 16bit
+    channel: left
+
+
+# On-device wake word (stage 1 test: stock "okay nabu"; stage 2: our own "dust boy" model).
+micro_wake_word:
+  microphone: mic_hw
+  models:
+    # "dust boy" (also "dustboy", "ดัสบอย", "hey dust boy"): verified on NC-901 2026-11-27 ("wake word: dust boy");
+    # trained 2026-11-27 on gb300 from Piper 2,400 +
+    # Paxa 804 (84 voices, Thai) + ElevenLabs 168 clips; 62 KB; test FRR 6.8% / 0.75 false accepts/h at 0.98.
+    - model: ../templates/wakeword/dustboy.json
+  on_wake_word_detected:            # only model: "dust boy" -> ack (ding-dong + hi page)
+    - logger.log: { format: "wake word: %s", args: [wake_word.c_str()], level: INFO }
+    - script.execute: ui_hi
+  # start listening after boot (below, on_boot)
+
+media_player:
+  - platform: speaker
+    id: nc_audio
+    name: "Speaker"
+    internal: true
+    # Volume maps straight onto ES8311 REG32 (0..1 -> 0x00..0xFF, 0xBF = 0 dB, 0.5 dB/step).
+    # 0.7 was 0xB2 = -6.5 dB: the voice was barely audible. 0.8 = 0xCB = +6 dB distorted it
+    # ("so loud I can't make out the words", Nat, 2026-11-26). Cap at 0.76 = 0xC1 = +1 dB.
+    # Freenove's demo uses 0xD8 = +12.5 dB with quieter audio.
+    volume_initial: 1.0
+    volume_max: 0.76
+    announcement_pipeline:
+      speaker: spk_hw
+      format: WAV
+      sample_rate: 16000
+      num_channels: 1
+    # Only the key tick is in flash (it must play within a few ms of a tap). Voice and chime
+    # stream from the sound API: script play_url in display/ui_wifi_device.yml.
+    files:
+      - { id: snd_click,   file: ../templates/sounds/click.wav }    # 35 ms key tick
+      - { id: snd_ack,     file: ../templates/sounds/ack.wav }      # wake-word "ding-dong" (works without the sound API)
+    # Mic and speaker share one I2S bus and the bus lock is exclusive ("Parent bus is busy"):
+    # stop the wake-word listener while anything plays (the speaker retries every 1 s and starts
+    # once the mic lets go), and listen again when playback is over.
+    on_announcement:
+      - micro_wake_word.stop:
+      - output.turn_on: amp_enable
+    on_play:
+      - micro_wake_word.stop:
+      - output.turn_on: amp_enable
+    on_idle:
+      - output.turn_off: amp_enable
+      - delay: 300ms
+      - micro_wake_word.start:

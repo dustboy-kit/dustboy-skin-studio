@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, EV, dryRun, type SimState, type Frame } from "./lib/host";
 import Flow from "./Flow";
+import { BoardSwitch } from "./BoardSwitch";
 import { packBundle, patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Asset } from "./lib/skinfile";
 
 const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
@@ -447,7 +448,8 @@ export default function App() {
       {/* ---------------- top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <div className="flex items-baseline gap-2 pr-2">
-          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">NC28 Skin Studio</span>
+          <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight">DustBoy Skin Studio</span>
+          <BoardSwitch board="nc28" />
         </div>
         <div className="w-36 shrink-0"><input aria-label="skin name" className={field} value={design.name ?? ""} onChange={(e) => setDesign({ ...design, name: e.target.value })} /></div>
         <div className="w-20 shrink-0"><input aria-label="version" className={`${field} num`} value={design.version ?? ""} onChange={(e) => setDesign({ ...design, version: e.target.value })} /></div>

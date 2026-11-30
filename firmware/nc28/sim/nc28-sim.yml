@@ -1,0 +1,256 @@
+# NC28 UI simulator: same LVGL screen, run on the Mac via ESPHome host + SDL.
+#   esphome run sim/nc28-sim.yml
+# Mouse = finger. Sensor values cycle through all five PM2.5 bands every 4 s.
+substitutions:
+  myName: "NC-901"
+  id: "901"
+  lvgl_rotation: "0"          # SDL window is already landscape 320x240
+  <<: !include { file: ../templates/display/tokens.yml }
+
+esphome:
+  name: nc28-sim
+  includes:
+    - ../templates/display/nc28_ui.h
+  # Proof tour: walks every screen state and logs "SHOT <name>"; sim/proof.sh screenshots each.
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: proof_tour
+
+host:
+logger:
+  level: INFO
+
+time:
+  - platform: host
+    id: sntp_time
+
+display:
+  - platform: sdl
+    id: my_display
+    auto_clear_enabled: false
+    update_interval: never
+    dimensions: { width: 320, height: 240 }
+
+touchscreen:
+  - platform: sdl
+    id: my_touch
+    display: my_display
+    on_touch:
+      - lambda: |-
+          for (auto &t : touches) ESP_LOGI("touch", "x=%d y=%d", t.x, t.y);
+
+<<: !include { file: ../templates/display/fonts.yml }
+<<: !include { file: ../templates/display/lvgl.yml }
+
+globals:
+  - { id: sim_step, type: int, initial_value: "0" }
+  - { id: sim_hold, type: bool, initial_value: "false" }
+  - { id: screen_rot, type: int, initial_value: "0" }   # sim: SDL window is already landscape   # proof tour sets values itself
+  # device-only ids referenced by the shared refresh lambda (inside #ifdef USE_WIFI)
+  - { id: global_wifi_state, type: int, initial_value: "0" }
+
+sensor:
+  - { platform: template, id: pms_pm_2_5, update_interval: never }
+  - { platform: template, id: pms_pm_10_0, update_interval: never }
+  - { platform: template, id: bme_temp, update_interval: never }
+  - { platform: template, id: bme_humidity, update_interval: never }
+  - { platform: template, id: ap_count_down_sensor, update_interval: never }
+  - { platform: template, id: signal_wifi, update_interval: never }
+
+interval:
+  - <<: !include { file: ../templates/display/lvgl_refresh.yml }
+  - interval: 4s
+    then:
+      - lambda: |-
+          if (id(sim_hold)) return;
+          static const float pm[5] = { 9, 21, 33, 58, 112 };
+          int i = id(sim_step)++ % 5;
+          id(pms_pm_2_5).publish_state(pm[i]);
+          id(pms_pm_10_0).publish_state(pm[i] * 1.4f);
+          id(bme_temp).publish_state(29.4f + i);
+          id(bme_humidity).publish_state(71 - 3 * i);
+
+# Fake Wi-Fi and sound for the simulator (the device uses display/ui_wifi_device.yml + 12_audio.yml).
+script:
+  - id: ui_disarm
+    mode: restart
+    then:
+      - delay: 4s
+      - lvgl.label.update: { id: lbl_forget, text: "Forget Wi-Fi" }
+      - lvgl.label.update: { id: lbl_factory, text: "Factory reset" }
+  - id: dev_restart
+    then:
+      - logger.log: { format: "sim: restart", level: INFO }
+  - id: dev_forget_wifi
+    then:
+      - logger.log: { format: "sim: forget wifi", level: INFO }
+  - id: dev_factory_reset
+    then:
+      - logger.log: { format: "sim: factory reset", level: INFO }
+  - id: play_url
+    parameters:
+      path: string
+    then:
+      - logger.log: { format: "sim: play %s", args: [path.c_str()], level: INFO }
+  - id: ui_hi
+    then:
+      - lambda: |-
+          lv_obj_set_style_bg_color(id(hi_card), lv_color_hex(${c_band3}), LV_PART_MAIN);
+          lv_label_set_text(id(hi_pm), "PM2.5  33  µg/m³");
+      - lvgl.page.show: page_hi
+  - id: ui_click
+    then:
+      - logger.log: { format: "sim: click", level: INFO }
+  - id: say_band
+    parameters:
+      band: int
+    then:
+      - logger.log: { format: "sim: say band %d", args: [band], level: INFO }
+  - id: ui_sound_test
+    then:
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Playing test sound... (simulated)" }
+  - id: ui_wifi_join_go
+    mode: single
+    then:
+      - logger.log: { format: "ui: join", level: INFO }
+      - lvgl.widget.disable: btn_connect          # one attempt at a time
+      - lambda: |-
+          size_t n = strlen(lv_textarea_get_text(id(ta_pass)));
+          std::string shown = n ? std::string(lv_textarea_get_text(id(ta_pass))) : std::string("Password");
+          lv_label_set_text(id(lbl_pass), shown.c_str());
+      - lvgl.page.show: page_wifi
+      - script.execute: ui_wifi_join
+  - id: ui_wifi_status
+    then:
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Not connected   IP -" }
+  - id: ui_wifi_scan
+    then:
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Scanning..." }
+      - delay: 1s
+      - lambda: |-
+          lv_dropdown_set_options(id(dd_ssid)->obj, "Home-WiFi\nSchool-WiFi\nDustBoy-Lab\nGuest");
+          lv_label_set_text(id(lbl_wifi_status), "4 networks found");
+  - id: ui_wifi_join
+    mode: single
+    then:
+      - lambda: |-
+          char buf[64];
+          lv_dropdown_get_selected_str(id(dd_ssid)->obj, buf, sizeof(buf));
+          lv_label_set_text_fmt(id(lbl_wifi_status), "Connecting to %s ...", buf);
+      - delay: 3000ms
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Try 1: wrong password? (15), retrying...  3s" }
+      - delay: 3000ms
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Joined Home-WiFi, getting IP...  5s" }
+      - delay: 3000ms
+      - lvgl.widget.enable: btn_connect
+      - lvgl.label.update: { id: lbl_wifi_status, text: "Connected and saved  ·  IP 192.168.1.57" }
+
+  # ---- proof tour (docs/PROOF.md) ----
+  - id: proof_tour
+    then:
+      - lambda: |-
+          id(sim_hold) = true; nc28_sim_wifi = 1; id(global_wifi_state) = 3;
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(9); id(pms_pm_10_0).publish_state(13);
+          id(bme_temp).publish_state(29.4); id(bme_humidity).publish_state(71);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 01-home-excellent", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(21); id(pms_pm_10_0).publish_state(29);
+          id(bme_temp).publish_state(30.2); id(bme_humidity).publish_state(68);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 02-home-good", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(33); id(pms_pm_10_0).publish_state(46);
+          id(bme_temp).publish_state(31.0); id(bme_humidity).publish_state(65);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 03-home-moderate", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(58); id(pms_pm_10_0).publish_state(81);
+          id(bme_temp).publish_state(32.1); id(bme_humidity).publish_state(62);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 04-home-unhealthy", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(112); id(pms_pm_10_0).publish_state(157);
+          id(bme_temp).publish_state(33.0); id(bme_humidity).publish_state(59);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 05-home-very-unhealthy", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(pms_pm_2_5).publish_state(33); id(pms_pm_10_0).publish_state(46);
+          id(bme_temp).publish_state(31.0); id(bme_humidity).publish_state(65);
+      - lambda: |-
+          nc28_sim_wifi = 0; id(global_wifi_state) = 1; id(ap_count_down_sensor).publish_state(42);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 06-home-wifi-countdown", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          id(global_wifi_state) = 2;
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 07a-home-ap-blink", level: INFO }
+      - delay: 1500ms   # odd number of 500 ms half-periods: the pill is in the other colour
+      - logger.log: { format: "SHOT 07b-home-ap-blink", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: lv_display_trigger_activity(nullptr);   # the tour does not touch; keep the 45 s idle-to-home away
+      - lvgl.page.show: page_wifi
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 08-settings-hotspot", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          nc28_sim_wifi = 1; id(global_wifi_state) = 3;
+      - script.execute: ui_wifi_scan
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 09-settings-scan", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lvgl.page.show: page_pass
+      - lambda: lv_textarea_set_text(id(ta_pass), "my-wifi-pass");
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 10-password-keyboard", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: lv_display_trigger_activity(nullptr);   # the tour does not touch; keep the 45 s idle-to-home away
+      - script.execute: ui_wifi_join_go
+      - delay: 200ms
+      - logger.log: { format: "SHOT 11a-join-connecting", level: INFO }
+      - delay: 3000ms
+      - logger.log: { format: "SHOT 11b-join-retry-reason", level: INFO }
+      - delay: 3000ms
+      - logger.log: { format: "SHOT 11c-join-getting-ip", level: INFO }
+      - delay: 3000ms
+      - logger.log: { format: "SHOT 11d-join-connected", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: lv_display_trigger_activity(nullptr);   # the tour does not touch; keep the 45 s idle-to-home away
+      - lvgl.page.show: page_wifi
+      - lambda: lv_obj_send_event(id(btn_factory), LV_EVENT_CLICKED, nullptr);
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 12-factory-reset-confirm", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: lv_display_trigger_activity(nullptr);
+      - script.execute: ui_hi
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 14-wake-word-hi", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lvgl.page.show: page_classic
+      - lambda: nc28_ota_ui(1, 0, 0, ${c_on_band_dark}, ${c_classic_disc}, ${c_classic_pill}, ${c_band3});
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 13a-ota-start", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: nc28_ota_ui(2, 42, 0, ${c_on_band_dark}, ${c_classic_disc}, ${c_classic_pill}, ${c_band3});
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 13b-ota-progress", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: nc28_ota_ui(0, 100, 0, ${c_on_band_dark}, ${c_classic_disc}, ${c_classic_pill}, ${c_band3});
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 13c-ota-done", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - lambda: |-
+          nc28_ota_ui(99, 0, 0, 0, 0, 0, 0);
+          nc28_ota_ui(4, 0, 7, ${c_on_band_dark}, ${c_classic_disc}, ${c_classic_pill}, ${c_band3});
+      - delay: 2500ms
+      - logger.log: { format: "SHOT 13d-ota-failed", level: INFO }
+      - delay: 1500ms   # let the screenshot finish before the next state
+      - logger.log: { format: "SHOT END", level: INFO }

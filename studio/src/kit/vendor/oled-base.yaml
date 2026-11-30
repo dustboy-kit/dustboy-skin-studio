@@ -1,0 +1,19 @@
+i2c:
+  id: oled_bus
+  sda:
+    number: GPIO9
+    ignore_strapping_warning: true
+  scl: GPIO10
+  scan: true
+  frequency: 400kHz
+
+globals:
+  - id: mqtt_connected
+    type: bool
+    restore_value: false
+    initial_value: "false"
+  - id: wifi_disconnected_since_ms
+    type: uint32_t
+    restore_value: false
+    initial_value: "0"
+

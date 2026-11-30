@@ -1,0 +1,33 @@
+
+mqtt:
+  <<:
+    !include {
+      file: ../../00_commons/01_mqtt.common.yml,
+      vars:
+        {
+          will_topic: "${mqtt_will_topic}",
+          birth_topic: "${mqtt_birth_topic}",
+          shutdown_topic: "${mqtt_shutdown_topic}",
+          topic_prefix: "${mqtt_topic_prefix}",
+          username: "${mqtt_username}",
+          password: "${mqtt_password}",
+          client_id: "${mqtt_client_id}",
+          mqtt_broker: "${mqtt_broker}",
+          mqtt_port: "${mqtt_port}",
+        },
+    }
+  enable_on_boot: false
+  on_message:
+    - <<:
+        !include {
+          file: ../../00_commons/04_mqtt/02_do-ota.yml,
+          vars: {
+              ota_topic: "${mqtt_ota_topic}",
+              ota_suffix_url: "${mqtt_ota_suffix_url}",
+              md5_suffix_url: "${mqtt_ota_md5_suffix_url}",
+            },
+        }
+    - <<: !include { file: ../../00_commons/04_mqtt/03_health-check.yml, }
+        
+      
+    

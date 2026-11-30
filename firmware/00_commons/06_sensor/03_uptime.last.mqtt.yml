@@ -1,0 +1,16 @@
+
+- platform: template
+  name: "Uptime at Last MQTT Message"
+  id: uptime_at_last_mqtt_sensor
+  internal: True
+  lambda: |-
+      if (id(uptime_sensor).has_state()) {  
+        return static_cast<int>(id(uptime_sensor).state) - static_cast<int>(id(global_last_mqtt));
+      }
+      return 0;
+  update_interval: 1s
+  unit_of_measurement: "s"
+  device_class: "duration"
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 305

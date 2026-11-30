@@ -1,0 +1,34 @@
+- platform: template
+  name: AP Count Down Sensor  
+  id: ap_count_down_sensor
+  update_interval: 1s
+  internal: True
+  web_server:
+    sorting_group_id: system_info_group_id
+    sorting_weight: 315
+  lambda: |-
+    // return 60 - uptime sensor if <= 0 return 0
+    int uptime = id(uptime_sensor).state;
+    int remaining;
+
+    if (!id(uptime_sensor).has_state()) {
+      return 0;
+    }
+
+    else if (id(global_wifi_state) == 1) {
+      remaining = 60 - uptime;
+    }
+    else  if (id(global_wifi_state) == 2) {
+      remaining = 600 - uptime;
+    }
+    else {
+      remaining = 60;
+    }
+
+    if (remaining <= 0) {
+      return 0;
+    }
+    return remaining;
+
+
+  

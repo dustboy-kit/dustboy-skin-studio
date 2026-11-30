@@ -1,0 +1,5 @@
+
+- id: global_mqtt_publish_count
+  type: int
+  restore_value: no
+  initial_value: '0'

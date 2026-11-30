@@ -1,0 +1,21 @@
+  - platform: template
+    name: "WiFi Signal Percent"
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 60s
+    internal: True
+    web_server:
+      sorting_group_id: system_info_group_id
+      sorting_weight: 310
+
+    lambda: |-
+      int rssi = id(signal_wifi).state;
+      int percentage;
+      if (rssi <= -100) {
+        percentage = 0;
+      } else if (rssi >= -50) {
+        percentage = 100;
+      } else {
+        percentage = 2 * (rssi + 100);
+      }
+      return percentage;
