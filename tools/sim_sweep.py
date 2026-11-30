@@ -14,7 +14,7 @@ RENDER = os.path.join(ROOT, "build/host/nc28-native-render")
 ENGINE = os.path.join(ROOT, "dist/engine.skin.wasm")
 STATES = ["01-home-excellent", "03-home-moderate", "05-home-very-unhealthy", "06-home-wifi-countdown",
           "07a-home-ap-blink", "14-wake-word-hi", "20-nosensor", "21-nosensor-wifi-down", "22-nosensor-ap",
-          "23-nosensor-wake", "24-cold-boot", "25-pm-only", "30-extreme-high", "31-zero"]
+          "23-nosensor-wake", "24-cold-boot", "25-pm-only", "30-extreme-high", "31-zero", "32-long-name"]
 PAGE_STATES = ["03-home-moderate", "20-nosensor"]   # every page is also shown in these
 
 
