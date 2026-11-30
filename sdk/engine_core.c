@@ -484,7 +484,7 @@ static lv_align_t align_of(const char *a) {
 typedef struct { int bind; uint8_t kind, on; uint16_t period, hold; uint32_t due; uint16_t len, shown; } anim_t;
 enum { ANIM_BLINK = 1, ANIM_TYPING = 2 };
 typedef struct {
-  lv_obj_t *o; uint8_t page, trail, nchars, cw, ch; uint16_t period; uint16_t density; uint32_t due;
+  lv_obj_t *o; uint8_t page, trail, nchars, cw, ch, turn; uint16_t period; uint16_t density; uint32_t due;
   uint32_t chars[RAIN_CHARS];
   int16_t head[RAIN_COLS]; uint8_t slow[RAIN_COLS], skip[RAIN_COLS];
   uint8_t cell[RAIN_COLS * RAIN_ROWS];
@@ -558,17 +558,16 @@ static void rain_init(rain_t *r) {
 }
 /* A step changes few cells: the new head, the old head (now trail), the cell that turns dim and
  * the one that leaves. Only those cells are redrawn, never the whole box: a full redraw costs
- * ~140 ms on the board. LVGL keeps 32 dirty areas before it gives up and redraws the whole
- * screen, so every tick has a budget of RAIN_CELLS cells over all rain widgets; a column that
- * does not fit waits for the next tick (the rain slows down instead of the board). */
+ * ~140 ms on the board, and LVGL redraws the whole screen once it has more than 32 dirty areas. */
 #define RAIN_DIM 2   /* the last letters of a trail are dim */
-/* What a redraw costs on NC-901 (measured): every LVGL refresh has a fixed cost of ~8..10 ms on top
- * of its pixels, and LVGL keeps only 32 dirty areas before it redraws the whole screen. So a rain
- * step moves EVERY column at once (one refresh per step, not one per column) and dirties few areas:
- * 2 small ones per column (head end, tail end) when they fit in RAIN_AREAS, else one strip per
- * column, else the whole box. The firmware slows every rain down when the screen gets busy
- * (engine_anim_slow: 100 = the speed the design asked for, 200 = half of it). */
-#define RAIN_AREAS 24
+/* What a redraw costs on NC-901 (measured): every dirty area costs ~3..4 ms on top of its pixels
+ * (LVGL rotates the screen in software), and while LVGL redraws nothing else runs: no touch, no
+ * sensors. A refresh of 22 areas took 89 ms and taps got lost. So a rain step moves only a slice
+ * of its columns (2 small areas each: head end, tail end), at most RAIN_FRAME areas per refresh,
+ * and the slices take turns; each column still falls at the speed the design asked for. The
+ * firmware slows every rain down when the screen gets busy (engine_anim_slow: 100 = the speed the
+ * design asked for, 200 = half of it). */
+#define RAIN_FRAME 6
 static int rain_slow = 100;
 static uint32_t rain_area_count;   /* areas dirtied so far: the firmware reports the rate */
 static void rain_cells(rain_t *r, int c0, int c1, int row0, int row1, int rows) {   /* columns c0..c1, rows row0..row1 */
@@ -584,12 +583,18 @@ static void rain_cells(rain_t *r, int c0, int c1, int row0, int row1, int rows) 
   lv_obj_invalidate_area(r->o, &a);
   rain_area_count++;
 }
-static void rain_step(rain_t *r) {
+static int rain_slices(rain_t *r) {   /* how many turns it takes to move every column once */
+  int cols, rows;
+  rain_grid(r, &cols, &rows);
+  return cols <= 0 ? 1 : (2 * cols + RAIN_FRAME - 1) / RAIN_FRAME;
+}
+static void rain_step(rain_t *r, int slices) {
   int cols, rows;
   rain_grid(r, &cols, &rows);
   if (cols <= 0 || rows <= 0) return;
-  int mode = 2 * cols <= RAIN_AREAS ? 2 : cols <= RAIN_AREAS ? 1 : 0;   /* areas per column; 0 = the whole box */
-  for (int c = 0; c < cols; c++) {
+  int turn = r->turn % slices;
+  r->turn = (uint8_t) ((turn + 1) % slices);
+  for (int c = turn; c < cols; c += slices) {
     if (r->skip[c]) { r->skip[c]--; continue; }
     r->skip[c] = r->slow[c];
     int h = r->head[c];
@@ -599,18 +604,14 @@ static void rain_step(rain_t *r) {
     }
     h = ++r->head[c];
     if (h >= 0 && h < rows) r->cell[c * RAIN_ROWS + h] = (uint8_t) (rnd() % r->nchars);
-    if (mode == 1) rain_cells(r, c, c, h - r->trail, h, rows);   /* the whole trail */
-    if (mode == 2) {
-      rain_cells(r, c, c, h - 1, h, rows);                                 /* new head + old head (now trail colour) */
-      rain_cells(r, c, c, h - r->trail, h - (r->trail - RAIN_DIM), rows);  /* the one that leaves + the one that turns dim */
-    }
+    rain_cells(r, c, c, h - 1, h, rows);                                 /* new head + old head (now trail colour) */
+    rain_cells(r, c, c, h - r->trail, h - (r->trail - RAIN_DIM), rows);  /* the one that leaves + the one that turns dim */
   }
-  if (mode == 0) rain_cells(r, 0, cols - 1, 0, rows - 1, rows);
-  else {   /* flicker: one letter of a trail changes (its column is redrawn anyway in strip mode) */
+  if (turn == 0) {   /* flicker: one letter of a trail changes, once per full round */
     int c = (int) (rnd() % cols), row = r->head[c] - 1 - (int) (rnd() % r->trail);
     if (row >= 0 && row < rows) {
       r->cell[c * RAIN_ROWS + row] = (uint8_t) (rnd() % r->nchars);
-      if (mode == 2) rain_cells(r, c, c, row, row, rows);
+      rain_cells(r, c, c, row, row, rows);
     }
   }
 }
@@ -719,9 +720,10 @@ static void anim_tick(lv_timer_t *t) {
   for (int i = 0; i < rain_n; i++) {
     rain_t *r = &rains[i];
     if (r->page != page_shown || !due(now, r->due)) continue;
-    r->due = now + (uint32_t) r->period * (uint32_t) rain_slow / 100;
     rain_init(r);
-    rain_step(r);
+    int slices = rain_slices(r);
+    r->due = now + (uint32_t) r->period * (uint32_t) rain_slow / 100 / (uint32_t) slices;
+    rain_step(r, slices);
   }
 }
 static int anim_add(int bind, int kind) {
