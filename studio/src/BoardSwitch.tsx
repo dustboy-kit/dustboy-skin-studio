@@ -53,11 +53,13 @@ export function ResetButton({ dirty, name, onReset }: { dirty: boolean; name: st
   return (
     <button disabled={!dirty} onClick={() => { if (confirm(`Throw away your changes and go back to "${name}" as it was?`)) onReset(); }}
       title={dirty ? `Back to "${name}" as you picked it (asks first)` : `No changes since you picked "${name}"`}
-      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-line bg-raise px-2.5 text-[13px] text-ink hover:border-line-strong disabled:opacity-40">
+      className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-[13px] transition-colors ${dirty
+        ? "border-warn bg-warn/15 font-semibold text-warn hover:bg-warn/25"
+        : "border-line bg-raise text-faint opacity-50"}`}>
       <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
       </svg>
-      Reset
+      {dirty ? "Reset changes" : "Reset"}
     </button>
   );
 }

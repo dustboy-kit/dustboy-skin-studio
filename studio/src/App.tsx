@@ -156,6 +156,8 @@ export default function App() {
   const host = useRef(new SkinHost());
   const canvas = useRef<HTMLCanvasElement>(null);
   const loadGen = useRef(0);
+  const [restart, setRestart] = useState(0);
+  const lastRestart = useRef(0);
   const simRef = useRef(sim); simRef.current = sim;
   const pageRef = useRef(page); pageRef.current = page;
   const drag = useRef<{ path: Path; x0: number; y0: number; bx: number; by: number } | null>(null);
@@ -232,7 +234,13 @@ export default function App() {
     const gen = ++loadGen.current;
     const t = setTimeout(async () => {
       const h = host.current;
-      h.onFail = (r) => { if (gen === loadGen.current) { setStatus({ ok: false, text: `skin stopped: ${r}` }); addLog(`stopped: ${r}`); } };
+      h.onFail = (r) => {
+        if (gen !== loadGen.current) return;
+        setStatus({ ok: false, text: `skin stopped: ${r}` }); addLog(`stopped: ${r}`);
+        // the preview restarts by itself (at most once every 5 s), so one slow moment doesn't leave it dead
+        const now = Date.now();
+        if (now - lastRestart.current > 5000) { lastRestart.current = now; setTimeout(() => { addLog("preview restarted"); setRestart((k) => k + 1); }, 600); }
+      };
       try {
         const r = await h.load(engine.current!.module, null, bundle);
         if (gen !== loadGen.current) return;
@@ -243,7 +251,7 @@ export default function App() {
       } catch (e) { if (gen === loadGen.current) setStatus({ ok: false, text: (e as Error).message }); }
     }, 90);
     return () => clearTimeout(t);
-  }, [bundle]);
+  }, [bundle, restart]);
 
   useEffect(() => { if (host.current.alive) host.current.setSim(sim); }, [sim]);
   useEffect(() => { if (host.current.alive) { host.current.page(page); paint(true); } setSel(pendingSel.current); pendingSel.current = null; }, [page]);
@@ -263,7 +271,7 @@ export default function App() {
       for (const a of r.actions) addLog(a === 1 ? "action: SETTINGS (the board opens its own Wi-Fi page)" : "action: CLICK (the board plays its click sound)");
     } catch { /* reported by onFail */ } finally { painting.current = false; }
   }, []);
-  useEffect(() => { const id = setInterval(() => paint(false), 33); return () => clearInterval(id); }, [paint]);
+  useEffect(() => { const id = setInterval(() => { if (!document.hidden) paint(false); }, 33); return () => clearInterval(id); }, [paint]);
 
   // ---- flow view: one real render per page (the frame loop pauses while it runs)
   const frameURL = (f: Frame) => {

@@ -21,6 +21,11 @@ export function simValues(s: SimState): [number, number][] {
   ];
 }
 
+// A hidden or frozen tab has its timers paused; on return a budget timer can fire before the reply
+// that is already waiting. Such a timer fires LATE (the page slept), while a real runaway skin makes
+// it fire on time. A late timer re-arms instead of stopping the skin.
+const LATE_MS = 250;
+
 export class SkinHost {
   private w: Worker | null = null;
   private seq = 0;
@@ -44,15 +49,30 @@ export class SkinHost {
     this.kill();
     this.onFail(reason);
   }
-  kill() { this.w?.terminate(); this.w = null; }
+  kill() {
+    this.w?.terminate();
+    this.w = null;
+    // calls to the old worker can never answer now: cancel them and their budget timers, or a
+    // timer left behind would fire later and stop the NEXT worker (seen on every design edit)
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error("reloaded")); }
+    this.pending.clear();
+  }
   get alive() { return this.w !== null; }
 
   private call<T>(msg: any, budget: number, transfer: Transferable[] = []): Promise<T> {
     if (!this.w) return Promise.reject(new Error("no skin loaded"));
     const id = ++this.seq;
     return new Promise<T>((resolve, reject) => {
-      const timer = window.setTimeout(() => this.fail(`${msg.t} took longer than ${budget} ms (stopped)`), budget);
-      this.pending.set(id, { resolve, reject, timer });
+      const arm = (ms: number): number => {
+        const due = performance.now() + ms;
+        return window.setTimeout(() => {
+          const p = this.pending.get(id);
+          if (!p) return;
+          if (performance.now() - due > LATE_MS) { p.timer = arm(budget); return; }   // the page slept: not the skin's fault
+          this.fail(`${msg.t} took longer than ${budget} ms (stopped)`);
+        }, ms);
+      };
+      this.pending.set(id, { resolve, reject, timer: arm(budget) });
       this.w!.postMessage({ ...msg, id }, transfer);
     });
   }
