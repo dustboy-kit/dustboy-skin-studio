@@ -50,6 +50,7 @@ struct SkinPref {
 struct HttpReply {
   int code;
   std::string body;
+  const char *type = "application/json";
 };
 
 // A byte buffer in PSRAM on the ESP32 (designs are up to 768 KB).
@@ -98,6 +99,12 @@ class Nc28Skin : public Component {
   // Runs on the HTTP task; the design is built on the main loop; flash is written here.
   HttpReply handle_http(const std::string &method, const std::string &path, const uint8_t *body, size_t len);
 
+  // Download a design from GitHub Pages and put it on screen, like an upload. Only
+  // https://dustboy-kit.github.io/ URLs; the file's sha256 must match. Runs on its own task;
+  // returns "" when the download started, otherwise why not. Any thread (HTTP, MQTT, main loop).
+  std::string start_fetch(const std::string &url, const std::string &sha256_hex);
+  void fetch_run_();   // the download task body
+
  protected:
   enum JobKind { JOB_NONE, JOB_LOAD, JOB_REMOVE, JOB_ENABLE };
   struct Job {
@@ -110,6 +117,7 @@ class Nc28Skin : public Component {
   };
 
   void run_job_(Job &j);
+  HttpReply accept_file_(const uint8_t *body, size_t len);   // a .skin.wasm: check, show, store
   bool load_(const uint8_t *p, size_t n, std::string &why, uint32_t &ms);
   void unload_();
   std::string status_json_();
@@ -141,6 +149,12 @@ class Nc28Skin : public Component {
   std::shared_ptr<Job> job_;
   int events_[8];
   int ev_n_ = 0;
+
+  // ---- download from a URL (its own task)
+  std::mutex fetch_mx_;
+  std::atomic<bool> fetching_{false};
+  std::string fetch_url_, fetch_sha_, fetch_state_ = "idle", fetch_reason_;
+  uint32_t fetch_bytes_ = 0, fetch_ms_ = 0;
 
   // ---- state (main loop)
   bool active_ = false;

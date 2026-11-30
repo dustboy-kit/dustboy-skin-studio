@@ -24,6 +24,15 @@ cd config && esphome run nc-901.yml
 - Simulator (ESPHome host + SDL): `esphome compile sim/nc28-sim.yml`, then `zsh sim/proof.sh`;
   for designs, `sim/nc28-skin-sim.yml` and `zsh sim/skin-proof.sh`.
 
+Install a design from the Gallery: the board downloads it from this repo's GitHub Pages site
+itself and checks it. Only paths inside `https://dustboy-kit.github.io/dustboy-skin-studio/` are
+accepted; the file must match its sha256 (the caller's, or the site's `<path>.sha256`), then gets
+the same check as an upload. Three ways to ask:
+
+- Gallery: **Send to board** opens `http://<board>/skin/install?...`, which asks before it installs.
+- HTTP: `curl -X POST -d '{"path":"skins/face.skin.wasm"}' http://<board>/skin/fetch`, then `GET /skin` (`fetch`).
+- MQTT: publish `{"path":"skins/face.skin.wasm"}` to `<mqtt_topic_prefix>/skin` (optional `"sha256"`).
+
 Upload a design: `POST http://<board>/skin` with the Studio's `.skin.wasm` (Content-Type
 `application/wasm`), or press Upload in the Studio when it runs on your own computer.
 See `nc28/components/nc28_skin/README.md`.

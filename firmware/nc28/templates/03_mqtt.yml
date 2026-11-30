@@ -28,6 +28,16 @@ mqtt:
             },
         }
     - <<: !include { file: ../../00_commons/04_mqtt/03_health-check.yml, }
+  # Change the screen design from the Skin Studio site: {"path": "skins/face.skin.wasm"}
+  # (optional "sha256"; without it the board checks against the site's <path>.sha256).
+  on_json_message:
+    - topic: "${mqtt_topic_prefix}/skin"
+      then:
+        - lambda: |-
+            std::string path = x["path"] | "";
+            std::string sha = x["sha256"] | "";
+            std::string why = id(nc_skin).start_fetch(path, sha);
+            if (!why.empty()) ESP_LOGW("nc28_skin", "MQTT skin fetch refused: %s", why.c_str());
         
       
     

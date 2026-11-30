@@ -21,6 +21,20 @@ const BASE_SIM: SimState = { pm25: 33, pm10: 46, temp: 31, hum: 65, wifi: 1, cou
 const BASE_KIT: KitState = { pm1: 21, pm25: 38, pm10: 55, wifi: true, mqtt: true, hh: 0, mm: 0, device: "DBK-01", phase: "running", wifiDownS: 0 };
 
 const nowClock = () => { const d = new Date(); return { hh: d.getHours(), mm: d.getMinutes(), s: `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` }; };
+// Send to board: the board downloads skins/<name>.skin.wasm from this site itself and checks its
+// sha256. An https page cannot call a board on the local network, so this opens the board's own
+// install page (http://<board>/skin/install), which asks before it changes anything.
+function sendToBoard(name: string, title: string, sha?: string) {
+  const last = localStorage.getItem("nc28.device") || "";
+  const addr = prompt(`Send "${title}" to which board? (its address on your Wi-Fi, e.g. 192.168.1.57)`, last)?.trim();
+  if (!addr) return;
+  if (!/^[\w.-]+(:\d+)?$/.test(addr)) { alert("That does not look like a board address."); return; }
+  localStorage.setItem("nc28.device", addr);
+  const q = new URLSearchParams({ name: title, path: `skins/${name}.skin.wasm` });
+  if (sha) q.set("sha256", sha);
+  window.open(`http://${addr}/skin/install?${q}`, "_blank", "noopener");
+}
+
 const open = (board: "nc28" | "kit", name: string) => {
   localStorage.setItem("dustboy.board", board);
   location.href = `?board=${board}&start=${encodeURIComponent(name)}`;
@@ -101,8 +115,8 @@ function Pager({ n, i, set }: { n: number; i: number; set: (i: number) => void }
   );
 }
 
-function Card({ title, desc, tags, screen, pages, page, setPage, onOpen }: {
-  title: string; desc: string; tags: string[]; screen: React.ReactNode; pages: number; page: number; setPage: (i: number) => void; onOpen: () => void;
+function Card({ title, desc, tags, screen, pages, page, setPage, onOpen, onSend }: {
+  title: string; desc: string; tags: string[]; screen: React.ReactNode; pages: number; page: number; setPage: (i: number) => void; onOpen: () => void; onSend?: () => void;
 }) {
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-line bg-panel transition-colors hover:border-line-strong">
@@ -115,14 +129,17 @@ function Card({ title, desc, tags, screen, pages, page, setPage, onOpen }: {
         <p className="text-[13px] leading-snug text-mute">{desc}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1">
           <div className="flex flex-wrap gap-1">{tags.map((t) => <span key={t} className="rounded-full border border-line px-2 py-px text-[11px] text-faint">{t}</span>)}</div>
-          <button onClick={onOpen} className="h-7 shrink-0 rounded-md border border-ok/50 bg-ok/10 px-3 text-[12px] font-medium text-ok hover:bg-ok/20">Open in Studio</button>
+          <div className="flex shrink-0 gap-1.5">
+            {onSend && <button onClick={onSend} title="The board downloads this design from this site and checks it" className="h-7 rounded-md border border-line px-2.5 text-[12px] text-mute hover:border-line-strong hover:text-ink">Send to board</button>}
+            <button onClick={onOpen} className="h-7 rounded-md border border-ok/50 bg-ok/10 px-3 text-[12px] font-medium text-ok hover:bg-ok/20">Open in Studio</button>
+          </div>
         </div>
       </div>
     </article>
   );
 }
 
-function Nc28Card({ e, urls }: { e: Entry; urls?: string[] }) {
+function Nc28Card({ e, urls, sha }: { e: Entry; urls?: string[]; sha?: string }) {
   const [page, setPage] = useState(0);
   const src = urls?.[Math.min(page, urls.length - 1)];
   const screen = (
@@ -131,7 +148,7 @@ function Nc28Card({ e, urls }: { e: Entry; urls?: string[] }) {
         : <div className="grid aspect-[4/3] w-full place-items-center rounded-[4px] bg-ground text-[12px] text-faint">drawing…</div>}
     </div>
   );
-  return <Card title={e.title} desc={e.desc} tags={e.tags} pages={e.pages} page={page} setPage={setPage} screen={screen} onOpen={() => open("nc28", e.name)} />;
+  return <Card title={e.title} desc={e.desc} tags={e.tags} pages={e.pages} page={page} setPage={setPage} screen={screen} onOpen={() => open("nc28", e.name)} onSend={() => sendToBoard(e.name, e.title, sha)} />;
 }
 
 function KitScreen({ d, st, page }: { d: KitDesign; st: KitState; page: number }) {
@@ -173,6 +190,11 @@ export default function Gallery() {
     fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then(setList).catch((e) => setLoadErr(String(e)));
   }, []);
   const { thumbs, err } = useNc28Thumbs(list, air);
+  const [shas, setShas] = useState<Record<string, string>>({});   // published by the site build (skins/index.json)
+  useEffect(() => {
+    fetch(new URL("skins/index.json", ROOT)).then((r) => (r.ok ? r.json() : [])).then((l: { name: string; sha256: string }[]) =>
+      setShas(Object.fromEntries(l.map((x) => [x.name, x.sha256])))).catch(() => {});
+  }, []);
   const kitState = useMemo<KitState>(() => { const c = nowClock(); return { ...BASE_KIT, hh: c.hh, mm: c.mm, ...AIR.find((a) => a.id === air)!.kit }; }, [air]);
 
   return (
@@ -207,7 +229,7 @@ export default function Gallery() {
           </div>
           {(loadErr || err) && <p className="mb-3 text-[12px] text-bad">{loadErr || err}</p>}
           <div className="grid gap-4 [grid-template-columns:repeat(auto-fill,minmax(290px,1fr))]">
-            {list.map((e) => <Nc28Card key={e.name} e={e} urls={thumbs[e.name]} />)}
+            {list.map((e) => <Nc28Card key={e.name} e={e} urls={thumbs[e.name]} sha={shas[e.name]} />)}
           </div>
         </section>
 

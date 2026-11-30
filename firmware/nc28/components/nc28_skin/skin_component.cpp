@@ -23,6 +23,9 @@
 #endif
 #ifdef USE_NC28_SKIN_HTTP_IDF
 #include "esphome/components/web_server_base/web_server_base.h"
+#include "esp_crt_bundle.h"
+#include "esp_http_client.h"
+#include "mbedtls/sha256.h"
 #endif
 #ifdef USE_HOST
 #include <arpa/inet.h>
@@ -419,12 +422,225 @@ std::string Nc28Skin::status_json_() {
   pc.reason[sizeof(pc.reason) - 1] = 0;
   s += ",\"stored\":\"" + std::string(store_state_str(pc.state)) + "\",\"stored_bytes\":" + std::to_string(pc.len);
   s += ",\"stored_reason\":" + json_str_(pc.reason) + ",\"render_ms\":" + std::to_string(last_render_ms_) + ",\"first_draw_ms\":" + std::to_string(last_cold_ms_);
+  {
+    std::lock_guard<std::mutex> lk(fetch_mx_);
+    s += ",\"fetch\":{\"state\":\"" + fetch_state_ + "\",\"url\":" + json_str_(fetch_url_) + ",\"reason\":" + json_str_(fetch_reason_) +
+         ",\"bytes\":" + std::to_string(fetch_bytes_) + ",\"ms\":" + std::to_string(fetch_ms_) + "}";
+  }
 #ifdef USE_ESP32
   s += ",\"psram_free_kb\":" + std::to_string(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024);
   s += ",\"internal_free_kb\":" + std::to_string(heap_caps_get_free_size(MALLOC_CAP_INTERNAL) / 1024);
 #endif
   return s + "}";
 }
+
+// Hand a job to the main loop and wait for it (HTTP or download task). nullptr = timed out / busy.
+static const char *const BUSY_409 = "{\"ok\":false,\"reason\":\"another upload is being checked\"}";
+static const char *const BUSY_504 = "{\"ok\":false,\"reason\":\"the board was busy for 30 s; nothing changed, try again\"}";
+
+HttpReply Nc28Skin::accept_file_(const uint8_t *body, size_t len) {
+  if (!body || !len) return {400, "{\"ok\":false,\"reason\":\"empty body: POST the .skin.wasm bytes\"}"};
+  if (len > NC28_MAX_MODULE) return {413, "{\"ok\":false,\"reason\":\"file larger than 2 MB\"}"};
+  // only the design travels on: the board never keeps or runs the wasm code around it
+  uint32_t blen = 0;
+  long off = nc28n_find_bundle(body, len, &blen);
+  if (off < 0)
+    return {400, "{\"ok\":false,\"verdict\":\"REJECT\",\"reason\":\"no Studio design in this file (a skin written in C cannot run "
+                 "on the board: build it in the Skin Studio)\"}"};
+  auto job = std::make_shared<Job>();
+  job->kind = JOB_LOAD;
+  if (!job->data.assign(body + off, blen)) return {507, "{\"ok\":false,\"reason\":\"no memory for the upload\"}"};
+  {
+    std::unique_lock<std::mutex> lk(mx_);
+    if (job_) return {409, BUSY_409};
+    job_ = job;
+    if (!cv_.wait_for(lk, std::chrono::seconds(30), [&] { return job->done; })) {
+      if (job_ == job) job_.reset();   // never run a job whose caller has gone (no store, no pref)
+      return {504, BUSY_504};
+    }
+  }
+  if (job->rc != 0)
+    return {400, "{\"ok\":false,\"verdict\":\"REJECT\",\"reason\":" + json_str_(job->why) + ",\"check_ms\":" + std::to_string(job->ms) + "}"};
+  bool stored = store_write_(job->data.p, job->data.n);   // flash on this task, not the main loop
+  if (stored) {
+    pending_len_ = (uint32_t) job->data.n;
+    pending_crc_ = crc32_(job->data.p, job->data.n);
+    pref_pending_ = ST_TRYING;
+  }
+  return {200, std::string("{\"ok\":true,\"verdict\":\"ACCEPT\",\"engine\":\"native\",\"stored\":") + (stored ? "true" : "false") +
+                   ",\"check_ms\":" + std::to_string(job->ms) + ",\"bundle_bytes\":" + std::to_string(job->data.n) +
+                   ",\"info\":" + json_str_(job->info) + "}"};
+}
+
+// ------------------------------------------------------------------ download from GitHub Pages
+// Designs come from one place only: the Skin Studio's GitHub Pages site. Callers give a path in it.
+static const char *const FETCH_BASE = "https://dustboy-kit.github.io/dustboy-skin-studio/";
+
+// the value of "key":"..." in a small flat JSON object (no escapes allowed in the value)
+static std::string json_field_(const std::string &j, const char *key) {
+  std::string k = std::string("\"") + key + "\"";
+  size_t i = j.find(k);
+  if (i == std::string::npos) return "";
+  i = j.find(':', i + k.size());
+  if (i == std::string::npos) return "";
+  i = j.find('"', i);
+  if (i == std::string::npos) return "";
+  size_t e = j.find('"', i + 1);
+  if (e == std::string::npos || j.find('\\', i) < e) return "";
+  return j.substr(i + 1, e - i - 1);
+}
+
+static bool is_hex64_(const std::string &h) {
+  if (h.size() != 64) return false;
+  for (char c : h)
+    if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
+  return true;
+}
+
+std::string Nc28Skin::start_fetch(const std::string &path, const std::string &sha) {
+  // a path inside the site: letters, digits, - _ . /, ending in .skin.wasm, no "..", not absolute
+  if (path.empty() || path.size() > 120) return "path missing or too long";
+  for (char c : path)
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '/'))
+      return "path may only use letters, digits, - _ . /";
+  if (path[0] == '/' || path.find("..") != std::string::npos || path.find("//") != std::string::npos) return "path must stay inside the site";
+  if (path.size() < 11 || path.compare(path.size() - 10, 10, ".skin.wasm") != 0) return "path must end in .skin.wasm";
+  if (!sha.empty() && !is_hex64_(sha)) return "sha256 must be 64 lowercase hex characters";
+#ifdef USE_NC28_SKIN_HTTP_IDF
+  if (fetching_.exchange(true)) return "a download is already running";
+  {
+    std::lock_guard<std::mutex> lk(fetch_mx_);
+    fetch_url_ = std::string(FETCH_BASE) + path;
+    fetch_sha_ = sha;
+    fetch_state_ = "downloading";
+    fetch_reason_.clear();
+    fetch_bytes_ = fetch_ms_ = 0;
+  }
+  // TLS needs a deep stack; internal RAM, freed when the task ends
+  if (xTaskCreate([](void *arg) { static_cast<Nc28Skin *>(arg)->fetch_run_(); vTaskDelete(nullptr); }, "skin_fetch", 12288, this, 5,
+                  nullptr) != pdPASS) {
+    std::lock_guard<std::mutex> lk(fetch_mx_);
+    fetch_state_ = "failed";
+    fetch_reason_ = "no memory for the download task";
+    fetching_ = false;
+    return fetch_reason_;
+  }
+  ESP_LOGI(TAG, "downloading design %s%s", FETCH_BASE, path.c_str());
+  return "";
+#else
+  return "download is only built for the ESP32";
+#endif
+}
+
+#ifdef USE_NC28_SKIN_HTTP_IDF
+// GET url into out (PSRAM), at most max bytes. "" = ok, else why not.
+static std::string https_get_(const std::string &url, Buf &out, size_t &got, size_t max) {
+  std::string why;
+  got = 0;
+  esp_http_client_config_t cfg = {};
+  cfg.url = url.c_str();
+  cfg.crt_bundle_attach = esp_crt_bundle_attach;   // real certificate check, always
+  cfg.timeout_ms = 15000;
+  cfg.disable_auto_redirect = true;                // stay on the one allowed site
+  cfg.buffer_size = 2048;
+  esp_http_client_handle_t c = esp_http_client_init(&cfg);
+  if (!c) return "could not start the download";
+  if (esp_http_client_open(c, 0) != ESP_OK) why = "could not connect to dustboy-kit.github.io";
+  else {
+    int64_t cl = esp_http_client_fetch_headers(c);
+    int status = esp_http_client_get_status_code(c);
+    if (status != 200) why = status == 404 ? "not found on the site" : "site answered " + std::to_string(status);
+    else if (cl > (int64_t) max) why = "file too large";
+    else if (!out.resize(cl > 0 ? (size_t) cl : max)) why = "no memory for the download";
+    else {
+      for (;;) {
+        if (got >= out.n) {   // full: one more byte means the file is too big
+          char extra;
+          if (esp_http_client_read(c, &extra, 1) > 0) why = "file larger than expected";
+          break;
+        }
+        int r = esp_http_client_read(c, (char *) out.p + got, (int) (out.n - got));
+        if (r < 0) { why = "download broke off"; break; }
+        if (r == 0) break;
+        got += (size_t) r;
+      }
+      if (why.empty() && cl > 0 && got != (size_t) cl) why = "download incomplete";
+    }
+  }
+  esp_http_client_close(c);
+  esp_http_client_cleanup(c);
+  return why;
+}
+#endif
+
+void Nc28Skin::fetch_run_() {
+#ifdef USE_NC28_SKIN_HTTP_IDF
+  std::string url, sha, why;
+  {
+    std::lock_guard<std::mutex> lk(fetch_mx_);
+    url = fetch_url_;
+    sha = fetch_sha_;
+  }
+  uint32_t t0 = millis();
+  // 1. the expected sha256: given by the caller, or published next to the file (<path>.sha256)
+  if (sha.empty()) {
+    Buf side;
+    size_t n = 0;
+    why = https_get_(url + ".sha256", side, n, 256);
+    if (why.empty()) {
+      sha.assign((const char *) side.p, n < 64 ? n : 64);
+      if (!is_hex64_(sha)) why = "the site's .sha256 file is not a sha256";
+    } else {
+      why = "checksum file: " + why;
+    }
+  }
+  // 2. the file
+  Buf file;
+  size_t got = 0;
+  if (why.empty()) why = https_get_(url, file, got, NC28_MAX_MODULE);
+  // 3. verify, then the same check an upload gets
+  HttpReply rep{0, ""};
+  if (why.empty()) {
+    uint8_t h[32];
+    char hex[65];
+    mbedtls_sha256(file.p, got, h, 0);
+    for (int i = 0; i < 32; i++) snprintf(hex + i * 2, 3, "%02x", h[i]);
+    if (sha != hex) why = "sha256 does not match: not installed";
+  }
+  if (why.empty()) rep = accept_file_(file.p, got);
+  file.clear();
+  {
+    std::lock_guard<std::mutex> lk(fetch_mx_);
+    fetch_sha_ = sha;
+    fetch_bytes_ = (uint32_t) got;
+    fetch_ms_ = millis() - t0;
+    if (!why.empty()) { fetch_state_ = "failed"; fetch_reason_ = why; }
+    else if (rep.code == 200) { fetch_state_ = "done"; fetch_reason_.clear(); }
+    else { fetch_state_ = "failed"; fetch_reason_ = json_field_(rep.body, "reason"); if (fetch_reason_.empty()) fetch_reason_ = rep.body; }
+  }
+  ESP_LOGI(TAG, "download %s: %s", url.c_str(), why.empty() ? (rep.code == 200 ? "on screen" : rep.body.c_str()) : why.c_str());
+  fetching_ = false;
+#endif
+}
+
+// A page the Gallery opens (http://<board>/skin/install?name=..&path=..&sha256=..): it shows what will
+// be installed and asks first; the button POSTs /skin/fetch. GET never changes anything.
+static const char INSTALL_HTML[] = R"HTML(<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Install a design</title><style>body{font:16px system-ui,sans-serif;background:#111316;color:#eef0f3;max-width:30em;margin:2em auto;padding:0 1em}
+button{font:inherit;padding:.6em 1.4em;border-radius:8px;border:0;background:#3bccff;color:#111;font-weight:600}code{color:#9ad;word-break:break-all}
+#r{margin-top:1em;white-space:pre-wrap}</style>
+<h2>Install <span id=n></span>?</h2><p>This board will download<br><code id=u></code><br>from the DustBoy Skin Studio site, check its sha256 and the design, then show it.</p>
+<button id=b>Install on this board</button><p id=r></p>
+<script>const q=new URLSearchParams(location.search),u=q.get("path")||"",s=q.get("sha256")||"";
+n.textContent=q.get("name")||"a design";document.getElementById("u").textContent=u;
+const R=document.getElementById("r");
+b.onclick=async()=>{b.disabled=true;R.textContent="Downloading...";
+let j=await(await fetch("/skin/fetch",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({path:u,sha256:s})})).json();
+if(!j.ok){R.textContent="Not installed: "+j.reason;b.disabled=false;return}
+for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,1000));const t=(await(await fetch("/skin")).json()).fetch;
+if(t.state==="done"){R.textContent="Done. It is on the screen now.";return}
+if(t.state==="failed"){R.textContent="Not installed: "+t.reason;b.disabled=false;return}}
+R.textContent="Still working; check the screen."}</script>)HTML";
 
 HttpReply Nc28Skin::handle_http(const std::string &method, const std::string &path, const uint8_t *body, size_t len) {
   if (method == "OPTIONS") return {204, ""};
@@ -433,47 +649,30 @@ HttpReply Nc28Skin::handle_http(const std::string &method, const std::string &pa
   if (method == "POST" && path == "/skin/sim/home") { lvgl_home_request_ = true; return {200, "{\"ok\":true}"}; }
 #endif
   if (method == "GET" && (path == "/skin" || path == "/skin/")) return {200, status_json_()};
+  if (method == "GET" && path == "/skin/install") return {200, INSTALL_HTML, "text/html; charset=utf-8"};
+  if (method == "POST" && path == "/skin/fetch") {
+    std::string j(body ? (const char *) body : "", body ? (len > 1024 ? 1024 : len) : 0);
+    std::string why = start_fetch(json_field_(j, "path"), json_field_(j, "sha256"));
+    if (!why.empty()) return {400, "{\"ok\":false,\"reason\":" + json_str_(why) + "}"};
+    return {200, "{\"ok\":true,\"state\":\"downloading\",\"poll\":\"GET /skin (fetch)\"}"};
+  }
+  if (method == "POST" && (path == "/skin" || path == "/skin/")) return accept_file_(body, len);
   JobKind kind = JOB_NONE;
-  if (method == "POST" && (path == "/skin" || path == "/skin/")) kind = JOB_LOAD;
-  else if ((method == "DELETE" && path == "/skin") || (method == "POST" && path == "/skin/remove")) kind = JOB_REMOVE;
+  if ((method == "DELETE" && path == "/skin") || (method == "POST" && path == "/skin/remove")) kind = JOB_REMOVE;
   else if (method == "POST" && path == "/skin/enable") kind = JOB_ENABLE;
-  if (kind == JOB_NONE) return {404, "{\"ok\":false,\"reason\":\"use GET/POST /skin, POST /skin/remove, POST /skin/enable\"}"};
+  if (kind == JOB_NONE)
+    return {404, "{\"ok\":false,\"reason\":\"use GET/POST /skin, POST /skin/fetch, GET /skin/install, POST /skin/remove, POST /skin/enable\"}"};
 
   auto job = std::make_shared<Job>();
   job->kind = kind;
-  if (kind == JOB_LOAD) {
-    if (!body || !len) return {400, "{\"ok\":false,\"reason\":\"empty body: POST the .skin.wasm bytes\"}"};
-    if (len > NC28_MAX_MODULE) return {413, "{\"ok\":false,\"reason\":\"file larger than 2 MB\"}"};
-    // only the design travels on: the board never keeps or runs the wasm code around it
-    uint32_t blen = 0;
-    long off = nc28n_find_bundle(body, len, &blen);
-    if (off < 0)
-      return {400, "{\"ok\":false,\"verdict\":\"REJECT\",\"reason\":\"no Studio design in this file (a skin written in C cannot run "
-                   "on the board: build it in the Skin Studio)\"}"};
-    if (!job->data.assign(body + off, blen)) return {507, "{\"ok\":false,\"reason\":\"no memory for the upload\"}"};
-  }
   {
     std::unique_lock<std::mutex> lk(mx_);
-    if (job_) return {409, "{\"ok\":false,\"reason\":\"another upload is being checked\"}"};
+    if (job_) return {409, BUSY_409};
     job_ = job;
     if (!cv_.wait_for(lk, std::chrono::seconds(30), [&] { return job->done; })) {
-      if (job_ == job) job_.reset();   // never run a job whose caller has gone (no store, no pref)
-      return {504, "{\"ok\":false,\"reason\":\"the board was busy for 30 s; nothing changed, try again\"}"};
+      if (job_ == job) job_.reset();
+      return {504, BUSY_504};
     }
-  }
-
-  if (kind == JOB_LOAD) {
-    if (job->rc != 0)
-      return {400, "{\"ok\":false,\"verdict\":\"REJECT\",\"reason\":" + json_str_(job->why) + ",\"check_ms\":" + std::to_string(job->ms) + "}"};
-    bool stored = store_write_(job->data.p, job->data.n);   // flash on this task, not the main loop
-    if (stored) {
-      pending_len_ = (uint32_t) job->data.n;
-      pending_crc_ = crc32_(job->data.p, job->data.n);
-      pref_pending_ = ST_TRYING;
-    }
-    return {200, std::string("{\"ok\":true,\"verdict\":\"ACCEPT\",\"engine\":\"native\",\"stored\":") + (stored ? "true" : "false") +
-                     ",\"check_ms\":" + std::to_string(job->ms) + ",\"bundle_bytes\":" + std::to_string(job->data.n) +
-                     ",\"info\":" + json_str_(job->info) + "}"};
   }
   if (kind == JOB_REMOVE) {
     store_erase_();
@@ -652,7 +851,7 @@ static void send_(httpd_req_t *r, const HttpReply &rep) {
   httpd_resp_set_status(r, status);
   cors_(r);
   if (rep.code == 204) { httpd_resp_send(r, nullptr, 0); return; }
-  httpd_resp_set_type(r, "application/json");
+  httpd_resp_set_type(r, rep.type);
   httpd_resp_send(r, rep.body.c_str(), rep.body.size());
 }
 
@@ -726,7 +925,7 @@ void Nc28Skin::http_register_idf_() {
   if (!g_skin) {
     g_skin = this;
     base->add_handler(new SkinWebHandler(this));
-    ESP_LOGI(TAG, "HTTP: POST /skin (upload), GET /skin (status), POST /skin/remove, POST /skin/enable, DELETE /skin");
+    ESP_LOGI(TAG, "HTTP: POST /skin (upload), POST /skin/fetch (download), GET /skin (status), POST /skin/remove, POST /skin/enable, DELETE /skin");
   }
   http_registered_ = true;
 }
