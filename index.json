@@ -1,0 +1,35 @@
+[
+ {
+  "name": "poster",
+  "title": "Poster (example repo)",
+  "desc": "One huge number on the colour of the air.",
+  "tags": [
+   "example"
+  ],
+  "pages": 1,
+  "path": "skins/poster.skin.wasm",
+  "sha256": "48f6c7a239f408cf8f10edfe46be803ffb3a8fe9f635f48ff7153d827ab8f84e"
+ },
+ {
+  "name": "desk-clock",
+  "title": "Desk clock (example repo)",
+  "desc": "A big clock that dims after 8 pm, with the air on a strip below.",
+  "tags": [
+   "example"
+  ],
+  "pages": 1,
+  "path": "skins/desk-clock.skin.wasm",
+  "sha256": "e6f5b59f5d2867862e8e0192bc72576f1a3acf8533e7952dcdcd65ef132dcd3c"
+ },
+ {
+  "name": "terminal",
+  "title": "Terminal (example repo)",
+  "desc": "A green phosphor terminal with scan lines.",
+  "tags": [
+   "example"
+  ],
+  "pages": 1,
+  "path": "skins/terminal.skin.wasm",
+  "sha256": "34255ea3ad69eff935a3629aa4d000b8f11e5a1d271d3df39c657c25f480d657"
+ }
+]
