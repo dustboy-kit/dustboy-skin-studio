@@ -56,15 +56,15 @@
      "type": "box",
      "id": "screen",
      "x": 14,
-     "y": 14,
+     "y": 46,
      "w": 292,
-     "h": 212,
+     "h": 180,
      "bg": "$ink",
      "children": [
       {
        "type": "text",
        "x": 0,
-       "y": 6,
+       "y": 4,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "**** DUSTBOY AIR  BASIC V2 ****",
@@ -74,7 +74,7 @@
       {
        "type": "text",
        "x": 0,
-       "y": 26,
+       "y": 22,
        "font": "kanit400.ttf",
        "size": 12,
        "text": "{device}  SENSOR READY",
@@ -84,7 +84,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 50,
+       "y": 40,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "PRINT PM25",
@@ -93,7 +93,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 62,
+       "y": 50,
        "font": "kanit600.ttf",
        "size": 48,
        "text": "{pm25}",
@@ -102,7 +102,7 @@
       {
        "type": "text",
        "x": 120,
-       "y": 92,
+       "y": 80,
        "font": "kanit400.ttf",
        "size": 13,
        "text": "µg/m³",
@@ -111,7 +111,7 @@
       {
        "type": "text",
        "x": -10,
-       "y": 50,
+       "y": 40,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "PM10 {pm10}",
@@ -121,7 +121,7 @@
       {
        "type": "text",
        "x": -10,
-       "y": 70,
+       "y": 58,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "TEMP {temp} C",
@@ -131,7 +131,7 @@
       {
        "type": "text",
        "x": -10,
-       "y": 90,
+       "y": 76,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "HUM  {hum} %",
@@ -141,7 +141,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 120,
+       "y": 104,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "AIR IS",
@@ -150,7 +150,7 @@
       {
        "type": "text",
        "x": 66,
-       "y": 116,
+       "y": 100,
        "font": "kanit600.ttf",
        "size": 17,
        "text": "{band_en}",
@@ -159,7 +159,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 148,
+       "y": 126,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "READY.",
@@ -169,7 +169,7 @@
        "type": "box",
        "id": "cursor",
        "x": 10,
-       "y": 168,
+       "y": 144,
        "w": 10,
        "h": 12,
        "bg": "$lite"
@@ -231,15 +231,15 @@
     {
      "type": "box",
      "x": 14,
-     "y": 14,
+     "y": 46,
      "w": 292,
-     "h": 212,
+     "h": 180,
      "bg": "$ink",
      "children": [
       {
        "type": "text",
        "x": 10,
-       "y": 30,
+       "y": 8,
        "font": "kanit500.ttf",
        "size": 15,
        "text": "LOAD \"HELLO\",8,1",
@@ -248,7 +248,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 60,
+       "y": 34,
        "font": "kanit500.ttf",
        "size": 15,
        "text": "SEARCHING FOR HELLO",
@@ -257,7 +257,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 96,
+       "y": 64,
        "font": "kanit600.ttf",
        "size": 26,
        "text": "สวัสดีครับ!",
@@ -266,7 +266,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 140,
+       "y": 106,
        "font": "kanit500.ttf",
        "size": 15,
        "text": "PM2.5 {pm25} µg/m³",
@@ -281,7 +281,7 @@
       {
        "type": "text",
        "x": 10,
-       "y": 172,
+       "y": 140,
        "font": "kanit500.ttf",
        "size": 13,
        "text": "READY.",

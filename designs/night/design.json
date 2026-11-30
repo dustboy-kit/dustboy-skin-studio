@@ -52,13 +52,6 @@
    "bg": "$disc",
    "widgets": [
     {
-     "type": "image",
-     "id": "logos",
-     "x": 8,
-     "y": 8,
-     "src": "logos.png"
-    },
-    {
      "type": "box",
      "id": "settings",
      "x": 128,
@@ -428,9 +421,9 @@
      "id": "hi_card",
      "align": "center",
      "x": 0,
-     "y": 0,
+     "y": 18,
      "w": 288,
-     "h": 176,
+     "h": 164,
      "radius": 16,
      "bg": "band",
      "children": [

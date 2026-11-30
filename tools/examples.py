@@ -31,6 +31,24 @@ BANDS = {
 }
 
 
+# The engine draws the sponsors' logos itself, top left, over every page (sdk/engine_core.c,
+# sponsor_badge): a white plate at x 6..121, y 6..41. Designs keep that corner free.
+LOGO_ZONE = (124, 44)
+
+
+def scaled(w, k):
+    """A widget tree scaled by k (positions, sizes, radii; "when" overrides too)."""
+    w = dict(w)
+    for key in ("x", "y", "w", "h", "radius"):
+        if key in w:
+            w[key] = round(w[key] * k)
+    if "when" in w:
+        w["when"] = [{kk: (round(v * k) if kk in ("x", "y", "w", "h") else v) for kk, v in c.items()} for c in w["when"]]
+    if "children" in w:
+        w["children"] = [scaled(c, k) for c in w["children"]]
+    return w
+
+
 def text(x, y, t, size=15, font=F5, color=DARK, align=None, **kw):
     w = {"type": "text", "x": x, "y": y, "font": font, "size": size, "text": t, "color": color}
     if align:
@@ -66,10 +84,10 @@ def back(color, bg, press, label="กลับ"):
 
 def hi_page(bg, fg=DARK, card="band"):
     return {"id": "hi", "title": "Hi (wake word)", "bg": bg, "show_on": "wake", "timeout_ms": 4000, "widgets": [
-        box(0, 0, 280, 170, card, [
+        box(0, 18, 280, 164, card, [
             icon(0, 22, HAND, 24, fg, "top-mid"),
             text(0, 58, "สวัสดี!", 26, F6, fg, "top-mid"),
-            text(0, 106, "PM2.5  {pm25}  µg/m³", 17, F5, fg, "top-mid", when=[{"if": "nodata", "text": "กำลังอ่านค่า..."}]),
+            text(0, 104, "PM2.5  {pm25}  µg/m³", 17, F5, fg, "top-mid", when=[{"if": "nodata", "text": "กำลังอ่านค่า..."}]),
         ], id="hi_card", align="center", radius=18),
     ]}
 
@@ -82,15 +100,15 @@ def design(name, title, palette, pages):
 # ------------------------------------------------------------------ the examples
 def traffic_light():
     off = {"r": "#3A1D1D", "y": "#3A3519", "g": "#173A22"}
-    lamp = lambda y, k, on, cond: box(14, y, 68, 68, off[k], radius=34, id=f"lamp_{k}", border_color="#0B0D10", border_w=3,
+    lamp = lambda y, k, on, cond: box(12, y, 54, 54, off[k], radius=27, id=f"lamp_{k}", border_color="#0B0D10", border_w=3,
                                       when=[{"if": cond, "bg": on}, {"if": "nodata", "bg": off[k]}])
     return design("traffic-light", "Traffic light: can we play outside?", {"bg": "#14171B", "pole": "#262B31", "soft": "#9AA4AE"}, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
-            box(18, 10, 96, 220, "$pole", [
-                lamp(10, "r", "#FF3A37", "band>=4"),
-                lamp(80, "y", "#FFD400", "band==3"),
-                lamp(150, "g", "#3BD16F", "band<=2"),
-            ], id="housing", radius=22),
+            box(24, 50, 78, 182, "$pole", [
+                lamp(6, "r", "#FF3A37", "band>=4"),
+                lamp(64, "y", "#FFD400", "band==3"),
+                lamp(122, "g", "#3BD16F", "band<=2"),
+            ], id="housing", radius=20),
             text(132, 22, "ออกไปเล่นได้ไหม?", 18, F5, "$soft"),
             text(132, 54, "ได้เลย!", 40, F6, "#3BD16F", when=[
                 {"if": "band==3", "text": "เล่นสั้นๆ", "color": "#FFD400"},
@@ -114,7 +132,7 @@ def face():
     return design("face", "DustBoy face: happy air, sad air", {"cream": cream, "ink": ink}, [
         {"id": "main", "title": "Main", "bg": "#3BCCFF", "widgets": [
             box(0, 0, 320, 240, "band", id="sky", when=[{"if": "nodata", "bg": "#C9D3D6"}]),
-            box(85, 8, 150, 150, cream, [
+            scaled(box(85, 8, 150, 150, cream, [
                 eye(38), eye(90),
                 box(18, 82, 22, 12, "#FF9AA8", radius=6, id="cheek_l", hidden=1, when=[{"if": "band<=2", "hidden": 0}]),
                 box(110, 82, 22, 12, "#FF9AA8", radius=6, id="cheek_r", hidden=1, when=[{"if": "band<=2", "hidden": 0}]),
@@ -132,9 +150,9 @@ def face():
                         box(10, 14, 84, 3, "#B7C6CE"), box(10, 26, 84, 3, "#B7C6CE")]),
                 box(-6, 94, 18, 3, "#8FA3AF", id="strap_l", hidden=1, when=[{"if": "band>=5", "hidden": 0}]),
                 box(138, 94, 18, 3, "#8FA3AF", id="strap_r", hidden=1, when=[{"if": "band>=5", "hidden": 0}]),
-            ], id="face", radius=75, border_color=ink, border_w=5),
-            text(0, 166, "อากาศ{band_th}", 26, F6, ink, "top-mid", when=[{"if": "nodata", "text": "กำลังดมอากาศ..."}]),
-            text(0, 204, "PM2.5  {pm25}  µg/m³", 15, F5, ink, "top-mid", when=[{"if": "nodata", "text": ""}]),
+            ], id="face", radius=75, border_color=ink, border_w=5), 0.9) | {"x": 92, "y": 46, "border_w": 5},
+            text(0, 182, "อากาศ{band_th}", 24, F6, ink, "top-mid", when=[{"if": "nodata", "text": "กำลังดมอากาศ..."}]),
+            text(0, 214, "PM2.5  {pm25}  µg/m³", 14, F5, ink, "top-mid", when=[{"if": "nodata", "text": ""}]),
             cog(ink, "#FFFFFF", "#DDDDDD", "top-right", -8, 8) | {"bg_opa": 90},
         ]},
         hi_page("#3BCCFF", ink, cream),
@@ -144,8 +162,8 @@ def face():
 def desk_clock():
     return design("desk-clock", "Desk clock: big time, dims at night", {"bg": "#0E0F12", "fg": "#F2F2F2", "dim": "#D29A5C", "soft": "#7D858C", "pill": "#1B1E23"}, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
-            text(14, 12, "{device}", 13, F5, "$soft"),
-            text(0, 26, "{clock}", 108, F6, "$fg", "top-mid", when=[
+            text(132, 16, "{device}", 13, F5, "$soft"),
+            text(0, 36, "{clock}", 104, F6, "$fg", "top-mid", when=[
                 {"if": "hour>=20", "color": "$dim"}, {"if": "hour<6", "color": "$dim"}, {"if": "wifi==2", "color": "#FFA200"}]),
             box(0, -14, 292, 52, "$pill", [
                 box(14, 0, 14, 14, "band", radius=7, align="left-mid", id="dot"),
@@ -163,33 +181,33 @@ def tiles():
         kids = [text(12, 8, label, 13, F5, soft), text(12, 26, value, 36, F6, fg), text(-12, -10, unit, 12, F4, soft, "bottom-right")]
         if ic:
             kids.append(icon(-12, 8, ic, 18, soft, "top-right"))
-        return box(x, y, 148, 96, bg, kids, id=f"tile_{page}", radius=14, pressed_bg="$press", on_click=f"page:{page}", ext_click=2)
+        return box(x, y, 148, 90, bg, kids, id=f"tile_{page}", radius=14, pressed_bg="$press", on_click=f"page:{page}", ext_click=2)
 
     def detail(pid, title, big, unit, rows):
-        ws = [text(16, 14, title, 18, F6, "$fg"),
-              text(16, 40, big, 64, F6, "$fg"),
-              text(-16, 76, unit, 15, F4, "$soft", "top-right")]
+        ws = [text(132, 14, title, 18, F6, "$fg"),
+              text(16, 48, big, 64, F6, "$fg"),
+              text(-16, 84, unit, 15, F4, "$soft", "top-right")]
         for i, (t, c) in enumerate(rows):
-            ws.append(text(16, 124 + i * 18, t, 13, F4, c))
+            ws.append(text(16, 140 + i * 18, t, 13, F4, c))
         ws.append(back("$fg", "$tile", "$press"))
         return {"id": pid, "title": title, "bg": "$bg", "timeout_ms": 15000, "widgets": ws}
 
     band_rows = [("0-15  ดีมาก", "band1"), ("15-25  ดี", "band2"), ("25-37  ปานกลาง", "band3"), ("37-75  เริ่มมีผลกระทบ", "band4")]
     return design("tiles", "Dashboard tiles: tap a tile for more", pal, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
-            text(14, 8, "{clock}", 18, F6, "$fg"),
-            text(84, 11, "{device}", 13, F5, "$soft"),
+            text(132, 12, "{clock}", 18, F6, "$fg"),
+            text(196, 15, "{device}", 13, F5, "$soft"),
             cog("$soft", "$tile", "$press", "top-right", -8, 2) | {"w": 30, "h": 26},
-            tile(8, 36, "PM2.5", "{pm25}", "µg/m³", "pm25", bg="band", fg=DARK, soft=DARK),
-            tile(164, 36, "PM10", "{pm10}", "µg/m³", "pm10"),
-            tile(8, 140, "อุณหภูมิ", "{temp.1}", "°C", "temp", THERMO),
-            tile(164, 140, "ความชื้น", "{hum}", "%", "hum", DROP),
+            tile(8, 48, "PM2.5", "{pm25}", "µg/m³", "pm25", bg="band", fg=DARK, soft=DARK),
+            tile(164, 48, "PM10", "{pm10}", "µg/m³", "pm10"),
+            tile(8, 144, "อุณหภูมิ", "{temp.1}", "°C", "temp", THERMO),
+            tile(164, 144, "ความชื้น", "{hum}", "%", "hum", DROP),
         ]},
         {"id": "pm25", "title": "PM2.5", "bg": "$bg", "timeout_ms": 15000, "widgets": [
-            text(16, 14, "PM2.5", 18, F6, "$fg"),
-            text(16, 36, "{pm25}", 64, F6, "band"),
-            text(16, 112, "{band_th}  ({band_en})", 15, F5, "band", when=[{"if": "nodata", "text": ""}]),
-            *[text(-16, 16 + i * 22, t, 13, F5, c, "top-right") for i, (t, c) in enumerate(band_rows + [("75+  มีผลกระทบ", "band5")])],
+            text(132, 14, "PM2.5", 18, F6, "$fg"),
+            text(16, 52, "{pm25}", 64, F6, "band"),
+            text(16, 132, "{band_th}  ({band_en})", 15, F5, "band", when=[{"if": "nodata", "text": ""}]),
+            *[text(-16, 52 + i * 20, t, 13, F5, c, "top-right") for i, (t, c) in enumerate(band_rows + [("75+  มีผลกระทบ", "band5")])],
             back("$fg", "$tile", "$press"),
         ]},
         detail("pm10", "PM10", "{pm10}", "µg/m³", [("ฝุ่นหยาบ ขนาดไม่เกิน 10 ไมครอน", "$soft"), ("เกณฑ์ไทย: เฉลี่ย 24 ชม. ไม่เกิน 120", "$soft")]),
@@ -212,10 +230,10 @@ def meter():
                   when=[{"if": f"band=={i + 1}", "hidden": 0, "x": 14 + i * 59 + 20} for i in range(5)])
     return design("meter", "Scale meter: where are we on the scale?", pal, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
-            text(16, 12, "PM2.5 ตอนนี้", 15, F5, "$soft"),
-            text(16, 30, "{pm25}", 64, F6, "$ink"),
-            text(-16, 46, "{band_th}", 22, F6, "$ink", "top-right"),
-            text(-16, 80, "{band_en}", 14, F5, "$soft", "top-right"),
+            text(132, 14, "PM2.5 ตอนนี้", 15, F5, "$soft"),
+            text(16, 42, "{pm25}", 60, F6, "$ink"),
+            text(-16, 50, "{band_th}", 22, F6, "$ink", "top-right"),
+            text(-16, 84, "{band_en}", 14, F5, "$soft", "top-right"),
             *segs, pointer,
             text(16, -12, "µg/m³  ·  {clock}", 13, F4, "$soft", "bottom-left"),
             cog("$soft", "#E7E2D7", "$line", "bottom-right", -8, -6) | {"w": 30, "h": 30},
@@ -227,19 +245,19 @@ def meter():
 def weather():
     pal = {"bg": "#0F2236", "card": "#17314C", "fg": "#F1F6FA", "soft": "#8FB0C8", "hot": "#FF7A45", "cool": "#53C7FF"}
     # the thermometer column fills with the temperature: 20..40 °C
-    fill = [{"if": f"temp>={t}", "h": 12 + (t - 20) * 6, "y": 148 - (12 + (t - 20) * 6)} for t in range(20, 42, 2)]
+    fill = [{"if": f"temp>={t}", "h": 12 + (t - 20) * 4, "y": 112 - (12 + (t - 20) * 4)} for t in range(20, 42, 2)]
     return design("weather", "Weather station: temperature and comfort", pal, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
-            box(14, 14, 44, 168, "$card", [
-                box(14, 12, 16, 136, "#0B1A29", radius=8, id="tube"),
-                box(14, 136, 16, 12, "$cool", radius=8, id="mercury", when=fill + [{"if": "temp>=32", "bg": "$hot"}]),
-                box(8, 140, 28, 28, "$cool", radius=14, id="bulb", when=[{"if": "temp>=32", "bg": "$hot"}]),
+            box(14, 48, 44, 140, "$card", [
+                box(14, 8, 16, 104, "#0B1A29", radius=8, id="tube"),
+                box(14, 100, 16, 12, "$cool", radius=8, id="mercury", when=fill + [{"if": "temp>=32", "bg": "$hot"}]),
+                box(8, 104, 28, 28, "$cool", radius=14, id="bulb", when=[{"if": "temp>=32", "bg": "$hot"}]),
             ], id="thermo", radius=22),
-            text(74, 10, "อุณหภูมิ", 15, F5, "$soft"),
-            text(72, 28, "{temp.1}°", 72, F6, "$fg"),
-            icon(76, 124, DROP, 18, "$soft"),
-            text(100, 122, "ความชื้น {hum}%", 18, F5, "$fg"),
-            text(76, 152, "กำลังสบาย", 18, F6, "#7CE3A1", when=[
+            text(132, 14, "อุณหภูมิ", 15, F5, "$soft"),
+            text(72, 40, "{temp.1}°", 68, F6, "$fg"),
+            icon(76, 130, DROP, 18, "$soft"),
+            text(100, 128, "ความชื้น {hum}%", 18, F5, "$fg"),
+            text(76, 156, "กำลังสบาย", 18, F6, "#7CE3A1", when=[
                 {"if": "hum<40", "text": "อากาศแห้ง ดื่มน้ำนะ", "color": "#FFD27A"},
                 {"if": "hum>70", "text": "อากาศชื้น", "color": "$cool"},
                 {"if": "temp>=35", "text": "ร้อนมาก! หลบแดด", "color": "$hot"},
@@ -266,10 +284,10 @@ def classroom():
     return design("classroom", "Classroom board: what can we do today?", pal, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
             box(0, 0, 320, 78, "band", [
-                text(14, 8, "อากาศวันนี้", 15, F5, DARK),
-                text(14, 28, "{band_th}", 30, F6, DARK, when=[{"if": "nodata", "text": "กำลังวัด..."}]),
-                text(-14, 12, "{pm25}", 36, F6, DARK, "top-right"),
-                text(-14, 54, "PM2.5 µg/m³", 11, F5, DARK, "top-right"),
+                text(132, 8, "อากาศวันนี้", 14, F5, DARK),
+                text(132, 30, "{band_th}", 24, F6, DARK, when=[{"if": "nodata", "text": "กำลังวัด..."}]),
+                text(-12, 2, "{pm25}", 26, F6, DARK, "top-right"),
+                text(-12, 10, "PM2.5", 11, F5, DARK, "top-right") | {"y": 38},
             ], id="banner", when=[{"if": "nodata", "bg": "#D9D4C8"}]),
             row(88, "เล่นกลางแจ้ง", [("ได้", "$ok"), ("ลดเวลา", "$mid"), ("งด", "$no")]),
             row(132, "เปิดหน้าต่าง", [("เปิดได้", "$ok"), ("เปิดได้", "$ok"), ("ปิดไว้", "$no")]),
@@ -288,14 +306,14 @@ def menu():
         return box(12, y, 296, 54, "$btn", kids, id=f"go_{target}", radius=12, pressed_bg="$press", on_click=target, ext_click=2)
     return design("menu", "Menu app: buttons that open pages", pal, [
         {"id": "main", "title": "Menu", "bg": "$bg", "widgets": [
-            text(16, 10, "DustBoy", 22, F6, "$acc"),
+            text(132, 10, "DustBoy", 22, F6, "$acc"),
             text(-16, 16, "{clock}", 16, F5, "$soft", "top-right"),
             button(50, "อากาศ", "PM2.5 {pm25} · {band_th}", "page:air"),
             button(112, "สภาพอากาศ", "{temp}°C · ความชื้น {hum}%", "page:weather"),
             button(174, "เครื่องนี้", "{device} · Wi-Fi", "page:about"),
         ]},
         {"id": "air", "title": "Air", "bg": "$bg", "timeout_ms": 20000, "widgets": [
-            text(16, 12, "อากาศ", 20, F6, "$acc"),
+            text(132, 12, "อากาศ", 20, F6, "$acc"),
             box(16, 46, 288, 128, "band", [
                 text(16, 10, "PM2.5", 15, F5, DARK),
                 text(16, 28, "{pm25}", 60, F6, DARK),
@@ -305,13 +323,13 @@ def menu():
             back("$fg", "$btn", "$press"),
         ]},
         {"id": "weather", "title": "Weather", "bg": "$bg", "timeout_ms": 20000, "widgets": [
-            text(16, 12, "สภาพอากาศ", 20, F6, "$acc"),
+            text(132, 12, "สภาพอากาศ", 20, F6, "$acc"),
             box(16, 46, 140, 128, "$btn", [icon(14, 12, THERMO, 22, "$soft"), text(14, 46, "{temp.1}°", 40, F6, "$fg"), text(14, -10, "อุณหภูมิ", 13, F4, "$soft", "bottom-left")], radius=14),
             box(164, 46, 140, 128, "$btn", [icon(14, 12, DROP, 22, "$soft"), text(14, 46, "{hum}%", 40, F6, "$fg"), text(14, -10, "ความชื้น", 13, F4, "$soft", "bottom-left")], radius=14),
             back("$fg", "$btn", "$press"),
         ]},
         {"id": "about", "title": "About", "bg": "$bg", "timeout_ms": 20000, "widgets": [
-            text(16, 12, "เครื่องนี้", 20, F6, "$acc"),
+            text(132, 12, "เครื่องนี้", 20, F6, "$acc"),
             *[x for i, (k, v) in enumerate([("ชื่อ", "{device}"), ("IP", "{ip}"), ("เวอร์ชัน", "{version}"), ("สัญญาณ", "{rssi} dBm")]) for x in
               (text(16, 50 + i * 28, k, 15, F4, "$soft"), text(120, 50 + i * 28, v, 15, F5, "$fg"))],
             back("$fg", "$btn", "$press"),
@@ -325,7 +343,7 @@ def poster():
     return design("poster", "Poster: one huge number", {"ink": "#111111"}, [
         {"id": "main", "title": "Main", "bg": "#3BCCFF", "widgets": [
             box(0, 0, 320, 240, "band", id="bg", when=[{"if": "nodata", "bg": "#CCCCCC"}]),
-            text(0, 4, "{pm25}", 150, F6, "$ink", "top-mid"),
+            text(0, 22, "{pm25}", 128, F6, "$ink", "top-mid"),
             text(0, -40, "{band_en}", 24, F6, "$ink", "bottom-mid"),
             text(0, -14, "PM2.5  µg/m³  ·  {clock}", 14, F5, "$ink", "bottom-mid"),
             cog("$ink", "#FFFFFF", "#DDDDDD", "top-right", -8, 8) | {"bg_opa": 80},
@@ -338,10 +356,11 @@ def terminal():
     lines = [("dustboy@{device}:~$ air --now", g), ("pm2.5 ....... {pm25} ug/m3", g), ("pm10 ........ {pm10} ug/m3", g),
              ("temp ........ {temp.1} C", g), ("humidity .... {hum} %", g), ("clock ....... {clock}", dim)]
     ws = [box(0, 0, 320, 240, "#020A05", id="glass")]
-    ws += [text(12, 10 + i * 24, t, 15, F5, c) for i, (t, c) in enumerate(lines)]
-    ws += [text(12, 154, "status ......", 15, F5, g), text(128, 151, "{band_en}", 17, F6, "band"),
-           text(12, 186, "dustboy@{device}:~$", 15, F5, g),
-           box(176, 190, 10, 16, g, id="cursor")]
+    ws += [text(132, 14, "DUSTBOY OS  v2", 15, F5, dim)]
+    ws += [text(12, 48 + i * 21, t, 15, F5, c) for i, (t, c) in enumerate(lines)]
+    ws += [text(12, 176, "status ......", 15, F5, g), text(128, 173, "{band_en}", 17, F6, "band"),
+           text(12, 204, "dustboy@{device}:~$", 15, F5, g),
+           box(176, 208, 10, 16, g, id="cursor")]
     # scan lines: a faint dark line every 4 px
     ws += [box(0, y, 320, 1, "#000000", bg_opa=70) for y in range(2, 240, 4)]
     ws.append(box(-6, -6, 74, 26, "#020A05", [text(0, 0, "[setup]", 14, F5, dim, "center")], id="settings",

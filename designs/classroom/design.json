@@ -69,19 +69,19 @@
      "children": [
       {
        "type": "text",
-       "x": 14,
+       "x": 132,
        "y": 8,
        "font": "kanit500.ttf",
-       "size": 15,
+       "size": 14,
        "text": "อากาศวันนี้",
        "color": "#172326"
       },
       {
        "type": "text",
-       "x": 14,
-       "y": 28,
+       "x": 132,
+       "y": 30,
        "font": "kanit600.ttf",
-       "size": 30,
+       "size": 24,
        "text": "{band_th}",
        "color": "#172326",
        "when": [
@@ -93,21 +93,21 @@
       },
       {
        "type": "text",
-       "x": -14,
-       "y": 12,
+       "x": -12,
+       "y": 2,
        "font": "kanit600.ttf",
-       "size": 36,
+       "size": 26,
        "text": "{pm25}",
        "color": "#172326",
        "align": "top-right"
       },
       {
        "type": "text",
-       "x": -14,
-       "y": 54,
+       "x": -12,
+       "y": 38,
        "font": "kanit500.ttf",
        "size": 11,
-       "text": "PM2.5 µg/m³",
+       "text": "PM2.5",
        "color": "#172326",
        "align": "top-right"
       }
@@ -358,9 +358,9 @@
     {
      "type": "box",
      "x": 0,
-     "y": 0,
+     "y": 18,
      "w": 280,
-     "h": 170,
+     "h": 164,
      "bg": "band",
      "id": "hi_card",
      "align": "center",
@@ -389,7 +389,7 @@
       {
        "type": "text",
        "x": 0,
-       "y": 106,
+       "y": 104,
        "font": "kanit500.ttf",
        "size": 17,
        "text": "PM2.5  {pm25}  µg/m³",

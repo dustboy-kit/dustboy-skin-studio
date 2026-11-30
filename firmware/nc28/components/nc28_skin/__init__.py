@@ -48,6 +48,7 @@ SKIN_SDK = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "sdk"))
 SDK_FILES = [
     ("native_runtime.c", "native_runtime.inc"),
     ("engine_core.c", "engine_core.inc"),
+    ("sponsor_logos.inc", "sponsor_logos.inc"),
     ("native_engine.h", "native_engine.h"),
     ("nc28_skin.h", "nc28_skin.h"),
     ("skin_assets.h", "skin_assets.h"),

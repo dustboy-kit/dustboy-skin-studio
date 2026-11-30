@@ -64,9 +64,9 @@
     {
      "type": "text",
      "x": 0,
-     "y": 4,
+     "y": 22,
      "font": "kanit600.ttf",
-     "size": 150,
+     "size": 128,
      "text": "{pm25}",
      "color": "$ink",
      "align": "top-mid"

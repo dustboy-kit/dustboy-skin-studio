@@ -52,8 +52,8 @@
    "widgets": [
     {
      "type": "text",
-     "x": 14,
-     "y": 8,
+     "x": 132,
+     "y": 12,
      "font": "kanit600.ttf",
      "size": 18,
      "text": "{clock}",
@@ -61,8 +61,8 @@
     },
     {
      "type": "text",
-     "x": 84,
-     "y": 11,
+     "x": 196,
+     "y": 15,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "{device}",
@@ -97,9 +97,9 @@
     {
      "type": "box",
      "x": 8,
-     "y": 36,
+     "y": 48,
      "w": 148,
-     "h": 96,
+     "h": 90,
      "bg": "band",
      "id": "tile_pm25",
      "radius": 14,
@@ -140,9 +140,9 @@
     {
      "type": "box",
      "x": 164,
-     "y": 36,
+     "y": 48,
      "w": 148,
-     "h": 96,
+     "h": 90,
      "bg": "$tile",
      "id": "tile_pm10",
      "radius": 14,
@@ -183,9 +183,9 @@
     {
      "type": "box",
      "x": 8,
-     "y": 140,
+     "y": 144,
      "w": 148,
-     "h": 96,
+     "h": 90,
      "bg": "$tile",
      "id": "tile_temp",
      "radius": 14,
@@ -236,9 +236,9 @@
     {
      "type": "box",
      "x": 164,
-     "y": 140,
+     "y": 144,
      "w": 148,
-     "h": 96,
+     "h": 90,
      "bg": "$tile",
      "id": "tile_hum",
      "radius": 14,
@@ -296,7 +296,7 @@
    "widgets": [
     {
      "type": "text",
-     "x": 16,
+     "x": 132,
      "y": 14,
      "font": "kanit600.ttf",
      "size": 18,
@@ -306,7 +306,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 36,
+     "y": 52,
      "font": "kanit600.ttf",
      "size": 64,
      "text": "{pm25}",
@@ -315,7 +315,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 112,
+     "y": 132,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "{band_th}  ({band_en})",
@@ -330,7 +330,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 16,
+     "y": 52,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "0-15  ดีมาก",
@@ -340,7 +340,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 38,
+     "y": 72,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "15-25  ดี",
@@ -350,7 +350,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 60,
+     "y": 92,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "25-37  ปานกลาง",
@@ -360,7 +360,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 82,
+     "y": 112,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "37-75  เริ่มมีผลกระทบ",
@@ -370,7 +370,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 104,
+     "y": 132,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "75+  มีผลกระทบ",
@@ -413,7 +413,7 @@
    "widgets": [
     {
      "type": "text",
-     "x": 16,
+     "x": 132,
      "y": 14,
      "font": "kanit600.ttf",
      "size": 18,
@@ -423,7 +423,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 40,
+     "y": 48,
      "font": "kanit600.ttf",
      "size": 64,
      "text": "{pm10}",
@@ -432,7 +432,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 76,
+     "y": 84,
      "font": "kanit400.ttf",
      "size": 15,
      "text": "µg/m³",
@@ -442,7 +442,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 124,
+     "y": 140,
      "font": "kanit400.ttf",
      "size": 13,
      "text": "ฝุ่นหยาบ ขนาดไม่เกิน 10 ไมครอน",
@@ -451,7 +451,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 142,
+     "y": 158,
      "font": "kanit400.ttf",
      "size": 13,
      "text": "เกณฑ์ไทย: เฉลี่ย 24 ชม. ไม่เกิน 120",
@@ -493,7 +493,7 @@
    "widgets": [
     {
      "type": "text",
-     "x": 16,
+     "x": 132,
      "y": 14,
      "font": "kanit600.ttf",
      "size": 18,
@@ -503,7 +503,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 40,
+     "y": 48,
      "font": "kanit600.ttf",
      "size": 64,
      "text": "{temp.1}°",
@@ -512,7 +512,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 76,
+     "y": 84,
      "font": "kanit400.ttf",
      "size": 15,
      "text": "องศาเซลเซียส",
@@ -522,7 +522,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 124,
+     "y": 140,
      "font": "kanit400.ttf",
      "size": 13,
      "text": "ในห้องที่สบาย: 24-28 °C",
@@ -564,7 +564,7 @@
    "widgets": [
     {
      "type": "text",
-     "x": 16,
+     "x": 132,
      "y": 14,
      "font": "kanit600.ttf",
      "size": 18,
@@ -574,7 +574,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 40,
+     "y": 48,
      "font": "kanit600.ttf",
      "size": 64,
      "text": "{hum}%",
@@ -583,7 +583,7 @@
     {
      "type": "text",
      "x": -16,
-     "y": 76,
+     "y": 84,
      "font": "kanit400.ttf",
      "size": 15,
      "text": "ความชื้นสัมพัทธ์",
@@ -593,7 +593,7 @@
     {
      "type": "text",
      "x": 16,
-     "y": 124,
+     "y": 140,
      "font": "kanit400.ttf",
      "size": 13,
      "text": "ที่สบาย: 40-60 %",

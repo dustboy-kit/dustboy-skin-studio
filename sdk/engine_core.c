@@ -580,6 +580,38 @@ static void build(lv_obj_t *parent, int arr, int depth) {
   }
 }
 
+/* ------------------------------------------------------------------ sponsor logos
+ * Every page shows the sponsors' logos, top left, on a white plate. The engine adds them itself
+ * after the design's widgets, so they are drawn on top; the picture is compiled in
+ * (sponsor_logos.inc), not taken from the bundle. A design cannot remove, cover or replace them. */
+#include "sponsor_logos.inc"
+#define SPONSOR_X 6
+#define SPONSOR_Y 6
+static lv_image_dsc_t sponsor_dsc;
+static void sponsor_badge(lv_obj_t *page) {
+  if (!sponsor_dsc.data) {
+    sponsor_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
+    sponsor_dsc.header.cf = LV_COLOR_FORMAT_RGB565A8;
+    sponsor_dsc.header.w = SPONSOR_LOGOS_W;
+    sponsor_dsc.header.h = SPONSOR_LOGOS_H;
+    sponsor_dsc.header.stride = SPONSOR_LOGOS_W * 2;
+    sponsor_dsc.data_size = sizeof(sponsor_logos_px);
+    sponsor_dsc.data = sponsor_logos_px;
+  }
+  lv_obj_t *plate = lv_obj_create(page);
+  lv_obj_remove_style_all(plate);
+  lv_obj_set_pos(plate, SPONSOR_X, SPONSOR_Y);
+  lv_obj_set_size(plate, SPONSOR_LOGOS_W + 4, SPONSOR_LOGOS_H + 4);
+  lv_obj_set_style_radius(plate, (SPONSOR_LOGOS_H + 4) / 2, 0);
+  lv_obj_set_style_bg_color(plate, lv_color_hex(0xFFFFFF), 0);
+  lv_obj_set_style_bg_opa(plate, LV_OPA_COVER, 0);
+  lv_obj_remove_flag(plate, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_remove_flag(plate, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_t *img = lv_image_create(plate);
+  lv_image_set_src(img, &sponsor_dsc);
+  lv_obj_center(img);
+}
+
 static void error_screen(lv_obj_t *scr) {
   lv_obj_clean(scr);
   lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
@@ -620,6 +652,7 @@ void ui_create(lv_obj_t *screen) {
     page_n++;
     build(scr, jget(p, "widgets"), 0);
     if (err[0]) break;
+    sponsor_badge(scr);   /* last child: on top of everything the design drew */
   }
   if (!err[0] && page_n == 0) fail("design has no pages", "");
   if (err[0]) { error_screen(screen); return; }

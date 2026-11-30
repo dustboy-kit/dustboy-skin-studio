@@ -55,8 +55,17 @@
     },
     {
      "type": "text",
+     "x": 132,
+     "y": 14,
+     "font": "kanit500.ttf",
+     "size": 15,
+     "text": "DUSTBOY OS  v2",
+     "color": "#1E8A43"
+    },
+    {
+     "type": "text",
      "x": 12,
-     "y": 10,
+     "y": 48,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "dustboy@{device}:~$ air --now",
@@ -65,7 +74,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 34,
+     "y": 69,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "pm2.5 ....... {pm25} ug/m3",
@@ -74,7 +83,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 58,
+     "y": 90,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "pm10 ........ {pm10} ug/m3",
@@ -83,7 +92,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 82,
+     "y": 111,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "temp ........ {temp.1} C",
@@ -92,7 +101,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 106,
+     "y": 132,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "humidity .... {hum} %",
@@ -101,7 +110,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 130,
+     "y": 153,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "clock ....... {clock}",
@@ -110,7 +119,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 154,
+     "y": 176,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "status ......",
@@ -119,7 +128,7 @@
     {
      "type": "text",
      "x": 128,
-     "y": 151,
+     "y": 173,
      "font": "kanit600.ttf",
      "size": 17,
      "text": "{band_en}",
@@ -128,7 +137,7 @@
     {
      "type": "text",
      "x": 12,
-     "y": 186,
+     "y": 204,
      "font": "kanit500.ttf",
      "size": 15,
      "text": "dustboy@{device}:~$",
@@ -137,7 +146,7 @@
     {
      "type": "box",
      "x": 176,
-     "y": 190,
+     "y": 208,
      "w": 10,
      "h": 16,
      "bg": "#3DFF7A",

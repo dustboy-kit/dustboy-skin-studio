@@ -40,6 +40,11 @@ is flashed.
 | Poster | One huge number on the colour of the air |
 | Green terminal | A phosphor terminal with scan lines |
 
+**Sponsor logos are part of the engine, not the design.** The engine draws them itself, top left
+on a white plate (x 6-121, y 6-41), over every page of every design, from a picture compiled into
+the firmware (`sdk/sponsor_logos.inc`, made by `tools/logos.py`). A design cannot leave them out,
+cover them or swap the picture, so keep that corner free.
+
 The ten new ones are written as data by `tools/examples.py` (run it to rebuild them). Each one
 passes the firmware's native engine (ASan) and the WAMR sandbox in every test state.
 

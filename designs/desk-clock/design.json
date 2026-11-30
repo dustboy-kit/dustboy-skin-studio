@@ -52,8 +52,8 @@
    "widgets": [
     {
      "type": "text",
-     "x": 14,
-     "y": 12,
+     "x": 132,
+     "y": 16,
      "font": "kanit500.ttf",
      "size": 13,
      "text": "{device}",
@@ -62,9 +62,9 @@
     {
      "type": "text",
      "x": 0,
-     "y": 26,
+     "y": 36,
      "font": "kanit600.ttf",
-     "size": 108,
+     "size": 104,
      "text": "{clock}",
      "color": "$fg",
      "align": "top-mid",
