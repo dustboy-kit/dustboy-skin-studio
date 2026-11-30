@@ -22,6 +22,7 @@ export type KitWidget = Base & (
   | { type: "text"; x: number; y: number; font: TextFont; align: Align; text: string }
   | { type: "value"; x: number; y: number; font: "value" | TextFont; align: Align; src: Src }
   | { type: "big"; x: number; y: number; h: number; src: Src }          // x = right edge of the number
+  | { type: "bigclock"; x: number; y: number; h: number; blink: boolean } // HH:MM in segments, x = left edge
   | { type: "bar"; x: number; y: number; w: number; h: number; src: Src; max: number }
   | { type: "rect"; x: number; y: number; w: number; h: number; fill: boolean }
   | { type: "line"; x: number; y: number; x2: number; y2: number }
@@ -54,6 +55,7 @@ export function makeWidget(type: KitType): KitWidget {
     case "text": return { ...b, type, x: 4, y: 14, font: "header", align: "TOP_LEFT", text: "Hello!" };
     case "value": return { ...b, type, x: 64, y: 14, font: "value", align: "TOP_CENTER", src: "pm25" };
     case "big": return { ...b, type, x: 60, y: 13, h: 17, src: "pm25" };
+    case "bigclock": return { ...b, type, x: 4, y: 4, h: 24, blink: true };
     case "bar": return { ...b, type, x: 4, y: 26, w: 120, h: 5, src: "pm25", max: 100 };
     case "rect": return { ...b, type, x: 10, y: 14, w: 30, h: 12, fill: false };
     case "line": return { ...b, type, x: 0, y: 12, x2: 127, y2: 12 };
@@ -63,6 +65,44 @@ export function makeWidget(type: KitType): KitWidget {
     case "mqtt": return { ...b, type, x: 68, y: 5 };
     case "status": return { ...b, type };
   }
+}
+
+export const KIT_TEMPLATES: { id: string; label: string; make: () => KitDesign }[] = [
+  { id: "starter", label: "Big PM2.5 + all three", make: () => starterKit() },
+  { id: "vfd", label: "VFD clock", make: () => vfdKit() },
+  { id: "plain", label: "Original Kit screen", make: () => plainKit() },
+];
+
+function vfdKit(): KitDesign {
+  const w = (t: KitType, p: Partial<KitWidget> = {}) => ({ ...makeWidget(t), ...p }) as KitWidget;
+  return {
+    kind: "dustboy-kit-oled", version: 1, name: "vfd-clock",
+    pages: [
+      { id: "c", title: "Clock", seconds: 8, widgets: [
+        w("bigclock", { x: 2, y: 4, h: 24, blink: true }),
+        w("line", { x: 82, y: 2, x2: 82, y2: 29 }),
+        w("text", { x: 103, y: 1, font: "label", align: "TOP_CENTER", text: "PM2.5" }),
+        w("value", { x: 103, y: 10, font: "value", align: "TOP_CENTER", src: "pm25" }),
+        w("text", { x: 103, y: 23, font: "label", align: "TOP_CENTER", text: "GOOD", when: "good" }),
+        w("text", { x: 103, y: 23, font: "label", align: "TOP_CENTER", text: "FAIR", when: "fair" }),
+        w("text", { x: 103, y: 23, font: "label", align: "TOP_CENTER", text: "BAD!", when: "bad" }),
+        w("wifi", { x: 118, y: 22, when: "nowifi" }),
+      ] },
+      { id: "p", title: "Big PM2.5", seconds: 4, widgets: [
+        w("text", { x: 2, y: 1, font: "label", text: "PM2.5" }),
+        w("text", { x: 2, y: 10, font: "label", text: "ug/m3" }),
+        w("big", { x: 96, y: 3, h: 26, src: "pm25" }),
+        w("text", { x: 113, y: 12, font: "label", align: "TOP_CENTER", text: "GOOD", when: "good" }),
+        w("text", { x: 113, y: 12, font: "label", align: "TOP_CENTER", text: "FAIR", when: "fair" }),
+        w("text", { x: 113, y: 12, font: "label", align: "TOP_CENTER", text: "BAD!", when: "bad" }),
+      ] },
+    ],
+  };
+}
+
+function plainKit(): KitDesign {
+  const d = starterKit();
+  return { ...d, name: "kit-original", pages: [{ ...d.pages[1], title: "Readings", seconds: 5 }] };
 }
 
 export function starterKit(): KitDesign {
@@ -136,29 +176,55 @@ function textCpp(w: Extract<KitWidget, { type: "text" }>): string {
 }
 
 // Seven-segment digits drawn with filled rectangles: any height, same pixels in C++ and JS.
+export function segGeom(h0: number) {
+  const h = int(h0, 7, 32), dw = Math.max(4, Math.round(h * 0.55)), th = Math.max(1, Math.round(h / 8));
+  return { h, dw, th, m: Math.floor((h - th) / 2), gap: Math.max(1, Math.round(h / 8)) };
+}
+const SEG_MASK = "d == 0 ? 0x3F : d == 1 ? 0x06 : d == 2 ? 0x5B : d == 3 ? 0x4F : d == 4 ? 0x66 : d == 5 ? 0x6D : d == 6 ? 0x7D : d == 7 ? 0x07 : d == 8 ? 0x7F : d == 9 ? 0x6F : 0x40";
+function segLines(x: string, y: number, g: ReturnType<typeof segGeom>, pad: string): string[] {
+  const { h, dw, th, m } = g;
+  const seg = (bit: number, xx: string, yy: number, ww: number, hh: number) => `${pad}if (m & ${bit}) it.filled_rectangle(${xx}, ${yy}, ${ww}, ${hh});`;
+  const xr = (o: number) => (o ? `${x} + ${o}` : x);
+  return [
+    seg(1, xr(0), y, dw, th), seg(2, xr(dw - th), y, th, m + th), seg(4, xr(dw - th), y + m, th, h - m),
+    seg(8, xr(0), y + h - th, dw, th), seg(16, xr(0), y + m, th, h - m), seg(32, xr(0), y, th, m + th), seg(64, xr(0), y + m, dw, th),
+  ];
+}
+function bigClockCpp(w: Extract<KitWidget, { type: "bigclock" }>): string[] {
+  const g = segGeom(w.h), x = int(w.x), y = int(w.y), colon = Math.max(2, g.th) + 2 * g.gap;
+  const dot = Math.max(1, g.th);
+  return [
+    "{",
+    "  const auto now = id(network_time).now();",
+    "  const bool ok = now.is_valid();",
+    "  for (int k = 0; k < 4; k++) {",
+    "    const int v = ok ? (k < 2 ? now.hour : now.minute) : -1;",
+    "    const int d = v < 0 ? -1 : (k == 0 || k == 2) ? (v - v % 10) / 10 : v % 10;",
+    `    const int m = ${SEG_MASK};`,
+    `    const int xd = ${x} + k * ${g.dw + g.gap} + (k >= 2 ? ${colon} : 0);`,
+    ...segLines("xd", y, g, "    "),
+    "  }",
+    w.blink ? "  if (!ok || millis() % 1000 < 500) {" : "  {",
+    `    it.filled_rectangle(${x + 2 * (g.dw + g.gap) + g.gap - 1}, ${y + Math.round(g.h * 0.3)}, ${dot}, ${dot});`,
+    `    it.filled_rectangle(${x + 2 * (g.dw + g.gap) + g.gap - 1}, ${y + Math.round(g.h * 0.7) - dot + 1}, ${dot}, ${dot});`,
+    "  }",
+    "}",
+  ];
+}
 function bigCpp(w: Extract<KitWidget, { type: "big" }>): string[] {
-  const h = int(w.h, 7, 32), dw = Math.max(4, Math.round(h * 0.55)), th = Math.max(1, Math.round(h / 8));
-  const m = Math.floor((h - th) / 2), gap = Math.max(1, Math.round(h / 8)), y = int(w.y);
-  const seg = (bit: number, x: string, yy: number, ww: number, hh: number) =>
-    `    if (m & ${bit}) it.filled_rectangle(${x}, ${yy}, ${ww}, ${hh});`;
+  const g = segGeom(w.h);
   return [
     "{",
     `  int v = (int) std::round(${SRC_CPP[w.src]});`,
     "  v = std::max(0, std::min(999, v));",
-    `  int xd = ${int(w.x) - dw};`,
+    `  int xd = ${int(w.x) - g.dw};`,
     "  for (int k = 0; k < 3; k++) {",
     "    if (k > 0 && v == 0) break;",
     "    const int d = v % 10;",
     "    v = (v - d) / 10;",
-    "    const int m = d == 0 ? 0x3F : d == 1 ? 0x06 : d == 2 ? 0x5B : d == 3 ? 0x4F : d == 4 ? 0x66 : d == 5 ? 0x6D : d == 6 ? 0x7D : d == 7 ? 0x07 : d == 8 ? 0x7F : 0x6F;",
-    seg(1, "xd", y, dw, th),
-    seg(2, `xd + ${dw - th}`, y, th, m + th),
-    seg(4, `xd + ${dw - th}`, y + m, th, h - m),
-    seg(8, "xd", y + h - th, dw, th),
-    seg(16, "xd", y + m, th, h - m),
-    seg(32, "xd", y, th, m + th),
-    seg(64, "xd", y + m, dw, th),
-    `    xd -= ${dw + gap};`,
+    `    const int m = ${SEG_MASK};`,
+    ...segLines("xd", int(w.y), g, "    "),
+    `    xd -= ${g.dw + g.gap};`,
     "  }",
     "}",
   ];
@@ -208,6 +274,7 @@ function widgetCpp(w: KitWidget): string[] {
     case "value":
       return [`it.printf(${int(w.x)}, ${int(w.y)}, ${fontId(w.font)}, TextAlign::${w.align}, "%.0f", ${SRC_CPP[w.src]});`];
     case "big": return bigCpp(w);
+    case "bigclock": return bigClockCpp(w);
     case "bar": {
       const x = int(w.x), y = int(w.y), bw = int(w.w, 5, 128), bh = int(w.h, 3, 32), max = int(w.max, 1, 999);
       return [

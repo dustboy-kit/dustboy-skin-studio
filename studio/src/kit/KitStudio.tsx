@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardSwitch } from "../BoardSwitch";
 import {
-  KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
+  KIT_H, KIT_TEMPLATES, KIT_W, SRC_LABEL, segGeom, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
   type Align, type KitDesign, type KitType, type KitWidget, type Src, type When,
 } from "./model";
 import { ENGINE_SELFTEST, FONTS, GLYPHS, OLED, compile, renderKit, type KitState } from "./run";
@@ -13,7 +13,7 @@ const STORE = "dustboy.kit.design";
 const field = "h-7 w-full rounded-md border border-line bg-well px-2 text-ink placeholder:text-faint hover:border-line-strong focus:border-ok focus:outline-none";
 const ALIGNS: Align[] = ["TOP_LEFT", "TOP_CENTER", "TOP_RIGHT", "CENTER_LEFT", "CENTER", "CENTER_RIGHT"];
 const ADD: { t: KitType; label: string }[] = [
-  { t: "text", label: "Text" }, { t: "value", label: "Number" }, { t: "big", label: "Big number" },
+  { t: "text", label: "Text" }, { t: "value", label: "Number" }, { t: "big", label: "Big number" }, { t: "bigclock", label: "Big clock" },
   { t: "bar", label: "Bar" }, { t: "rect", label: "Box" }, { t: "line", label: "Line" }, { t: "circle", label: "Circle" },
   { t: "clock", label: "Clock" }, { t: "wifi", label: "Wi-Fi icon" }, { t: "mqtt", label: "Online dot" }, { t: "status", label: "Top bar" },
 ];
@@ -47,7 +47,8 @@ function bounds(w: KitWidget): { x: number; y: number; w: number; h: number } | 
       const b = OLED.getTextBounds(w.x, w.y, s || " ", f, ta(w.align));
       return { x: b.x1, y: b.y1, w: Math.max(2, b.width), h: Math.max(2, b.height) };
     }
-    case "big": { const dw = Math.max(4, Math.round(w.h * 0.55)), gap = Math.max(1, Math.round(w.h / 8)); return { x: w.x - 3 * dw - 2 * gap, y: w.y, w: 3 * dw + 2 * gap, h: w.h }; }
+    case "big": { const g = segGeom(w.h); return { x: w.x - 3 * g.dw - 2 * g.gap, y: w.y, w: 3 * g.dw + 2 * g.gap, h: g.h }; }
+    case "bigclock": { const g = segGeom(w.h); return { x: w.x, y: w.y, w: 4 * (g.dw + g.gap) + Math.max(2, g.th) + 2 * g.gap, h: g.h }; }
     case "bar": case "rect": return { x: w.x, y: w.y, w: w.w, h: w.h };
     case "line": return { x: Math.min(w.x, w.x2), y: Math.min(w.y, w.y2), w: Math.abs(w.x2 - w.x) + 1, h: Math.abs(w.y2 - w.y) + 1 };
     case "circle": return { x: w.x - w.r, y: w.y - w.r, w: 2 * w.r + 1, h: 2 * w.r + 1 };
@@ -171,7 +172,10 @@ export default function KitStudio() {
           <label className="inline-flex h-7 cursor-pointer items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Open
             <input type="file" className="hidden" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
           </label>
-          <Btn title="Start again from the starter screen" onClick={() => { if (confirm("Start over? Your current design is replaced.")) { setDesign(starterKit()); setPi(0); setSel(null); } }}>Start over</Btn>
+          <select aria-label="start from a design" title="Start from a ready-made screen" className="h-7 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong" value="" onChange={(e) => { const t = KIT_TEMPLATES.find((x) => x.id === e.target.value); e.target.value = ""; if (t && confirm(`Start from "${t.label}"? Your current design is replaced.`)) { setDesign(t.make()); setPi(0); setSel(null); } }}>
+            <option value="">Start from…</option>
+            {KIT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          </select>
           <Btn onClick={() => save(`${design.name || "kit"}.kit.json`, JSON.stringify(design, null, 1), "application/json")}>Save design</Btn>
           <Btn primary disabled={!!run.err} title="packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor" onClick={() => save("oled.yaml", yaml, "text/yaml")}>Download oled.yaml</Btn>
         </div>
@@ -247,6 +251,7 @@ export default function KitStudio() {
               {w.type === "value" && <Row label="font"><Sel v={w.font} on={(v) => setW(sel, { font: v })} opts={[["value", "Open Sans 10 (digits)"], ["header", "Roboto Mono 10"], ["label", "Roboto Mono 7"]]} /></Row>}
               {(w.type === "text" || w.type === "value" || w.type === "clock") && <Row label="anchor"><Sel<Align> v={w.align} on={(v) => setW(sel, { align: v })} opts={ALIGNS.map((a) => [a, a.toLowerCase().replace("_", " ")])} /></Row>}
               {"src" in w && <Row label="value"><Sel<Src> v={w.src} on={(v) => setW(sel, { src: v })} opts={Object.entries(SRC_LABEL) as [Src, string][]} /></Row>}
+              {w.type === "bigclock" && <><Row label="height"><N v={w.h} min={7} max={32} on={(v) => setW(sel, { h: v })} /></Row><Row label="blink :"><input type="checkbox" checked={w.blink} onChange={(e) => setW(sel, { blink: e.target.checked })} /></Row><p className="text-[11px] text-faint">Shows -- -- until the clock has synced over Wi-Fi.</p></>}
               {w.type === "big" && <><Row label="height"><N v={w.h} min={7} max={32} on={(v) => setW(sel, { h: v })} /></Row><p className="text-[11px] text-faint">x is the right edge of the number.</p></>}
               {(w.type === "bar" || w.type === "rect") && <div className="grid grid-cols-2 gap-2"><Row label="w"><N v={w.w} on={(v) => setW(sel, { w: v })} /></Row><Row label="h"><N v={w.h} on={(v) => setW(sel, { h: v })} /></Row></div>}
               {w.type === "bar" && <Row label="full at"><N v={w.max} min={1} on={(v) => setW(sel, { max: v })} /></Row>}

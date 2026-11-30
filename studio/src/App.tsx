@@ -188,10 +188,22 @@ export default function App() {
     const t = setTimeout(() => { try { localStorage.setItem("nc28.design", designJson); } catch { /* storage full */ } }, 400);
     return () => clearTimeout(t);
   }, [designJson]);
-  const startOver = async () => {
-    if (!confirm("Start over from the starter design? Your current design is replaced (Save design first to keep it).")) return;
-    const d: Design = await (await fetch(new URL("designs/classic/design.json", ROOT))).json();
-    setDesign(d); setPage(0); setSel(null); setView("edit"); addLog("started over from the starter design");
+  const startFrom = async (name: string) => {
+    if (!confirm(`Start from the "${name}" design? Your current design is replaced (Save design first to keep it).`)) return;
+    const d: Design = await (await fetch(new URL(`designs/${name}/design.json`, ROOT))).json();
+    // fetch any font or image this template uses that is not loaded yet
+    const need = new Set<string>();
+    const walk = (ws?: Widget[]) => ws?.forEach((w) => { if (w.font) need.add(w.font); if (w.src) need.add(w.src); walk(w.children); });
+    d.pages.forEach((p) => { if (p.font) need.add(p.font); walk(p.widgets); });
+    const have = new Set(assets.map((a) => a.name));
+    const extra = await Promise.all([...need].filter((n) => !have.has(n)).map(async (n) => {
+      const r = await fetch(new URL(`designs/${name}/assets/${n}`, ROOT));
+      if (!r.ok) return null;
+      const blob = await r.blob();
+      return /\.(png|jpe?g|gif|bmp)$/i.test(n) ? imageToAsset(n, blob) : ({ name: n, kind: KIND.FONT, w: 0, h: 0, data: new Uint8Array(await blob.arrayBuffer()) } as Asset);
+    }));
+    if (extra.some(Boolean)) setAssets((a) => [...a, ...(extra.filter(Boolean) as Asset[])]);
+    setDesign(d); setPage(0); setSel(null); setView("edit"); addLog(`started from the ${name} design`);
   };
   const bundle = useMemo(() => {
     if (!design) return null;
@@ -466,7 +478,13 @@ export default function App() {
             <Icon d={I.open} />Open
             <input type="file" className="hidden" accept=".json,.wasm,.ttf,.otf,.png,.jpg,.jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
           </label>
-          <Btn kind="quiet" title="Start over from the starter design" onClick={startOver}>Start over</Btn>
+          <select aria-label="start from a design" title="Start from a ready-made design" className="h-7 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong" value="" onChange={(e) => { if (e.target.value) startFrom(e.target.value); e.target.value = ""; }}>
+            <option value="">Start from…</option>
+            <option value="classic">Classic</option>
+            <option value="night">Night</option>
+            <option value="vfd">VFD (glowing digits)</option>
+            <option value="retro-blue">Retro Blue (8-bit)</option>
+          </select>
           <Btn title="Download design.json" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" })); a.download = `${design.name || "design"}.json`; a.click(); }}>Save design</Btn>
           <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>
           <div className="flex items-center">

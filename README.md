@@ -17,6 +17,19 @@ The Kit preview runs the generated ESPHome lambda itself, with the Kit's own ren
 fonts baked from a real ESPHome build (`studio/src/kit/vendor/`), so what you see is the code that
 is flashed.
 
+**Ready-made looks** (Studio: "Start from…")
+
+| NC28 VFD | NC28 Retro Blue |
+|---|---|
+| ![VFD](docs/looks/nc28-vfd.png) | ![Retro Blue](docs/looks/nc28-retro-blue.png) |
+
+| Kit VFD clock | Kit big PM2.5 |
+|---|---|
+| ![Kit VFD clock](docs/looks/kit-vfd-clock.png) | ![Kit big PM2.5](docs/looks/kit-vfd-big-pm25.png) |
+
+The retro looks were inspired by [Phosphor](https://github.com/melihkoray/phosphor), Melih Koray's
+retro firmware for a Waveshare bar display. They are our own designs; no Phosphor code is used.
+
 Quick start (Studio):
 
 ```

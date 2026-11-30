@@ -1,0 +1,295 @@
+{
+ "abi": 1,
+ "name": "retro-blue",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "Retro Blue (8-bit boot screen)",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "disc": "#6C5EB5",
+  "ink": "#352879",
+  "pill": "#352879",
+  "rule": "#6C5EB5",
+  "caption": "#A69BE6",
+  "ap": "#FFB347",
+  "lite": "#B8B0F0"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$disc",
+   "widgets": [
+    {
+     "type": "box",
+     "id": "screen",
+     "x": 14,
+     "y": 14,
+     "w": 292,
+     "h": 212,
+     "bg": "$ink",
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 6,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "**** DUSTBOY AIR  BASIC V2 ****",
+       "color": "$lite",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 26,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "text": "{device}  SENSOR READY",
+       "color": "$caption",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 50,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "PRINT PM25",
+       "color": "$lite"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 62,
+       "font": "kanit600.ttf",
+       "size": 48,
+       "text": "{pm25}",
+       "color": "band"
+      },
+      {
+       "type": "text",
+       "x": 120,
+       "y": 92,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "text": "µg/m³",
+       "color": "$caption"
+      },
+      {
+       "type": "text",
+       "x": -10,
+       "y": 50,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "PM10 {pm10}",
+       "color": "$lite",
+       "align": "top-right"
+      },
+      {
+       "type": "text",
+       "x": -10,
+       "y": 70,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "TEMP {temp} C",
+       "color": "$lite",
+       "align": "top-right"
+      },
+      {
+       "type": "text",
+       "x": -10,
+       "y": 90,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "HUM  {hum} %",
+       "color": "$lite",
+       "align": "top-right"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 120,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "AIR IS",
+       "color": "$lite"
+      },
+      {
+       "type": "text",
+       "x": 66,
+       "y": 116,
+       "font": "kanit600.ttf",
+       "size": 17,
+       "text": "{band_en}",
+       "color": "band"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 148,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "READY.",
+       "color": "$lite"
+      },
+      {
+       "type": "box",
+       "id": "cursor",
+       "x": 10,
+       "y": 168,
+       "w": 10,
+       "h": 12,
+       "bg": "$lite"
+      },
+      {
+       "type": "text",
+       "x": -10,
+       "y": -8,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "{clock}",
+       "color": "$lite",
+       "align": "bottom-right",
+       "when": [
+        {
+         "if": "wifi==2",
+         "color": "$ap"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "settings",
+       "x": 6,
+       "y": -6,
+       "w": 72,
+       "h": 22,
+       "align": "bottom-left",
+       "bg": "$ink",
+       "border_color": "$caption",
+       "border_w": 1,
+       "pressed_bg": "$caption",
+       "on_click": "settings",
+       "ext_click": 8,
+       "children": [
+        {
+         "type": "text",
+         "x": 0,
+         "y": 0,
+         "font": "kanit500.ttf",
+         "size": 11,
+         "text": "SETUP",
+         "color": "$lite",
+         "align": "center"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "$disc",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "box",
+     "x": 14,
+     "y": 14,
+     "w": 292,
+     "h": 212,
+     "bg": "$ink",
+     "children": [
+      {
+       "type": "text",
+       "x": 10,
+       "y": 30,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "LOAD \"HELLO\",8,1",
+       "color": "$lite"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 60,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "SEARCHING FOR HELLO",
+       "color": "$caption"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 96,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "text": "สวัสดีครับ!",
+       "color": "$lite"
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 140,
+       "font": "kanit500.ttf",
+       "size": 15,
+       "text": "PM2.5 {pm25} µg/m³",
+       "color": "band",
+       "when": [
+        {
+         "if": "nodata",
+         "text": ""
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "x": 10,
+       "y": 172,
+       "font": "kanit500.ttf",
+       "size": 13,
+       "text": "READY.",
+       "color": "$lite"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
