@@ -64,5 +64,7 @@ Measured 2026-11-28:
 Code: MIT ([LICENSE](LICENSE)). Fonts in `skins/*/assets/`: Kanit under the SIL Open Font License 1.1
 ([LICENSES/Kanit-OFL.txt](LICENSES/Kanit-OFL.txt)); Material Design Icons under the Pictogrammers
 Free License ([LICENSES/MaterialDesignIcons-LICENSE.txt](LICENSES/MaterialDesignIcons-LICENSE.txt)).
+The Kit OLED renderer and font list in `studio/src/kit/vendor/` come from
+[dustboy-kit/esp32c3-pm25-monitor](https://github.com/dustboy-kit/esp32c3-pm25-monitor) (MIT).
 Partner logos in `skins/classic/assets/logos.png` belong to their owners and are not covered by the
 MIT license.
