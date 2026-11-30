@@ -46,6 +46,7 @@ const samePath = (a: Path | null, b: Path | null) => !!a && !!b && a.length === 
 const I = {
   box: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5z",
   text: "M5 6h14M12 6v13M9 19h6",
+  rain: "M7 4v5M7 13v2M12 4v9M12 17v3M17 4v3M17 11v6",
   image: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5zM4 16l4.5-4.5 4 4 2.5-2.5L20 18M15.5 9.5h.01",
   plus: "M12 5v14M5 12h14",
   trash: "M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12",
@@ -314,12 +315,14 @@ export default function App() {
     for (const [k, v] of Object.entries(patch)) { if (v === undefined) delete n.pages[page][k]; else n.pages[page][k] = v; }
     return n;
   });
-  const addWidget = (type: "box" | "text" | "image") => {
+  const addWidget = (type: "box" | "text" | "image" | "rain") => {
     if (!design) return;
     const fonts = assets.filter((a) => a.kind === KIND.FONT).map((a) => a.name);
     const img = assets.find((a) => a.kind === KIND.IMAGE)?.name;
     const w: Widget = type === "text" ? { type, x: 20, y: 20, font: fonts.find((f) => f.includes("600")) || fonts[0], size: 22, text: "{pm25}", color: "#172326" }
-      : type === "image" ? { type, x: 20, y: 20, src: img || "" } : { type, x: 20, y: 20, w: 120, h: 60, radius: 8, bg: "band" };
+      : type === "image" ? { type, x: 20, y: 20, src: img || "" }
+      : type === "rain" ? { type, x: 0, y: 0, w: 320, h: 240, font: fonts.find((f) => f.includes("500")) || fonts[0], size: 13, color: "#00FF41", speed: 12, density: 0.7, trail: 9, chars: "0123456789ABCDEF" }
+      : { type, x: 20, y: 20, w: 120, h: 60, radius: 8, bg: "band" };
     const parentBox = sel && getW(design, sel)?.type === "box" ? sel : null;
     setDesign((d) => {
       const n = clone(d!);
@@ -465,7 +468,7 @@ export default function App() {
 
   const Tree = ({ ws, base, depth }: { ws: Widget[]; base: Path; depth: number }) => <>{ws.map((w, i) => {
     const p = [...base, i], on = samePath(p, sel);
-    const raw = w.type === "text" ? (w.text || "text").replace(/\n/g, " ") : w.type === "image" ? w.src : "box";
+    const raw = w.type === "text" ? (w.text || "text").replace(/\n/g, " ") : w.type === "image" ? w.src : w.type === "rain" ? "rain" : "box";
     const label = w.id || (/^[\u{F0000}-\u{FFFFF}]+$/u.test(raw) ? "icon" : raw);
     return <div key={p.join(".")}>
       <button onClick={() => setSel(p)} style={{ paddingLeft: 8 + depth * 14 }}
@@ -524,6 +527,7 @@ export default function App() {
             <Btn kind="quiet" title="Add box (inside the selected box)" onClick={() => addWidget("box")}><Icon d={I.box} /></Btn>
             <Btn kind="quiet" title="Add text" onClick={() => addWidget("text")}><Icon d={I.text} /></Btn>
             <Btn kind="quiet" title="Add image" onClick={() => addWidget("image")} disabled={!images.length}><Icon d={I.image} /></Btn>
+            <Btn kind="quiet" title="Add digital rain (falling letters that move)" onClick={() => addWidget("rain")}><Icon d={I.rain} /></Btn>
           </div>}>
             <div className="-mx-1">{pg.widgets.length ? <Tree ws={pg.widgets} base={[page]} depth={0} /> : <p className="px-2 py-3 text-faint">Empty page. Add a box or a text above.</p>}</div>
           </Section>
@@ -618,6 +622,17 @@ export default function App() {
               <Row label="font"><select className={field} value={selW.font ?? ""} onChange={(e) => set("font")(e.target.value || undefined)}><option value="">inherit</option>{fonts.map((f) => <option key={f}>{f}</option>)}</select></Row>
               <div className="grid grid-cols-2 gap-2"><Row compact label="size"><Num v={selW.size} on={set("size")} /></Row><Row compact label="align"><select className={field} value={selW.text_align ?? ""} onChange={(e) => set("text_align")(e.target.value || undefined)}><option value="">left</option><option>center</option><option>right</option></select></Row></div>
               <Row label="color"><ColorField v={selW.color} on={set("color")} ph="#RRGGBB, band, $name" design={design} pm25={sim.pm25} /></Row>
+              <Row label="typing"><Num v={selW.typing_ms} on={set("typing_ms")} step={10} /></Row>
+              <Row label="again after"><Num v={selW.typing_repeat_ms} on={set("typing_repeat_ms")} step={100} /></Row>
+              <p className="pl-[84px] text-[11.5px] text-faint">typing: ms per letter, types itself each time its page shows (20…1000). again after: once typed, wait this many ms and type it again (empty = once).</p>
+            </>}
+            {selW.type === "rain" && <>
+              <Row label="letters"><Txt v={selW.chars} on={set("chars")} ph="0123456789ABCDEF" /></Row>
+              <Row label="font"><select className={field} value={selW.font ?? ""} onChange={(e) => set("font")(e.target.value || undefined)}><option value="">inherit</option>{fonts.map((f) => <option key={f}>{f}</option>)}</select></Row>
+              <div className="grid grid-cols-2 gap-2"><Row compact label="size"><Num v={selW.size} on={set("size")} /></Row><Row compact label="speed"><Num v={selW.speed} on={set("speed")} /></Row></div>
+              <div className="grid grid-cols-2 gap-2"><Row compact label="dense"><Num v={selW.density} on={set("density")} step={0.1} /></Row><Row compact label="trail"><Num v={selW.trail} on={set("trail")} /></Row></div>
+              <Row label="color"><ColorField v={selW.color} on={set("color")} ph="#00FF41, band, $name" design={design} pm25={sim.pm25} /></Row>
+              <p className="pl-[84px] text-[11.5px] text-faint">Falling letters. speed 2…20 rows a second, density 0…1, trail 2…16 letters. Max 4 per design.</p>
             </>}
             {selW.type === "image" && <Row label="image"><select className={field} value={selW.src ?? ""} onChange={(e) => set("src")(e.target.value)}>{images.map((f) => <option key={f}>{f}</option>)}</select></Row>}
             {(selW.type ?? "box") === "box" && <>
@@ -628,9 +643,10 @@ export default function App() {
                 <option value="">nothing</option><option value="settings">open board settings</option><option value="home">go to first page</option>
                 {design.pages.map((p) => <option key={p.id} value={`page:${p.id}`}>go to {p.title || p.id}</option>)}</select></Row>
             </>}
+            <Row label="blink"><Num v={selW.blink_ms} on={set("blink_ms")} step={50} /></Row>
             <Row label="when"><textarea className={`${field} h-20 py-1 font-mono text-[11.5px] ${whenErr ? "border-bad" : ""}`} value={whenText} placeholder='[{"if":"band==3","y":188}]'
               onChange={(e) => { setWhenText(e.target.value); try { const v = e.target.value.trim() ? JSON.parse(e.target.value) : undefined; if (v !== undefined && !Array.isArray(v)) throw new Error("must be a list"); setWhenErr(""); set("when")(v); } catch (er) { setWhenErr((er as Error).message); } }} /></Row>
-            {whenErr ? <p className="pl-[84px] text-[11.5px] text-bad">{whenErr}</p> : <p className="pl-[84px] text-[11.5px] text-faint">Override x y w h fill color border text hidden when band==N, wifi==N, pm25&gt;=N, nodata.</p>}
+            {whenErr ? <p className="pl-[84px] text-[11.5px] text-bad">{whenErr}</p> : <p className="pl-[84px] text-[11.5px] text-faint">Override x y w h fill color border text hidden blink_ms when band==N, wifi==N, pm25&gt;=N, nodata.</p>}
           </Section> : <Section title={`Page · ${pg.title || pg.id}`} right={page > 0 ? <Btn kind="quiet" title="Delete page" onClick={removePage}><Icon d={I.trash} /></Btn> : undefined}>
             <Row label="title"><Txt v={pg.title} on={(v) => updatePage({ title: v })} /></Row>
             <Row label="id"><Txt v={pg.id} on={(v) => updatePage({ id: v || pg.id })} /></Row>

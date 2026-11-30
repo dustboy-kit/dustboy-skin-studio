@@ -72,6 +72,11 @@ Logic and sensors stay in the firmware. A design only decides how values look. T
   <= 300 ms, first draw <= 2 s; classic measured 148 / 243 ms).
 - Studio "Flow" tab (`studio/src/Flow.tsx`): pages as rendered cards, arrows for tap (on_click),
   wake word (show_on), timeout / 45 s idle, board settings and back; "Set link" edits on_click.
+- Things that move (`sdk/engine_core.c`, "animation"): one engine timer (50 ms) drives them; the
+  design only sets numbers and the engine caps them. `blink_ms` on any widget (also in "when"),
+  `typing_ms` on a text (types itself each time its page shows), `type: "rain"` falling letters
+  (`chars`, `color` incl. band, `speed` 2..20 rows/s, `density` 0..1, `trail` 2..16; max 4 per
+  design, 48 x 32 letters). Only the page on screen moves. Example: `designs/matrix`.
 
 ## Kit mode (DustBoy Kit, OLED 128x32)
 

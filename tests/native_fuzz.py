@@ -72,6 +72,11 @@ def cases(rng, n):
     yield "when-flood", with_design(ents, json.dumps({"pages": [{"widgets": [{"type": "box", "when": [{"if": "band==%d" % (i % 6), "x": i} for i in range(2000)]}]}]}))
     yield "bad-conditions", with_design(ents, json.dumps({"pages": [{"widgets": [{"type": "box", "when": [{"if": c} for c in ["", "band", "band==", "pm25>=x", "hum<-", ">=3", "wifi!=1.2.3", None, 5]]}]}]}))
     yield "on-click-junk", with_design(ents, json.dumps({"pages": [{"id": "a", "timeout_ms": -5, "widgets": [{"type": "box", "on_click": "page:" + "x" * 500}]}, {"id": "a", "show_on": "wake", "timeout_ms": 1e12}]}))
+    rain = {"type": "rain", "x": -50, "y": -50, "w": 640, "h": 640, "font": "kanit400.ttf", "size": 4, "speed": 1e9, "density": -3, "trail": 1e6}
+    yield "rain-extreme", with_design(ents, json.dumps({"pages": [{"widgets": [rain, dict(rain, size=200, chars=""), dict(rain, chars="\u0e31\u0e48" * 300), dict(rain, w=0, h=0), dict(rain, chars="x")]}]}))
+    yield "rain-bad-utf8", with_design(ents, b'{"pages":[{"widgets":[{"type":"rain","w":320,"h":240,"chars":"\xff\xfe\xc3\xe0\x80"}]}]}')
+    yield "anim-flood", with_design(ents, json.dumps({"pages": [{"widgets": [{"type": "text", "text": "{clock}" * 40, "typing_ms": -1, "blink_ms": 1, "when": [{"if": "pm25>=0", "blink_ms": 1e9}]} for _ in range(60)]}]}))
+    yield "typing-pages", with_design(ents, json.dumps({"pages": [{"id": "p%d" % i, "show_on": "wake" if i == 3 else None, "widgets": [{"type": "text", "text": "ดีมาก {pm25} " * 20, "font": "kanit500.ttf", "typing_ms": 20}, {"type": "rain", "w": 320, "h": 240}]} for i in range(12)]}))
     yield "colors-junk", with_design(ents, json.dumps({"palette": {"a": "#"}, "bands": {"colors": ["#", "#zzzzzz", 5], "limits": ["a", 1e40], "names_th": [1]}, "pages": [{"bg": "$a", "widgets": [{"type": "box", "bg": "band9", "color": "$missing", "border_color": "#1234567890"}]}]}))
     # entry-level damage (checksum recomputed by pack_entries)
     e = [list(x) for x in ents]
@@ -112,7 +117,7 @@ def cases(rng, n):
                 q = rng.randrange(len(b)); b[p:p] = b[q:q + rng.randint(1, 200)]
         yield f"mut-{i:04d}-{kind}", with_design(ents, bytes(b))
     # structure-aware: valid JSON, hostile values in real places
-    junk = [None, True, -1, 0, 1e9, -1e9, 3.5, "", "x" * 300, "#", "#ffffff", "band", "band0", "band6", "$x",
+    junk = [None, True, -1, 0, 1e9, -1e9, 3.5, "", "x" * 300, "#", "#ffffff", "band", "rain", "text", "band0", "band6", "$x",
             "{clock}{pm25}{nope}", "page:", "settings", "home", [], {}, [1, [2, [3]]], {"if": "band==1"}]
     def walk(o):
         if isinstance(o, dict):
@@ -122,7 +127,7 @@ def cases(rng, n):
                 else:
                     walk(o[k])
             if rng.random() < 0.03:
-                o[rng.choice(["x", "w", "h", "text", "font", "size", "src", "when", "children", "on_click", "bg", "radius", "border_w", "align", "type"])] = rng.choice(junk)
+                o[rng.choice(["x", "w", "h", "text", "font", "size", "src", "when", "children", "on_click", "bg", "radius", "border_w", "align", "type", "blink_ms", "typing_ms", "speed", "density", "trail", "chars"])] = rng.choice(junk)
         elif isinstance(o, list):
             for j in range(len(o)):
                 if rng.random() < 0.08:
