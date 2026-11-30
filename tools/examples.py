@@ -358,7 +358,7 @@ def terminal():
     ws = [box(0, 0, 320, 240, "#020A05", id="glass")]
     ws += [text(132, 14, "DUSTBOY OS  v2", 15, F5, dim)]
     ws += [text(12, 48 + i * 21, t, 15, F5, c) for i, (t, c) in enumerate(lines)]
-    ws += [text(12, 176, "status ......", 15, F5, g), text(128, 173, "{band_en}", 17, F6, "band"),
+    ws += [text(12, 176, "status ......", 15, F5, g), text(128, 173, "{band_en}", 17, F6, "band", when=[{"if": "nodata", "text": "reading...", "color": dim}]),
            text(12, 204, "dustboy@{device}:~$", 15, F5, g),
            box(176, 208, 10, 16, g, id="cursor")]
     # scan lines: a faint dark line every 4 px

@@ -132,7 +132,14 @@
      "font": "kanit600.ttf",
      "size": 17,
      "text": "{band_en}",
-     "color": "band"
+     "color": "band",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "reading...",
+       "color": "#1E8A43"
+      }
+     ]
     },
     {
      "type": "text",

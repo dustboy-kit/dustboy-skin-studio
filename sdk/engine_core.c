@@ -336,7 +336,9 @@ static int cur_band(void) {
 static int color_of(const char *s, uint32_t *out) {
   if (!s) return 0;
   if (s[0] == '#') { *out = strtoul_hex(s + 1); return 1; }
-  if (strcmp(s, "band") == 0) { int b = cur_band(); *out = band_color[b < 0 ? 0 : b]; return 1; }
+  if (strcmp(s, "band") == 0) {   /* no reading yet: neutral grey, never "Excellent" blue */
+    int b = cur_band(); *out = b < 0 ? 0x9AA5AE : band_color[b]; return 1;
+  }
   if (strncmp(s, "band", 4) == 0 && s[4] >= '1' && s[4] <= '5' && !s[5]) { *out = band_color[s[4] - '1']; return 1; }
   if (s[0] == '$' && root >= 0) {
     const char *v = jstr(jget(root, "palette"), s + 1, NULL);
