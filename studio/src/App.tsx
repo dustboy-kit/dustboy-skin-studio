@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, EV, dryRun, type SimState, type Frame } from "./lib/host";
 import Flow from "./Flow";
-import { BoardSwitch, START } from "./BoardSwitch";
+import { BoardSwitch, GalleryButton, START } from "./BoardSwitch";
 import { packBundle, patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Asset } from "./lib/skinfile";
 
 const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
@@ -466,6 +466,7 @@ export default function App() {
     <div className="grid h-full grid-rows-[48px_1fr]">
       {/* ---------------- top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
+        <GalleryButton />
         <div className="flex items-baseline gap-2 pr-2">
           <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
           <BoardSwitch board="nc28" />
@@ -489,7 +490,6 @@ export default function App() {
             <option value="">Start from…</option>
             {gallery.map((g) => <option key={g.name} value={g.name}>{g.title}</option>)}
           </select>
-          <a href="?view=gallery" title="Every ready-made design, drawn live" className="inline-flex h-7 items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Gallery</a>
           <Btn title="Download design.json" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" })); a.download = `${design.name || "design"}.json`; a.click(); }}>Save design</Btn>
           <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>
           <div className="flex items-center">

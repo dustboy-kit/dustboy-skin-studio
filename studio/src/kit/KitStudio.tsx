@@ -1,7 +1,7 @@
 // Kit mode: design the DustBoy Kit's 128x32 one-colour OLED. Output = a packages/oled.yaml for
 // dustboy-kit/esp32c3-pm25-monitor. The preview runs the generated lambda itself (run.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BoardSwitch, START } from "../BoardSwitch";
+import { BoardSwitch, GalleryButton, START } from "../BoardSwitch";
 import {
   KIT_H, KIT_TEMPLATES, KIT_W, SRC_LABEL, segGeom, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
   type Align, type KitDesign, type KitType, type KitWidget, type Src, type When,
@@ -164,6 +164,7 @@ export default function KitStudio() {
   return (
     <div className="grid h-full grid-rows-[48px_1fr]">
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
+        <GalleryButton />
         <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
         <BoardSwitch board="kit" />
         <input aria-label="design name" className={`${field} !w-44`} value={design.name} onChange={(e) => edit((d) => { d.name = e.target.value.replace(/[^\w .-]/g, ""); })} />
@@ -178,7 +179,6 @@ export default function KitStudio() {
             <option value="">Start from…</option>
             {KIT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
-          <a href="?view=gallery" title="Every ready-made screen, drawn live" className="inline-flex h-7 items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Gallery</a>
           <Btn onClick={() => save(`${design.name || "kit"}.kit.json`, JSON.stringify(design, null, 1), "application/json")}>Save design</Btn>
           <Btn primary disabled={!!run.err} title="packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor" onClick={() => save("oled.yaml", yaml, "text/yaml")}>Download oled.yaml</Btn>
         </div>

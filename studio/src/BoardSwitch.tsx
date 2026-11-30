@@ -33,3 +33,17 @@ export function BoardSwitch({ board }: { board: Board }) {
     </select>
   );
 }
+
+/** Back to the Gallery: the first thing on the left of every Studio screen. Work is autosaved. */
+export function GalleryButton() {
+  return (
+    <a href="?view=gallery" title="Back to the Gallery: pick another ready-made design (your work here is saved)"
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-ok px-3 text-[13px] font-semibold text-well shadow-sm hover:brightness-110 focus-visible:outline-offset-2">
+      <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
+        <rect x="3" y="3" width="8" height="8" rx="2" /><rect x="13" y="3" width="8" height="8" rx="2" />
+        <rect x="3" y="13" width="8" height="8" rx="2" /><rect x="13" y="13" width="8" height="8" rx="2" />
+      </svg>
+      Gallery
+    </a>
+  );
+}
