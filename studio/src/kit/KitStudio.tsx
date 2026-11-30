@@ -1,7 +1,7 @@
 // Kit mode: design the DustBoy Kit's 128x32 one-colour OLED. Output = a packages/oled.yaml for
 // dustboy-kit/esp32c3-pm25-monitor. The preview runs the generated lambda itself (run.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BoardSwitch, GalleryButton, START } from "../BoardSwitch";
+import { BoardSwitch, GalleryButton, ResetButton, START } from "../BoardSwitch";
 import {
   KIT_H, KIT_TEMPLATES, KIT_W, SRC_LABEL, segGeom, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
   type Align, type KitDesign, type KitType, type KitWidget, type Src, type When,
@@ -86,6 +86,14 @@ export default function KitStudio() {
   const [theme] = useState(() => localStorage.getItem("nc28.theme") || "graphite");
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   const [design, setDesign] = useState<KitDesign>(load);
+  // the screen as it was picked (Gallery, "Start from…", a file): Reset goes back to it
+  const [base, setBaseRaw] = useState<{ json: string; name: string }>(() => {
+    const fromGallery = KIT_TEMPLATES.find((x) => x.id === START);
+    if (!fromGallery) try { const b = JSON.parse(localStorage.getItem("dustboy.kit.base") || "null"); if (b && typeof b.json === "string") return b; } catch { /* none */ }
+    return { json: JSON.stringify(design), name: fromGallery?.label ?? design.name };
+  });
+  const setBase = (d: KitDesign, name: string) => setBaseRaw({ json: JSON.stringify(d), name });
+  useEffect(() => { try { localStorage.setItem("dustboy.kit.base", JSON.stringify(base)); } catch { /* full */ } }, [base]);
   const [pi, setPi] = useState(0);
   const [sel, setSel] = useState<number | null>(null);
   const [st, setSt] = useState<KitState>({ pm1: 6, pm25: 12, pm10: 18, wifi: true, mqtt: true, hh: 9, mm: 41, device: "DBK-001", phase: "running", wifiDownS: 42 });
@@ -157,7 +165,7 @@ export default function KitStudio() {
     try {
       const d = JSON.parse(await f.text());
       if (d?.kind !== "dustboy-kit-oled") throw new Error("not a Kit design");
-      setDesign(d); setPi(0); setSel(null);
+      setDesign(d); setBase(d, d.name || "your file"); setPi(0); setSel(null);
     } catch (e) { alert(`Could not open ${f.name}: ${e}`); }
   };
 
@@ -165,6 +173,8 @@ export default function KitStudio() {
     <div className="grid h-full grid-rows-[48px_1fr]">
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <GalleryButton />
+        <ResetButton dirty={JSON.stringify(design) !== base.json} name={base.name}
+          onReset={() => { setDesign(JSON.parse(base.json)); setPi(0); setSel(null); }} />
         <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
         <BoardSwitch board="kit" />
         <input aria-label="design name" className={`${field} !w-44`} value={design.name} onChange={(e) => edit((d) => { d.name = e.target.value.replace(/[^\w .-]/g, ""); })} />
@@ -175,7 +185,7 @@ export default function KitStudio() {
           <label className="inline-flex h-7 cursor-pointer items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Open
             <input type="file" className="hidden" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
           </label>
-          <select aria-label="start from a design" title="Start from a ready-made screen" className="h-7 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong" value="" onChange={(e) => { const t = KIT_TEMPLATES.find((x) => x.id === e.target.value); e.target.value = ""; if (t && confirm(`Start from "${t.label}"? Your current design is replaced.`)) { setDesign(t.make()); setPi(0); setSel(null); } }}>
+          <select aria-label="start from a design" title="Start from a ready-made screen" className="h-7 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong" value="" onChange={(e) => { const t = KIT_TEMPLATES.find((x) => x.id === e.target.value); e.target.value = ""; if (t && confirm(`Start from "${t.label}"? Your current design is replaced.`)) { const d = t.make(); setDesign(d); setBase(d, t.label); setPi(0); setSel(null); } }}>
             <option value="">Start from…</option>
             {KIT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>

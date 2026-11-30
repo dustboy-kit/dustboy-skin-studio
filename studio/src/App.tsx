@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, EV, dryRun, type SimState, type Frame } from "./lib/host";
 import Flow from "./Flow";
-import { BoardSwitch, GalleryButton, START } from "./BoardSwitch";
+import { BoardSwitch, GalleryButton, ResetButton, START } from "./BoardSwitch";
 import { packBundle, patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Asset } from "./lib/skinfile";
 
 const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
@@ -111,6 +111,9 @@ function Section({ title, children, right }: { title: string; children: React.Re
 // ------------------------------------------------------------------ app
 export default function App() {
   const [design, setDesignRaw] = useState<Design | null>(null);
+  // the design as it was picked (Gallery, "Start from…", a file): Reset goes back to it
+  const [base, setBaseRaw] = useState<{ json: string; name: string } | null>(null);
+  const setBase = (json: string, name: string) => { setBaseRaw({ json, name }); try { localStorage.setItem("nc28.base", JSON.stringify({ json, name })); } catch { /* full */ } };
   const hist = useRef<{ past: Design[]; future: Design[]; last: number }>({ past: [], future: [], last: 0 });
   // every edit goes through here; edits within 400 ms (a drag, typing) merge into one undo step
   const setDesign = useCallback((u: Design | null | ((d: Design | null) => Design | null)) => {
@@ -169,9 +172,11 @@ export default function App() {
         const start = START;
         const folder = start && /^[a-z0-9-]{1,40}$/.test(start) ? start : "classic";
         let d: Design = await (await fetch(new URL(`designs/${folder}/design.json`, ROOT))).json();
+        const picked = JSON.stringify(d);
+        let usedAutosave = false;
         if (folder === "classic") try {   // the last design edited in this browser (autosaved), if any
           const saved = JSON.parse(localStorage.getItem("nc28.design") || "null");
-          if (saved && Array.isArray(saved.pages) && saved.pages.length) d = saved;
+          if (saved && Array.isArray(saved.pages) && saved.pages.length) { d = saved; usedAutosave = true; }
         } catch { /* broken autosave: start from the starter design */ }
         const names = new Set<string>();
         const walk = (ws?: Widget[]) => ws?.forEach((w) => { if (w.font) names.add(w.font); if (w.src) names.add(w.src); walk(w.children); });
@@ -184,6 +189,9 @@ export default function App() {
         }));
         setAssets(loaded.filter(Boolean) as Asset[]);
         setDesign(d);
+        let b: { json: string; name: string } | null = null;
+        if (usedAutosave) try { b = JSON.parse(localStorage.getItem("nc28.base") || "null"); } catch { /* none */ }
+        if (b && typeof b.json === "string") setBaseRaw(b); else setBase(usedAutosave ? picked : JSON.stringify(d), folder);
         if (start) addLog(`opened the ${folder} design from the Gallery`);
       } catch (e) { setStatus({ ok: false, text: `could not load the engine: ${(e as Error).message}` }); }
     })();
@@ -210,7 +218,7 @@ export default function App() {
       return /\.(png|jpe?g|gif|bmp)$/i.test(n) ? imageToAsset(n, blob) : ({ name: n, kind: KIND.FONT, w: 0, h: 0, data: new Uint8Array(await blob.arrayBuffer()) } as Asset);
     }));
     if (extra.some(Boolean)) setAssets((a) => [...a, ...(extra.filter(Boolean) as Asset[])]);
-    setDesign(d); setPage(0); setSel(null); setView("edit"); addLog(`started from the ${name} design`);
+    setDesign(d); setBase(JSON.stringify(d), name); setPage(0); setSel(null); setView("edit"); addLog(`started from the ${name} design`);
   };
   const bundle = useMemo(() => {
     if (!design) return null;
@@ -424,7 +432,7 @@ export default function App() {
   const openFile = async (f: File) => {
     const b = new Uint8Array(await f.arrayBuffer());
     if (f.name.endsWith(".json")) {
-      try { const d = JSON.parse(new TextDecoder().decode(b)); if (!Array.isArray(d.pages) || !d.pages.length) throw new Error("no pages"); setDesign(d); setPage(0); setSel(null); addLog(`opened ${f.name}`); }
+      try { const d = JSON.parse(new TextDecoder().decode(b)); if (!Array.isArray(d.pages) || !d.pages.length) throw new Error("no pages"); setDesign(d); setBase(JSON.stringify(d), f.name); setPage(0); setSel(null); addLog(`opened ${f.name}`); }
       catch (e) { setStatus({ ok: false, text: `${f.name}: ${(e as Error).message}` }); }
     } else if (/\.(ttf|otf|png|jpe?g|gif|bmp)$/i.test(f.name)) {
       try {
@@ -467,6 +475,8 @@ export default function App() {
       {/* ---------------- top bar */}
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <GalleryButton />
+        <ResetButton dirty={!!base && !!design && designJson !== base.json} name={base?.name ?? ""}
+          onReset={() => { if (!base) return; setDesign(JSON.parse(base.json)); setPage(0); setSel(null); addLog(`reset to ${base.name}`); }} />
         <div className="flex items-baseline gap-2 pr-2">
           <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
           <BoardSwitch board="nc28" />

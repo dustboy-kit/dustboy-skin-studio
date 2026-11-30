@@ -483,7 +483,7 @@ static int page_index(const char *id) {
 }
 static void go_page(int i) {
   show_page(i);
-  int to = (int) jnum(page_node[i], "timeout_ms", 0, 0, 600000);
+  int to = page_node[i] < 0 ? 4000 : (int) jnum(page_node[i], "timeout_ms", 0, 0, 600000);   /* <0: the engine's own wake page */
   if (i > 0 && to > 0) { page_timer = lv_timer_create(page_timeout, (uint32_t) to, NULL); lv_timer_set_repeat_count(page_timer, 1); }
 }
 
@@ -612,6 +612,51 @@ static void sponsor_badge(lv_obj_t *page) {
   lv_obj_center(img);
 }
 
+/* ------------------------------------------------------------------ default wake page
+ * "Dust Boy" must always answer on screen. A design without a show_on:"wake" page gets this one:
+ * a card in the colour of the air, "สวัสดี!" and the PM2.5, then home after 4 s. */
+static lv_obj_t *dw_card, *dw_hi, *dw_pm;
+static void default_wake_build(lv_obj_t *screen) {
+  lv_obj_t *scr = lv_obj_create(screen);
+  lv_obj_remove_style_all(scr);
+  lv_obj_set_size(scr, lv_pct(100), lv_pct(100));
+  lv_obj_remove_flag(scr, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_add_flag(scr, LV_OBJ_FLAG_HIDDEN);
+  lv_obj_set_style_bg_color(scr, lv_color_hex(0x111316), 0);
+  lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
+  dw_card = lv_obj_create(scr);
+  lv_obj_remove_style_all(dw_card);
+  lv_obj_set_size(dw_card, 280, 164);
+  lv_obj_align(dw_card, LV_ALIGN_CENTER, 0, 18);
+  lv_obj_set_style_radius(dw_card, 18, 0);
+  lv_obj_set_style_bg_opa(dw_card, LV_OPA_COVER, 0);
+  lv_obj_remove_flag(dw_card, LV_OBJ_FLAG_SCROLLABLE);
+  lv_obj_remove_flag(dw_card, LV_OBJ_FLAG_CLICKABLE);
+  const lv_font_t *big = skin_font("kanit600.ttf", 34), *small = skin_font("kanit500.ttf", 17);
+  dw_hi = lv_label_create(dw_card);
+  lv_obj_set_style_text_font(dw_hi, big, 0);
+  lv_obj_set_style_text_color(dw_hi, lv_color_hex(0x172326), 0);
+  lv_label_set_text(dw_hi, big == LV_FONT_DEFAULT ? "Hi!" : "สวัสดี!");   /* no Thai font in this design: English */
+  lv_obj_align(dw_hi, LV_ALIGN_CENTER, 0, -22);
+  dw_pm = lv_label_create(dw_card);
+  lv_obj_set_style_text_font(dw_pm, small, 0);
+  lv_obj_set_style_text_color(dw_pm, lv_color_hex(0x172326), 0);
+  lv_label_set_text(dw_pm, "");
+  lv_obj_align(dw_pm, LV_ALIGN_CENTER, 0, 30);
+  sponsor_badge(scr);
+  pages[page_n] = scr; page_node[page_n] = -1;
+  wake_page = page_n++;
+}
+static void default_wake_refresh(void) {
+  if (!dw_card) return;
+  int b = cur_band();
+  lv_obj_set_style_bg_color(dw_card, lv_color_hex(b < 0 ? 0xC9D3D6 : band_color[b]), 0);
+  char out[64];
+  render_text(isnan(st->num[NC28_K_PM25]) ? "" : "PM2.5  {pm25}  \xC2\xB5g/m\xC2\xB3", out, sizeof(out));
+  lv_label_set_text(dw_pm, out);
+}
+
 static void error_screen(lv_obj_t *scr) {
   lv_obj_clean(scr);
   lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
@@ -655,6 +700,7 @@ void ui_create(lv_obj_t *screen) {
     sponsor_badge(scr);   /* last child: on top of everything the design drew */
   }
   if (!err[0] && page_n == 0) fail("design has no pages", "");
+  if (!err[0] && wake_page < 0 && page_n < PAGE_MAX) default_wake_build(screen);
   if (err[0]) { error_screen(screen); return; }
   page_shown = 0;
   for (int i = 0; i < bind_n; i++) apply(&binds[i]);
@@ -666,7 +712,7 @@ void ui_update(const nc28_state_t *s, uint32_t changed) {
 }
 
 void ui_event(int ev) {
-  if (ev == NC28_EV_WAKE && wake_page >= 0) go_page(wake_page);
+  if (ev == NC28_EV_WAKE && wake_page >= 0) { if (page_node[wake_page] < 0) default_wake_refresh(); go_page(wake_page); }
   else if (ev == NC28_EV_HOME) show_page(0);
 }
 
@@ -711,6 +757,7 @@ void engine_reset(uint8_t *new_bundle) {
   err[0] = 0; crc_checked = 0; asset_n = 0; design_src = NULL; design_len = 0;
   root = -1; parsed = 0; jn_count = 0; js_len = 0;
   bind_n = widget_n = page_n = 0; wake_page = -1; page_shown = 0;
+  dw_card = dw_hi = dw_pm = NULL;
   memcpy(band_color, band_color0, sizeof(band_color));
   memcpy(band_lim, band_lim0, sizeof(band_lim));
   for (int i = 0; i < 5; i++) { band_th[i] = band_th0[i]; band_en[i] = band_en0[i]; }
