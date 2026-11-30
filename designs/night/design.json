@@ -1,0 +1,498 @@
+{
+ "abi": 1,
+ "name": "night",
+ "version": "0.1.0",
+ "author": "DustBoy",
+ "title": "Night (native demo)",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "disc": "#0E1517",
+  "ink": "#22343A",
+  "pill": "#1F3B40",
+  "rule": "#2A3A3E",
+  "caption": "#8FA3A8",
+  "ap": "#FFA200"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "$disc",
+   "widgets": [
+    {
+     "type": "image",
+     "id": "logos",
+     "x": 8,
+     "y": 8,
+     "src": "logos.png"
+    },
+    {
+     "type": "box",
+     "id": "settings",
+     "x": 128,
+     "y": 8,
+     "w": 104,
+     "h": 32,
+     "radius": 8,
+     "bg": "$ink",
+     "pressed_bg": "$pill",
+     "on_click": "settings",
+     "ext_click": 6,
+     "children": [
+      {
+       "type": "text",
+       "x": 14,
+       "y": 0,
+       "font": "mdi.ttf",
+       "size": 14,
+       "text": "󰒓",
+       "color": "#F9F6ED",
+       "align": "left-mid"
+      },
+      {
+       "type": "text",
+       "x": 34,
+       "y": 0,
+       "font": "kanit400.ttf",
+       "size": 15,
+       "text": "{device}",
+       "color": "#F9F6ED",
+       "align": "left-mid"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "time_pill",
+     "x": 240,
+     "y": 8,
+     "w": 72,
+     "h": 32,
+     "radius": 8,
+     "bg": "$pill",
+     "when": [
+      {
+       "if": "wifi==2",
+       "bg": "$ap"
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit600.ttf",
+       "size": 17,
+       "text": "{clock}",
+       "color": "#F9F6ED",
+       "align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "hero",
+     "x": 8,
+     "y": 52,
+     "w": 184,
+     "h": 132,
+     "radius": 12,
+     "bg": "band",
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 6,
+       "font": "kanit600.ttf",
+       "size": 17,
+       "text": "PM2.5",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 14,
+       "font": "kanit600.ttf",
+       "size": 72,
+       "text": "{pm25}",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": 127,
+       "y": 60,
+       "font": "kanit400.ttf",
+       "size": 15,
+       "text": "µg/m³",
+       "color": "#172326"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 94,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": "{band_th}",
+       "color": "#172326"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "side",
+     "x": 200,
+     "y": 52,
+     "w": 112,
+     "h": 132,
+     "radius": 12,
+     "bg": "$pill",
+     "children": [
+      {
+       "type": "text",
+       "x": 16,
+       "y": 10,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "PM10",
+       "color": "#F9F6ED"
+      },
+      {
+       "type": "text",
+       "x": 16,
+       "y": 22,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": "{pm10}",
+       "color": "#F9F6ED"
+      },
+      {
+       "type": "text",
+       "x": 58,
+       "y": 34,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "µg/m³",
+       "color": "#F9F6ED"
+      },
+      {
+       "type": "box",
+       "x": 16,
+       "y": 59,
+       "w": 80,
+       "h": 2,
+       "bg": "$rule"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 72,
+       "font": "mdi.ttf",
+       "size": 20,
+       "text": "󰔏",
+       "color": "#F9F6ED"
+      },
+      {
+       "type": "text",
+       "x": -14,
+       "y": 64,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": "{temp} °C",
+       "color": "#F9F6ED",
+       "align": "top-right"
+      },
+      {
+       "type": "text",
+       "x": 14,
+       "y": 104,
+       "font": "mdi.ttf",
+       "size": 20,
+       "text": "󰖎",
+       "color": "#F9F6ED"
+      },
+      {
+       "type": "text",
+       "x": -14,
+       "y": 96,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": "{hum} %",
+       "color": "#F9F6ED",
+       "align": "top-right"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "band1",
+     "x": 8,
+     "y": 192,
+     "w": 56,
+     "h": 40,
+     "radius": 6,
+     "bg": "band1",
+     "border_color": "#172326",
+     "when": [
+      {
+       "if": "band==1",
+       "y": 188,
+       "h": 44,
+       "border_w": 2
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "Excellent",
+       "color": "#172326",
+       "align": "center",
+       "text_align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "band2",
+     "x": 68,
+     "y": 192,
+     "w": 48,
+     "h": 40,
+     "radius": 6,
+     "bg": "band2",
+     "border_color": "#172326",
+     "when": [
+      {
+       "if": "band==2",
+       "y": 188,
+       "h": 44,
+       "border_w": 2
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "Good",
+       "color": "#172326",
+       "align": "center",
+       "text_align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "band3",
+     "x": 120,
+     "y": 192,
+     "w": 64,
+     "h": 40,
+     "radius": 6,
+     "bg": "band3",
+     "border_color": "#172326",
+     "when": [
+      {
+       "if": "band==3",
+       "y": 188,
+       "h": 44,
+       "border_w": 2
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "Moderate",
+       "color": "#172326",
+       "align": "center",
+       "text_align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "band4",
+     "x": 188,
+     "y": 192,
+     "w": 64,
+     "h": 40,
+     "radius": 6,
+     "bg": "band4",
+     "border_color": "#172326",
+     "when": [
+      {
+       "if": "band==4",
+       "y": 188,
+       "h": 44,
+       "border_w": 2
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "Unhealthy",
+       "color": "#172326",
+       "align": "center",
+       "text_align": "center"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "band5",
+     "x": 256,
+     "y": 192,
+     "w": 56,
+     "h": 40,
+     "radius": 6,
+     "bg": "band5",
+     "border_color": "#172326",
+     "when": [
+      {
+       "if": "band==5",
+       "y": 188,
+       "h": 44,
+       "border_w": 2
+      }
+     ],
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "font": "kanit500.ttf",
+       "size": 11,
+       "text": "Very\nUnhealthy",
+       "color": "#172326",
+       "align": "center",
+       "text_align": "center"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "$disc",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "box",
+     "id": "hi_card",
+     "align": "center",
+     "x": 0,
+     "y": 0,
+     "w": 288,
+     "h": 176,
+     "radius": 16,
+     "bg": "band",
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 22,
+       "font": "mdi.ttf",
+       "size": 20,
+       "text": "󰩫",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 56,
+       "font": "kanit600.ttf",
+       "size": 22,
+       "text": "สวัสดีครับ!",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 92,
+       "font": "kanit400.ttf",
+       "size": 15,
+       "text": "ได้ยินแล้ว",
+       "color": "#172326",
+       "align": "top-mid"
+      },
+      {
+       "type": "text",
+       "x": 0,
+       "y": 124,
+       "font": "kanit600.ttf",
+       "size": 17,
+       "text": "PM2.5  {pm25}  µg/m³",
+       "color": "#172326",
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "nodata",
+         "text": ""
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -10,
+     "font": "kanit500.ttf",
+     "size": 11,
+     "text": "{device}",
+     "color": "$caption",
+     "align": "bottom-mid"
+    }
+   ]
+  }
+ ]
+}

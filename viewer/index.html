@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NC28 skin viewer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#10191b; --panel:#19282c; --line:#2f4246; --text:#f6f5ec; --muted:#9fb0ab; --accent:#84c7a6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display:flex; gap:12px; align-items:baseline; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .info { color:var(--muted); font-size:13px; }
+  main { display:grid; grid-template-columns: auto 1fr; gap:20px; padding:20px; align-items:start; }
+  .screens { display:flex; flex-wrap:wrap; gap:16px; }
+  figure { margin:0; }
+  figcaption { color:var(--muted); font-size:12px; margin:0 0 6px; }
+  canvas.scr { width:640px; height:480px; image-rendering:pixelated; border-radius:6px; display:block; background:#000; }
+  canvas#skin { cursor:pointer; outline:1px solid var(--line); }
+  aside { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px; min-width:300px; max-width:380px; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:14px 0 8px; font-weight:600; }
+  aside h2:first-child { margin-top:0; }
+  .row { display:flex; gap:8px; align-items:center; margin:6px 0; }
+  .row label { width:82px; color:var(--muted); font-size:13px; }
+  .row input[type=range] { flex:1; }
+  .row output { width:44px; text-align:right; font-variant-numeric:tabular-nums; }
+  button, select, input[type=text] { background:#22353a; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 9px; font:inherit; font-size:13px; }
+  button:hover { border-color:var(--accent); }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  #log { font:12px/1.4 ui-monospace, Menlo, monospace; color:var(--muted); max-height:120px; overflow:auto; white-space:pre-wrap; }
+  #assets { font:12px/1.5 ui-monospace, Menlo, monospace; color:var(--muted); }
+  #stats { font:12px/1.5 ui-monospace, Menlo, monospace; }
+  .drop { border:1px dashed var(--line); border-radius:6px; padding:10px; color:var(--muted); font-size:12px; text-align:center; }
+  .drop.over { border-color:var(--accent); color:var(--text); }
+  .err { color:#f49b88; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NC28 skin viewer</h1>
+  <span class="info" id="info">loading…</span>
+</header>
+<main>
+  <div class="screens">
+    <figure><figcaption>skin (.wasm) — 320×240 shown 2×, click = finger</figcaption><canvas id="skin" class="scr" width="320" height="240"></canvas></figure>
+    <figure id="refbox" hidden><figcaption id="refcap">original firmware (docs/proof)</figcaption><canvas id="ref" class="scr" width="320" height="240"></canvas></figure>
+    <figure id="diffbox" hidden><figcaption>difference ×4</figcaption><canvas id="diff" class="scr" width="320" height="240"></canvas></figure>
+  </div>
+  <aside>
+    <h2>Skin</h2>
+    <div class="row"><select id="skinsel"></select><button id="reload">Reload</button></div>
+    <div class="drop" id="drop">drop a <b>.skin.wasm</b> here, or <input type="file" id="file" accept=".wasm"></div>
+
+    <h2>States (same values as the firmware proof tour)</h2>
+    <div class="btns" id="presets"></div>
+
+    <h2>Sensors</h2>
+    <div class="row"><label>PM2.5</label><input type="range" id="pm25" min="0" max="200" step="1"><output></output></div>
+    <div class="row"><label>PM10</label><input type="range" id="pm10" min="0" max="250" step="1"><output></output></div>
+    <div class="row"><label>Temp °C</label><input type="range" id="temp" min="0" max="45" step="0.1"><output></output></div>
+    <div class="row"><label>Humidity</label><input type="range" id="hum" min="0" max="100" step="1"><output></output></div>
+    <div class="row"><label>Wi-Fi</label>
+      <select id="wifi"><option value="1">connected</option><option value="0">down (countdown)</option><option value="2">hotspot (AP)</option></select>
+      <input type="text" id="countdown" value="42" size="3" title="hotspot countdown, s"></div>
+    <div class="row"><label>Clock</label><input type="text" id="clock" placeholder="live" size="6"><input type="text" id="device" value="NC-901" size="8"></div>
+    <div class="btns"><button id="wake">Wake word (hi)</button><button id="home">Home</button><button id="nodata">No data</button></div>
+
+    <h2>Compare</h2>
+    <div class="row"><select id="refsel"><option value="">— off —</option></select></div>
+    <div id="stats"></div>
+
+    <h2>Packed in this skin</h2>
+    <div id="assets"></div>
+    <h2>Actions from the skin</h2>
+    <div id="log"></div>
+  </aside>
+</main>
+<script>
+"use strict";
+const W = 320, H = 240;
+const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9 };
+const S = { DEVICE: 0, VERSION: 1, IP: 2 };
+const EV = { HOME: 1, WAKE: 2 };
+const ACT = { 1: "SETTINGS (host opens its Wi-Fi page)", 2: "CLICK (host plays click.wav)" };
+
+// Firmware proof tour (23-nc-s3-28/sim/nc28-sim.yml): same values, same reference shot.
+const PRESETS = [
+  { id: "01-home-excellent",     label: "Excellent",  pm25: 9,   pm10: 13,  temp: 29.4, hum: 71, wifi: 1, clock: "23:18" },
+  { id: "02-home-good",          label: "Good",       pm25: 21,  pm10: 29,  temp: 30.2, hum: 68, wifi: 1, clock: "23:18" },
+  { id: "03-home-moderate",      label: "Moderate",   pm25: 33,  pm10: 46,  temp: 31.0, hum: 65, wifi: 1, clock: "23:18" },
+  { id: "04-home-unhealthy",     label: "Unhealthy",  pm25: 58,  pm10: 81,  temp: 32.1, hum: 62, wifi: 1, clock: "23:19" },
+  { id: "05-home-very-unhealthy",label: "Very unh.",  pm25: 112, pm10: 157, temp: 33.0, hum: 59, wifi: 1, clock: "23:19" },
+  { id: "06-home-wifi-countdown",label: "Wi-Fi 42s",  pm25: 33,  pm10: 46,  temp: 31.0, hum: 65, wifi: 0, countdown: 42 },
+  { id: "07a-home-ap-blink",     label: "Hotspot",    pm25: 33,  pm10: 46,  temp: 31.0, hum: 65, wifi: 2 },
+  { id: "14-wake-word-hi",       label: "Hi page",    pm25: 33,  pm10: 46,  temp: 31.0, hum: 65, wifi: 1, wake: true },
+];
+const SKINS = ["classic", "classic-studio", "engine"];
+
+const $ = (id) => document.getElementById(id);
+const cv = $("skin"), ctx = cv.getContext("2d");
+const img = ctx.createImageData(W, H);
+let ex = null, last = 0, acc = 0, frames = 0, tickMs = 0;
+
+function log(s) { const l = $("log"); l.textContent = (new Date().toLocaleTimeString() + "  " + s + "\n" + l.textContent).slice(0, 4000); }
+function cstr(ptr) {
+  if (!ptr) return "";
+  const m = new Uint8Array(ex.memory.buffer); let e = ptr; while (m[e]) e++;
+  return new TextDecoder().decode(m.subarray(ptr, e));
+}
+function setStr(key, s) {
+  const p = ex.skin_strbuf(); const b = new TextEncoder().encode(s).slice(0, 63);
+  const m = new Uint8Array(ex.memory.buffer); m.set(b, p); m[p + b.length] = 0;
+  ex.skin_set_str(key);
+}
+function num(key, v) { if (ex) ex.skin_set_num(key, v); }
+
+async function loadSkin(bytes, name) {
+  const mod = await WebAssembly.compile(bytes);
+  // A skin should import nothing; stub anything it does import so foreign builds still load.
+  const imports = {}, wanted = WebAssembly.Module.imports(mod);
+  for (const i of wanted) { imports[i.module] ??= {}; if (i.kind === "function") imports[i.module][i.name] = () => 0; }
+  const inst = await WebAssembly.instantiate(mod, imports);
+  const e = inst.exports;
+  if (e._initialize) e._initialize();
+  if (typeof e.skin_abi !== "function" || e.skin_abi() !== 1) throw new Error("not an NC28 skin (skin_abi != 1)");
+  ex = e;
+  const info = JSON.parse(cstr(e.skin_info()));
+  const t0 = performance.now();
+  if (e.skin_init(W, H) !== 0) throw new Error("skin_init failed");
+  const initMs = performance.now() - t0;
+  $("info").textContent = `${info.title || info.name} · v${info.version} · by ${info.author} · ${name} · ${(bytes.byteLength / 1024).toFixed(0)} KB · ${wanted.length} imports · init ${initMs.toFixed(1)} ms`;
+  const n = e.skin_asset_count();
+  let a = "";
+  for (let k = 0; k < n; k++) a += cstr(e.skin_asset_name(k)).padEnd(18) + (e.skin_asset_size(k) / 1024).toFixed(1).padStart(7) + " KB\n";
+  $("assets").textContent = a || "(none)";
+  pushAll();
+  frame(true);
+}
+
+function pushAll() {
+  if (!ex) return;
+  for (const id of ["pm25", "pm10", "temp", "hum"]) { const el = $(id); el.nextElementSibling.textContent = el.value; }
+  if ($("nodata").dataset.on === "1") { for (const k of [K.PM25, K.PM10, K.TEMP, K.HUM]) num(k, NaN); }
+  else { num(K.PM25, +$("pm25").value); num(K.PM10, +$("pm10").value); num(K.TEMP, +$("temp").value); num(K.HUM, +$("hum").value); }
+  num(K.WIFI, +$("wifi").value); num(K.AP_COUNTDOWN, +$("countdown").value || 0); num(K.RSSI, -55);
+  setStr(S.DEVICE, $("device").value); setStr(S.VERSION, "v26.11.28-web");
+  pushClock();
+}
+function pushClock() {
+  const c = $("clock").value.trim(); let h, m;
+  if (/^\d{1,2}:\d{2}$/.test(c)) [h, m] = c.split(":").map(Number); else { const d = new Date(); h = d.getHours(); m = d.getMinutes(); }
+  num(K.HOUR, h); num(K.MINUTE, m);
+}
+
+function blit(x1, y1, x2, y2) {
+  const fb = new Uint16Array(ex.memory.buffer, ex.skin_fb(), W * H), d = img.data;
+  for (let y = y1; y <= y2; y++) for (let x = x1; x <= x2; x++) {
+    const v = fb[y * W + x], o = (y * W + x) * 4;
+    const r = v >> 11, g = (v >> 5) & 63, b = v & 31;
+    d[o] = (r << 3) | (r >> 2); d[o + 1] = (g << 2) | (g >> 4); d[o + 2] = (b << 3) | (b >> 2); d[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0, x1, y1, x2 - x1 + 1, y2 - y1 + 1);
+}
+
+function frame(force) {
+  if (!ex) return;
+  const now = performance.now(); acc += last ? now - last : 0; last = now;
+  const dt = Math.floor(acc); acc -= dt;
+  const t0 = performance.now();
+  ex.skin_tick(dt);
+  const r = new Int32Array(ex.memory.buffer, ex.skin_dirty_rect(), 4);
+  if (r[2] >= r[0]) { blit(r[0], r[1], r[2], r[3]); frames++; if ($("refsel").value) compare(); }
+  else if (force) blit(0, 0, W - 1, H - 1);
+  tickMs = performance.now() - t0;
+  let a; while ((a = ex.skin_action())) log(ACT[a] || "action " + a);
+}
+// setTimeout, not requestAnimationFrame: rAF stalls in background / headless tabs and LVGL timers stop.
+setInterval(frame, 30);
+setInterval(() => { if (ex && !$("clock").value.trim()) pushClock(); }, 5000);
+
+// ---- touch
+let down = false;
+function touch(ev, pressed) {
+  if (!ex) return;
+  const b = cv.getBoundingClientRect();
+  const x = Math.max(0, Math.min(W - 1, Math.round((ev.clientX - b.left) * W / b.width)));
+  const y = Math.max(0, Math.min(H - 1, Math.round((ev.clientY - b.top) * H / b.height)));
+  ex.skin_touch(x, y, pressed ? 1 : 0);
+}
+cv.addEventListener("pointerdown", (e) => { down = true; cv.setPointerCapture(e.pointerId); touch(e, true); });
+cv.addEventListener("pointermove", (e) => { if (down) touch(e, true); });
+cv.addEventListener("pointerup", (e) => { down = false; touch(e, false); });
+
+// ---- compare with the original firmware screenshots (sim/proof.sh: 2x window, title bar on top)
+const refImg = new Image(); let refData = null;
+function loadRef(id) {
+  $("refbox").hidden = $("diffbox").hidden = !id; refData = null; $("stats").textContent = "";
+  if (!id) return;
+  refImg.onload = () => {
+    const rc = $("ref").getContext("2d", { willReadFrequently: true });
+    rc.imageSmoothingQuality = "high";
+    rc.drawImage(refImg, 0, refImg.height - 480, 640, 480, 0, 0, W, H);   // screen = bottom 640x480
+    refData = rc.getImageData(0, 0, W, H).data;
+    $("refcap").textContent = "original firmware · docs/proof/" + id + ".png";
+    compare();
+  };
+  refImg.src = "../docs/proof/" + id + ".png";
+}
+function compare() {
+  if (!refData) return;
+  const a = ctx.getImageData(0, 0, W, H).data, dc = $("diff").getContext("2d"), out = dc.createImageData(W, H);
+  let sum = 0, off = 0;
+  for (let i = 0; i < a.length; i += 4) {
+    const dr = Math.abs(a[i] - refData[i]), dg = Math.abs(a[i + 1] - refData[i + 1]), db = Math.abs(a[i + 2] - refData[i + 2]);
+    const m = Math.max(dr, dg, db); sum += (dr + dg + db) / 3; if (m > 64) off++;
+    out.data[i] = Math.min(255, m * 4); out.data[i + 1] = Math.min(255, m * 4 * 0.45); out.data[i + 2] = 0; out.data[i + 3] = 255;
+  }
+  dc.putImageData(out, 0, 0);
+  const px = W * H;
+  $("stats").innerHTML = `mean |Δ| ${(sum / px).toFixed(2)} / 255<br>pixels off by &gt;64: ${off} (${(100 * off / px).toFixed(2)} %)<br>` +
+    `<span style="color:var(--muted)">reference is a macOS screenshot (colour-managed, 2× scaled), so 0 is not reachable</span>`;
+}
+
+// ---- controls
+function applyPreset(p, setRef) {
+  $("nodata").dataset.on = "0";
+  $("pm25").value = p.pm25; $("pm10").value = p.pm10; $("temp").value = p.temp; $("hum").value = p.hum;
+  $("wifi").value = p.wifi; $("countdown").value = p.countdown ?? 42; $("clock").value = p.clock ?? "";
+  pushAll();
+  if (ex) ex.skin_event(p.wake ? EV.WAKE : EV.HOME);
+  if (setRef) { $("refsel").value = p.id; loadRef(p.id); }
+}
+for (const p of PRESETS) {
+  const b = document.createElement("button"); b.textContent = p.label; b.onclick = () => applyPreset(p, !!$("refsel").value || true);
+  $("presets").appendChild(b);
+  const o = document.createElement("option"); o.value = p.id; o.textContent = p.id; $("refsel").appendChild(o);
+}
+for (const id of ["pm25", "pm10", "temp", "hum", "wifi", "countdown", "clock", "device"]) $(id).addEventListener("input", pushAll);
+$("wake").onclick = () => ex && ex.skin_event(EV.WAKE);
+$("home").onclick = () => ex && ex.skin_event(EV.HOME);
+$("nodata").onclick = () => { $("nodata").dataset.on = $("nodata").dataset.on === "1" ? "0" : "1"; pushAll(); };
+$("refsel").onchange = () => loadRef($("refsel").value);
+
+async function fetchSkin(name) {
+  try {
+    const r = await fetch("../dist/" + name + ".skin.wasm", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status + " " + r.statusText);
+    await loadSkin(await r.arrayBuffer(), name + ".skin.wasm");
+  } catch (e) { $("info").innerHTML = `<span class="err">${name}: ${e.message}</span>`; }
+}
+for (const s of SKINS) { const o = document.createElement("option"); o.value = s; o.textContent = s; $("skinsel").appendChild(o); }
+$("skinsel").onchange = () => fetchSkin($("skinsel").value);
+$("reload").onclick = () => fetchSkin($("skinsel").value);
+async function fromFile(f) { try { await loadSkin(await f.arrayBuffer(), f.name); } catch (e) { $("info").innerHTML = `<span class="err">${f.name}: ${e.message}</span>`; } }
+$("file").onchange = (e) => e.target.files[0] && fromFile(e.target.files[0]);
+const drop = $("drop");
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); e.dataTransfer.files[0] && fromFile(e.dataTransfer.files[0]); };
+
+// URL: ?skin=classic&state=03-home-moderate&compare=1
+const q = new URLSearchParams(location.search);
+(async () => {
+  const s = q.get("skin") || "classic"; $("skinsel").value = s;
+  await fetchSkin(s);
+  const p = PRESETS.find((p) => p.id === q.get("state")) || PRESETS[2];
+  applyPreset(p, q.get("compare") !== "0");
+})();
+</script>
+</body>
+</html>

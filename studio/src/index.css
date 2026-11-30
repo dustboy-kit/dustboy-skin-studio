@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* UI face = the device face. Served from the classic design's own assets. */
+@font-face { font-family: "Kanit"; font-weight: 400; src: url("../../designs/classic/assets/kanit400.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Kanit"; font-weight: 500; src: url("../../designs/classic/assets/kanit500.ttf") format("truetype"); font-display: swap; }
+@font-face { font-family: "Kanit"; font-weight: 600; src: url("../../designs/classic/assets/kanit600.ttf") format("truetype"); font-display: swap; }
+
+@theme {
+  --font-sans: "Kanit", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* NC28 tokens, deepened for a workbench */
+  --color-well: #0d1517;
+  --color-ground: #121c1f;
+  --color-panel: #19282c;
+  --color-raise: #22353a;
+  --color-line: #2f4246;
+  --color-line-strong: #3d5054;
+  --color-ink: #f6f5ec;
+  --color-mute: #a9b8b3;
+  --color-faint: #8a9b96;
+  --color-ok: #84c7a6;
+  --color-bad: #f49b88;
+  --color-warn: #ffd166;
+  --color-paper: #f9f6ed;
+}
+
+/* Themes: same roles, different light. Default = graphite (neutral) with the Air4Thai blue accent. */
+[data-theme="graphite"] {
+  --color-well: #0b0c0e; --color-ground: #111316; --color-panel: #17191d; --color-raise: #20232a;
+  --color-line: #2a2e36; --color-line-strong: #3a3f4a; --color-ink: #eef0f3; --color-mute: #a7adb8; --color-faint: #8b919c;
+  --color-ok: #3bccff; --color-bad: #ff7a6b; --color-warn: #ffd166;
+}
+[data-theme="ocean"] {
+  --color-well: #070c16; --color-ground: #0b1220; --color-panel: #101a2c; --color-raise: #182338;
+  --color-line: #22304a; --color-line-strong: #31415f; --color-ink: #eaf1fb; --color-mute: #a3b3cb; --color-faint: #8494ad;
+  --color-ok: #5eead4; --color-bad: #fb7185; --color-warn: #fcd34d;
+}
+[data-theme="paper"] {
+  --color-well: #e9e4d6; --color-ground: #f3efe4; --color-panel: #faf7ef; --color-raise: #efe9da;
+  --color-line: #ddd5c2; --color-line-strong: #c9bfa8; --color-ink: #172326; --color-mute: #4f5d60; --color-faint: #66706f;
+  --color-ok: #0b6e78; --color-bad: #b4362a; --color-warn: #8a6100;
+}
+[data-theme="paper"] .text-well { color: #faf7ef; }
+
+html, body, #root { height: 100%; }
+body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
+::selection { background: color-mix(in oklab, var(--color-ok) 40%, transparent); color: var(--color-ink); }
+* { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+:focus-visible { outline: 2px solid var(--color-ok); outline-offset: 1px; }
+input, select, textarea { caret-color: var(--color-ok); }
+.num { font-variant-numeric: tabular-nums; }
+input[type="range"] { accent-color: var(--color-ok); }

@@ -1,0 +1,119 @@
+// Main-thread side of the sandbox: one Worker per skin, every request on a deadline.
+// A call over budget (infinite loop) => the Worker is terminated and the skin is unloaded.
+import { checkSkin, LIMITS } from "./skinfile";
+import SkinWorker from "./skin.worker.ts?worker";
+
+export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9 } as const;
+export const S = { DEVICE: 0, VERSION: 1, IP: 2 } as const;
+export const EV = { HOME: 1, WAKE: 2 } as const;
+
+export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; countdown: number; clock: string; device: string; nodata: boolean };
+export type Frame = { x: number; y: number; w: number; h: number; rgba: ArrayBuffer };
+export type Ready = { info: Record<string, string>; initMs: number; assets: { name: string; size: number }[] };
+
+export function simValues(s: SimState): [number, number][] {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s.clock.trim());
+  const now = new Date();
+  return [
+    [K.PM25, s.nodata ? NaN : s.pm25], [K.PM10, s.nodata ? NaN : s.pm10], [K.TEMP, s.nodata ? NaN : s.temp], [K.HUM, s.nodata ? NaN : s.hum],
+    [K.WIFI, s.wifi], [K.AP_COUNTDOWN, s.countdown], [K.RSSI, -55],
+    [K.HOUR, m ? +m[1] : now.getHours()], [K.MINUTE, m ? +m[2] : now.getMinutes()],
+  ];
+}
+
+export class SkinHost {
+  private w: Worker | null = null;
+  private seq = 0;
+  private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: number }>();
+  onFail: (reason: string) => void = () => {};
+
+  private spawn() {
+    this.kill();
+    const w = new SkinWorker();
+    w.onmessage = (e) => {
+      const m = e.data, p = this.pending.get(m.id);
+      if (m.t === "fail") { this.fail(m.reason); return; }
+      if (p) { clearTimeout(p.timer); this.pending.delete(m.id); p.resolve(m); }
+    };
+    w.onerror = (e) => { e.preventDefault(); this.fail(`worker error: ${e.message}`); };
+    this.w = w;
+  }
+  private fail(reason: string) {
+    for (const p of this.pending.values()) { clearTimeout(p.timer); p.reject(new Error(reason)); }
+    this.pending.clear();
+    this.kill();
+    this.onFail(reason);
+  }
+  kill() { this.w?.terminate(); this.w = null; }
+  get alive() { return this.w !== null; }
+
+  private call<T>(msg: any, budget: number, transfer: Transferable[] = []): Promise<T> {
+    if (!this.w) return Promise.reject(new Error("no skin loaded"));
+    const id = ++this.seq;
+    return new Promise<T>((resolve, reject) => {
+      const timer = window.setTimeout(() => this.fail(`${msg.t} took longer than ${budget} ms (stopped)`), budget);
+      this.pending.set(id, { resolve, reject, timer });
+      this.w!.postMessage({ ...msg, id }, transfer);
+    });
+  }
+  private send(msg: any) { this.w?.postMessage(msg); }
+  private fresh = false;   // first tick after a load rasterises every glyph: it gets the init budget
+
+  /** load a compiled module (optionally the engine + a design bundle). Static checks first. */
+  async load(module: WebAssembly.Module, bytes: Uint8Array | null, bundle?: Uint8Array): Promise<Ready> {
+    if (bytes) {
+      const c = checkSkin(bytes);
+      if (!c.ok) throw new Error(c.problems.join("; "));
+    }
+    this.spawn();
+    this.fresh = true;
+    return this.call<Ready>({ t: "load", module, bundle }, LIMITS.budgetInitMs + 2000);
+  }
+  setSim(s: SimState) {
+    for (const [k, v] of simValues(s)) this.send({ t: "num", k, v });
+    this.send({ t: "str", k: S.DEVICE, s: s.device });
+    this.send({ t: "str", k: S.VERSION, s: "v-studio" });
+  }
+  event(ev: number) { this.send({ t: "event", ev }); }
+  page(i: number) { this.send({ t: "page", i }); }
+  touch(x: number, y: number, p: boolean) { this.send({ t: "touch", x, y, p }); }
+  tick(dt: number, full = false, geom = false) {
+    // a full or first frame rasterises glyphs (a new page, a reload): it gets the init budget, like skin_init
+    const first = this.fresh; this.fresh = false;
+    return this.call<{ f: Frame | null; ms: number; actions: number[]; geom: number[] | null }>({ t: "tick", dt, full, geom }, full || first ? LIMITS.budgetInitMs : LIMITS.budgetCallMs);
+  }
+}
+
+/** The acceptance run a device does before it stores a skin: every key, both events, 60 frames. */
+export async function dryRun(module: WebAssembly.Module, bytes: Uint8Array): Promise<{ ok: boolean; report: string[] }> {
+  const report: string[] = [];
+  const c = checkSkin(bytes);
+  report.push(`static checks: ${c.ok ? "pass" : "FAIL"}`);
+  if (!c.ok) return { ok: false, report: [...report, ...c.problems.map((p) => "  " + p)] };
+  const h = new SkinHost();
+  let failed = "";
+  h.onFail = (r) => { failed = r; };
+  try {
+    const r = await h.load(module, bytes);
+    report.push(`init ${r.initMs.toFixed(1)} ms (budget ${LIMITS.budgetInitMs})`);
+    const states: SimState[] = [
+      { pm25: 9, pm10: 13, temp: 29.4, hum: 71, wifi: 1, countdown: 42, clock: "23:18", device: "NC-901", nodata: false },
+      { pm25: 112, pm10: 157, temp: 33, hum: 59, wifi: 0, countdown: 42, clock: "", device: "NC-901", nodata: false },
+      { pm25: 33, pm10: 46, temp: 31, hum: 65, wifi: 2, countdown: 0, clock: "", device: "NC-901", nodata: true },
+    ];
+    let worst = 0;
+    for (let i = 0; i < LIMITS.dryRunFrames; i++) {
+      if (i % 20 === 0) h.setSim(states[i / 20]);
+      if (i === 25) h.event(EV.WAKE);
+      if (i === 45) h.event(EV.HOME);
+      const t = await h.tick(30, i === 0);
+      worst = Math.max(worst, t.ms);
+    }
+    report.push(`${LIMITS.dryRunFrames} frames, worst ${worst.toFixed(1)} ms (budget ${LIMITS.budgetCallMs})`);
+    h.kill();
+    return { ok: true, report: [...report, "accepted"] };
+  } catch (e) {
+    h.kill();
+    return { ok: false, report: [...report, `REJECTED: ${failed || (e as Error).message}`] };
+  }
+}

@@ -1,0 +1,5 @@
+-DLV_CONF_INCLUDE_SIMPLE
+-Isdk
+-I/opt/tmp/dustboy-kit-oracle/lvgl-src
+-I/opt/tmp/dustboy-kit-oracle/lvgl-src/include/lvgl
+-Wno-deprecated-declarations
