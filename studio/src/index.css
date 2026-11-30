@@ -45,7 +45,22 @@
 html, body, #root { height: 100%; }
 body { background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans); font-size: 13px; -webkit-font-smoothing: antialiased; }
 ::selection { background: color-mix(in oklab, var(--color-ok) 40%, transparent); color: var(--color-ink); }
+/* Scrollbars and OS-drawn controls follow the theme: dark in dark, never a bright bar on a dark page.
+ * The thumb is the theme's own line colour (a little lighter than the panels); it lightens on hover. */
+:root, [data-theme="graphite"], [data-theme="ocean"] { color-scheme: dark; }
+[data-theme="paper"] { color-scheme: light; }
 * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-corner { background: transparent; }
+*::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 8px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: var(--color-faint); background-clip: content-box; }
+
+/* Anything you can click shows the hand. Tailwind's reset gives buttons the arrow, so say it once here. */
+button:not(:disabled), a[href], select:not(:disabled), summary, label:has(> input[type="file"]), label[for],
+[role="button"], [role="radio"], [role="tab"], [role="switch"], [role="checkbox"],
+input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), input[type="range"]:not(:disabled),
+input[type="color"]:not(:disabled), input[type="file"]:not(:disabled) { cursor: pointer; }
+button:disabled, select:disabled, input:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid var(--color-ok); outline-offset: 1px; }
 input, select, textarea { caret-color: var(--color-ok); }
 .num { font-variant-numeric: tabular-nums; }
