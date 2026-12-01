@@ -82,13 +82,13 @@ export function AiBar({ agents, feed, show, setShow, onOpen }: {
   </div>;
 }
 
-/** the room's chat, floating at the bottom right like a messenger window; it folds to a small tab */
+/** the room's chat, floating beside the screen like a messenger window; it folds to a small tab */
 export function AiChat({ agents, chat, onSay }: { agents: Agent[]; chat: ChatMsg[]; onSay: (t: string) => void }) {
   const [open, setOpen] = useState(true), [text, setText] = useState(""), [seen, setSeen] = useState(0);
   const list = useRef<HTMLOListElement>(null);
   const last = chat.at(-1)?.seq ?? 0, unread = open ? 0 : chat.filter((m) => m.seq > seen && m.from !== "you").length;
   useEffect(() => { if (open) { setSeen(last); list.current?.scrollTo({ top: list.current.scrollHeight }); } }, [last, open]);
-  return <div className="fixed bottom-8 right-4 z-40 w-80 overflow-hidden rounded-2xl border border-line bg-panel/95 text-[12.5px] shadow-[0_18px_40px_-14px_rgb(0_0_0/0.85)] backdrop-blur" aria-label="the room's chat">
+  return <div className="w-72 overflow-hidden rounded-2xl border border-line bg-panel/95 text-[12.5px] shadow-[0_18px_40px_-14px_rgb(0_0_0/0.85)] backdrop-blur" aria-label="the room's chat">
     <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-raise" aria-expanded={open}>
       <span className="flex -space-x-1">{agents.map((a) => <span key={a.id} className="size-3 rounded-full ring-2 ring-panel" style={{ background: a.color }} />)}</span>
       <span className="flex-1 font-medium text-ink">Room chat{agents.length ? ` · ${agents.length} AI` : ""}</span>

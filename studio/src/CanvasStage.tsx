@@ -51,9 +51,9 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
           style={{ left: selRect.x1 * zoom - 1, top: selRect.y1 * zoom - 1, width: (selRect.x2 - selRect.x1 + 1) * zoom + 2, height: (selRect.y2 - selRect.y1 + 1) * zoom + 2 }}>
           <span className="num absolute -top-6 left-0 rounded bg-well px-1.5 text-[11px] leading-5 text-ink ring-1 ring-white/70">{selRect.x1},{selRect.y1} · {selRect.x2 - selRect.x1 + 1}×{selRect.y2 - selRect.y1 + 1}</span>
         </div>}
-        {ai && <AiChat agents={ai.agents} chat={ai.chat} onSay={ai.say} />}
         {ai && aiShow !== "off" && <AiPresence focus={ai.focus} chat={ai.chat} rects={rects} zoom={zoom} />}
       </div>
+      {ai && <div className="absolute left-full top-0 z-30 ml-5"><AiChat agents={ai.agents} chat={ai.chat} onSay={ai.say} /></div>}
       <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
     </div>
     <div className="mt-4 flex max-w-full flex-wrap justify-center gap-1" role="group" aria-label="sensor state">
