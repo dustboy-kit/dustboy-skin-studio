@@ -4,10 +4,22 @@
 /// <reference lib="webworker" />
 
 const W = 320, H = 240;
-type Ex = Record<string, any> & { memory: WebAssembly.Memory };
+import type { ToWorker, FromWorker } from "./messages";
+
+/** the exports of a skin module that this worker calls (the engine's C ABI, sdk/nc28_skin.h) */
+type Ex = {
+  memory: WebAssembly.Memory;
+  skin_abi(): number; skin_info(): number; skin_init(w: number, h: number): number;
+  skin_strbuf(): number; skin_set_str(k: number): void; skin_set_num(k: number, v: number): void;
+  skin_event(ev: number): void; skin_touch(x: number, y: number, pressed: number): void; skin_tick(dt: number): void;
+  skin_dirty_rect(): number; skin_fb(): number; skin_action(): number;
+  skin_asset_name(i: number): number; skin_asset_size(i: number): number;
+  skin_show_page?(i: number): void; skin_geom?(): number; skin_asset_count?(): number;
+  skin_bundle_ptr?(): number; skin_bundle_cap?(): number; _initialize?(): void;
+};
 let ex: Ex | null = null;
 
-function post(m: any, transfer: Transferable[] = []) { (self as any).postMessage(m, transfer); }
+function post(m: FromWorker, transfer: Transferable[] = []) { (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(m, transfer); }
 function mem() { return new Uint8Array(ex!.memory.buffer); }
 function inBounds(ptr: number, len: number) { return Number.isInteger(ptr) && ptr > 0 && len >= 0 && ptr + len <= ex!.memory.buffer.byteLength; }
 function cstr(ptr: number, max: number) {
@@ -46,35 +58,35 @@ function frame(full = false) {
 function actions() { const a: number[] = []; let v, n = 0; while (n++ < 32 && (v = ex!.skin_action())) if (v === 1 || v === 2) a.push(v); return a; }
 function geom() {
   if (typeof ex!.skin_geom !== "function") return null;
-  const p = ex!.skin_geom();
+  const p = ex!.skin_geom!();
   if (!inBounds(p, 8)) return null;
   const n = new Int32Array(ex!.memory.buffer.slice(p, p + 8))[0];
   if (n < 0 || n > 400 || !inBounds(p, 8 + n * 24)) return null;
   return Array.from(new Int32Array(ex!.memory.buffer.slice(p, p + 8 + n * 24)));
 }
 
-self.onmessage = async (e: MessageEvent) => {
+self.onmessage = async (e: MessageEvent<ToWorker>) => {
   const m = e.data;
   const phase = m.t;
   try {
     if (m.t === "load") {
       ex = null;
       const inst = await WebAssembly.instantiate(m.module as WebAssembly.Module, {});
-      const x = inst.exports as Ex;
+      const x = inst.exports as unknown as Ex;
       if (m.bundle) {   // studio preview: engine + bundle written straight into memory
         const p = x.skin_bundle_ptr?.(), cap = x.skin_bundle_cap?.();
-        if (typeof p !== "number" || m.bundle.length > cap || p + m.bundle.length > x.memory.buffer.byteLength) throw new Error("design does not fit in the engine");
+        if (typeof p !== "number" || typeof cap !== "number" || m.bundle.length > cap || p + m.bundle.length > x.memory.buffer.byteLength) throw new Error("design does not fit in the engine");
         new Uint8Array(x.memory.buffer).set(m.bundle, p);
       }
       x._initialize?.();
       ex = x;
       if (ex.skin_abi() !== 1) throw new Error(`skin ABI is ${ex.skin_abi()}, this host speaks 1`);
-      const info = JSON.parse(cstr(ex.skin_info(), 1024));
+      const info = JSON.parse(cstr(ex.skin_info(), 1024)) as Record<string, unknown>;
       const t0 = performance.now();
       { const rc = ex.skin_init(W, H); if (rc === -2) throw new Error("the design has an error, so the skin refused to start (check the last edit)"); if (rc !== 0) throw new Error(`skin_init refused 320x240 (${rc})`); }
       const initMs = performance.now() - t0;
       const assets: { name: string; size: number }[] = [];
-      const n = typeof ex.skin_asset_count === "function" ? Math.min(64, ex.skin_asset_count()) : 0;
+      const n = typeof ex.skin_asset_count === "function" ? Math.min(64, ex.skin_asset_count!()) : 0;
       for (let i = 0; i < n; i++) assets.push({ name: cstr(ex.skin_asset_name(i), 64), size: ex.skin_asset_size(i) });
       post({ t: "ready", id: m.id, info, initMs, assets });
     } else if (!ex) {
@@ -94,6 +106,6 @@ self.onmessage = async (e: MessageEvent) => {
   } catch (err) {
     ex = null;
     const msg = err instanceof WebAssembly.RuntimeError ? `trap: ${(err as Error).message}` : (err as Error).message;
-    post({ t: "fail", id: m.id, phase, reason: msg });
+    post({ t: "fail", id: "id" in m ? m.id : undefined, phase, reason: msg });
   }
 };

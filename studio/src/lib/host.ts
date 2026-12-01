@@ -8,7 +8,8 @@ export const S = { DEVICE: 0, VERSION: 1, IP: 2 } as const;
 export const EV = { HOME: 1, WAKE: 2 } as const;
 
 export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; countdown: number; clock: string; device: string; nodata: boolean };
-export type Frame = { x: number; y: number; w: number; h: number; rgba: ArrayBuffer };
+import type { Frame, FromWorker } from "./messages";
+export type { Frame };
 export type Ready = { info: Record<string, string>; initMs: number; assets: { name: string; size: number }[] };
 
 export function simValues(s: SimState): [number, number][] {
@@ -29,15 +30,16 @@ const LATE_MS = 250;
 export class SkinHost {
   private w: Worker | null = null;
   private seq = 0;
-  private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: number }>();
+  private pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: number }>();
   onFail: (reason: string) => void = () => {};
 
   private spawn() {
     this.kill();
     const w = new SkinWorker();
-    w.onmessage = (e) => {
-      const m = e.data, p = this.pending.get(m.id);
+    w.onmessage = (e: MessageEvent<FromWorker>) => {
+      const m = e.data;
       if (m.t === "fail") { this.fail(m.reason); return; }
+      const p = this.pending.get(m.id);
       if (p) { clearTimeout(p.timer); this.pending.delete(m.id); p.resolve(m); }
     };
     w.onerror = (e) => { e.preventDefault(); this.fail(`worker error: ${e.message}`); };
@@ -59,7 +61,7 @@ export class SkinHost {
   }
   get alive() { return this.w !== null; }
 
-  private call<T>(msg: any, budget: number, transfer: Transferable[] = []): Promise<T> {
+  private call<T>(msg: { t: string } & Record<string, unknown>, budget: number, transfer: Transferable[] = []): Promise<T> {
     if (!this.w) return Promise.reject(new Error("no skin loaded"));
     const id = ++this.seq;
     return new Promise<T>((resolve, reject) => {
@@ -72,11 +74,11 @@ export class SkinHost {
           this.fail(`${msg.t} took longer than ${budget} ms (stopped)`);
         }, ms);
       };
-      this.pending.set(id, { resolve, reject, timer: arm(budget) });
+      this.pending.set(id, { resolve: resolve as (v: unknown) => void, reject, timer: arm(budget) });
       this.w!.postMessage({ ...msg, id }, transfer);
     });
   }
-  private send(msg: any) { this.w?.postMessage(msg); }
+  private send(msg: Record<string, unknown>) { this.w?.postMessage(msg); }
   private fresh = false;   // first tick after a load rasterises every glyph: it gets the init budget
 
   /** load a compiled module (optionally the engine + a design bundle). Static checks first. */
@@ -87,7 +89,7 @@ export class SkinHost {
     }
     this.spawn();
     this.fresh = true;
-    return this.call<Ready>({ t: "load", module, bundle }, LIMITS.budgetInitMs + 2000);
+    return this.call<Ready>({ t: "load", module, bundle: bundle ?? null }, LIMITS.budgetInitMs + 2000);
   }
   setSim(s: SimState) {
     for (const [k, v] of simValues(s)) this.send({ t: "num", k, v });

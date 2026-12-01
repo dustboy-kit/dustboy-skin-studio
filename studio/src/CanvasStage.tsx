@@ -1,0 +1,61 @@
+// The editing row (Select / Touch, zoom, undo, Visual / Split / Code) and the live canvas with the selection
+// and the sensor presets under it.
+import { EV, type SimState } from "./lib/host";
+import type { Design } from "./lib/model";
+import { PRESETS, W, H, samePath } from "./lib/designTree";
+import { I, Icon, Btn } from "./ui";
+import type { Studio } from "./useStudio";
+
+export function EditRow({ s }: { s: Studio }) {
+  const { mode, setMode, zoom, setZoom, undo, redo, canUndo, canRedo, layout, setLayout } = s;
+  return <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+    <div className="inline-flex rounded-md border border-line p-0.5">
+      {(["select", "touch"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={`inline-flex h-6 items-center gap-1.5 rounded px-2 ${mode === m ? "bg-raise text-ink" : "text-mute hover:text-ink"}`}>
+        <Icon d={m === "select" ? I.cursor : I.hand} className="size-3.5" />{m === "select" ? "Select" : "Touch"}</button>)}
+    </div>
+    <div className="inline-flex rounded-md border border-line p-0.5">
+      {[1, 2, 3].map((z) => <button key={z} onClick={() => setZoom(z)} className={`num h-6 rounded px-2 ${zoom === z ? "bg-raise text-ink" : "text-mute hover:text-ink"}`}>{z}×</button>)}
+    </div>
+    <div className="inline-flex gap-0.5">
+      <Btn kind="quiet" title="Undo (Ctrl/⌘ Z)" onClick={undo} disabled={!canUndo}><Icon d={I.undo} /></Btn>
+      <Btn kind="quiet" title="Redo (Shift Ctrl/⌘ Z)" onClick={redo} disabled={!canRedo}><Icon d={I.redo} /></Btn>
+    </div>
+    <div className="inline-flex rounded-md border border-line p-0.5" role="group" aria-label="view">
+      {(["visual", "split", "code"] as const).map((l) => <button key={l} onClick={() => setLayout(l)} aria-pressed={layout === l}
+        title={l === "visual" ? "The canvas only" : l === "split" ? "The canvas and the code side by side (both stay in sync)" : "The code only"}
+        className={`inline-flex h-6 items-center gap-1.5 rounded px-2 ${layout === l ? "bg-raise text-ok" : "text-mute hover:text-ink"}`}>
+        {l === "code" && <Icon d={I.code} className="size-3.5" />}{l === "visual" ? "Visual" : l === "split" ? "Split" : "Code"}</button>)}
+    </div>
+    <span className="truncate text-[12px] text-faint">{mode === "select" ? "Click a widget to edit it, drag to move, arrows nudge (Shift = 8 px)." : "Mouse is a finger: tap buttons as on the board."}</span>
+  </div>;
+}
+
+export function CanvasStage({ s, design }: { s: Studio; design: Design }) {
+  const { layout, zoom, canvas, onDown, onMove, onUp, mode, rects, sel, page, sim, setSim, host, setPage } = s;
+  const pg = design.pages[page];
+  const selRect = rects.find((r) => samePath(r.path, sel));
+  return <div className={`min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto p-6 ${layout === "code" ? "hidden" : "flex"}`}>
+    <div className="relative rounded-[10px] bg-well p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.7)]">
+      <div className="relative" style={{ width: W * zoom, height: H * zoom }}>
+        <canvas ref={canvas} width={W} height={H} className="block size-full [image-rendering:pixelated]"
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} style={{ cursor: mode === "touch" ? "pointer" : "default" }} />
+        {mode === "select" && selRect && <div className="pointer-events-none absolute rounded-[2px] outline outline-2 outline-white shadow-[0_0_0_4px_#0d1517]"
+          style={{ left: selRect.x1 * zoom - 1, top: selRect.y1 * zoom - 1, width: (selRect.x2 - selRect.x1 + 1) * zoom + 2, height: (selRect.y2 - selRect.y1 + 1) * zoom + 2 }}>
+          <span className="num absolute -top-6 left-0 rounded bg-well px-1.5 text-[11px] leading-5 text-ink ring-1 ring-white/70">{selRect.x1},{selRect.y1} · {selRect.x2 - selRect.x1 + 1}×{selRect.y2 - selRect.y1 + 1}</span>
+        </div>}
+      </div>
+      <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
+    </div>
+    <div className="mt-4 flex max-w-full flex-wrap justify-center gap-1" role="group" aria-label="sensor state">
+      {PRESETS.map((p, i) => {
+        const on = !sim.nodata && Object.entries(p.s).every(([k, v]) => sim[k as keyof SimState] === v);
+        const sw = i < 5 ? ["#3BCCFF", "#92D050", "#FFFF00", "#FFA200", "#FF3A37"][i] : null;
+        return <button key={p.label} onClick={() => setSim({ ...sim, ...(i < 5 ? { wifi: 1 } : {}), ...p.s, nodata: false })}
+          className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 ${on ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:border-line-strong hover:text-ink"}`}>
+          {sw && <span className="size-2.5 rounded-full" style={{ background: sw }} />}{p.label}</button>;
+      })}
+      <button onClick={() => setSim({ ...sim, nodata: !sim.nodata })} className={`h-7 rounded-full border px-2.5 ${sim.nodata ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:text-ink"}`}>No data</button>
+      <button onClick={() => { host.current.event(EV.WAKE); const w = design.pages.findIndex((p) => p.show_on === "wake"); if (w >= 0) setPage(w); }} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-mute hover:text-ink"><Icon d={I.wave} className="size-3.5" />Wake word</button>
+    </div>
+  </div>;
+}

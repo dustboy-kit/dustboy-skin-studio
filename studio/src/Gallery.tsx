@@ -2,10 +2,10 @@
 // LVGL engine in a sandboxed worker, the Kit's OLED engine from its display lambda). Pick one and
 // it opens in the Studio as your starting point.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SkinHost, type SimState, type Frame } from "./lib/host";
-import { packBundle, imageToAsset, KIND, type Asset } from "./lib/skinfile";
+import { SkinHost, type SimState } from "./lib/host";
 import { KIT_H, KIT_TEMPLATES, KIT_W, kitLambda, pageStarts, type KitDesign } from "./kit/model";
 import { compile, renderKit, type KitState } from "./kit/run";
+import { bundleOf, frameURL, engineModule } from "./lib/thumbs";
 
 const ROOT = new URL("../../", location.href);
 type Entry = { name: string; title: string; desc: string; tags: string[]; pages: number };
@@ -35,49 +35,34 @@ function sendToBoard(name: string, title: string, sha?: string) {
   window.open(`http://${addr}/skin/install?${q}`, "_blank", "noopener");
 }
 
+// Repositories (like Home Assistant's custom repositories): the board keeps a list of GitHub repositories
+// whose designs show up in its Skins list. The board's own page (http://<board>/skin/repos) adds and
+// removes them and asks before it adds one.
+function openBoardRepos() {
+  const last = localStorage.getItem("nc28.device") || "";
+  const addr = prompt("Open the repositories of which board? (its address on your Wi-Fi, e.g. 192.168.1.57)", last)?.trim();
+  if (!addr) return;
+  if (!/^[\w.-]+(:\d+)?$/.test(addr)) { alert("That does not look like a board address."); return; }
+  localStorage.setItem("nc28.device", addr);
+  window.open(`http://${addr}/skin/repos`, "_blank", "noopener");
+}
+
 const open = (board: "nc28" | "kit", name: string) => {
   localStorage.setItem("dustboy.board", board);
   location.href = `?board=${board}&start=${encodeURIComponent(name)}`;
 };
 
-// ------------------------------------------------------------------ NC28: one sandboxed engine, one design at a time
-const fontCache = new Map<string, Promise<Asset | null>>();
-function asset(folder: string, n: string): Promise<Asset | null> {
-  const key = /\.(ttf|otf)$/i.test(n) ? n : `${folder}/${n}`;   // the fonts are the same files in every design
-  if (!fontCache.has(key)) fontCache.set(key, (async () => {
-    const r = await fetch(new URL(`designs/${folder}/assets/${n}`, ROOT));
-    if (!r.ok) return null;
-    const blob = await r.blob();
-    return /\.(png|jpe?g|gif|bmp)$/i.test(n) ? imageToAsset(n, blob) : ({ name: n, kind: KIND.FONT, w: 0, h: 0, data: new Uint8Array(await blob.arrayBuffer()) } as Asset);
-  })());
-  return fontCache.get(key)!;
-}
-async function bundleOf(name: string): Promise<Uint8Array> {
-  const d = await (await fetch(new URL(`designs/${name}/design.json`, ROOT))).json();
-  const need = new Set<string>();
-  const walk = (ws?: any[]) => ws?.forEach((w) => { if (w.font) need.add(w.font); if (w.src) need.add(w.src); walk(w.children); });
-  d.pages.forEach((p: any) => { if (p.font) need.add(p.font); walk(p.widgets); });
-  const as = (await Promise.all([...need].map((n) => asset(name, n)))).filter(Boolean) as Asset[];
-  return packBundle(JSON.stringify(d), as);
-}
-const frameURL = (f: Frame) => {
-  const c = document.createElement("canvas"); c.width = 320; c.height = 240;
-  c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(f.rgba), f.w, f.h), f.x, f.y);
-  return c.toDataURL();
-};
-
+// ------------------------------------------------------------------ NC28: one sandboxed engine, one design at a time (lib/thumbs.ts)
 function useNc28Thumbs(list: Entry[], air: Air) {
   const [thumbs, setThumbs] = useState<Record<string, string[]>>({});
   const [err, setErr] = useState("");
-  const engine = useRef<Promise<WebAssembly.Module> | null>(null);
   useEffect(() => {
     if (!list.length) return;
     let stop = false;
     const host = new SkinHost();
     (async () => {
       try {
-        engine.current ??= (async () => WebAssembly.compile(await (await fetch(new URL("dist/engine.skin.wasm", ROOT))).arrayBuffer()))();
-        const mod = await engine.current;
+        const mod = await engineModule();
         const sim: SimState = { ...BASE_SIM, ...AIR.find((a) => a.id === air)!.nc, clock: nowClock().s };
         for (const e of list) {
           if (stop) return;
@@ -219,6 +204,10 @@ export default function Gallery() {
           <h1 className="text-[22px] font-semibold tracking-tight">Ready-made screens</h1>
           <p className="mt-1 max-w-[70ch] text-[14px] leading-relaxed text-mute">
             Each one is drawn here by the same engine as the board, with the air you pick above. Open one in the Studio, change anything, then send it to your board.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-[13px] leading-relaxed text-faint">
+            More designs live in repositories on GitHub. Add one to your board and its designs join the board's own Skins list (Settings, then Skins).{" "}
+            <button onClick={openBoardRepos} className="underline decoration-line-strong underline-offset-2 hover:text-ink">Board repositories</button>
           </p>
         </section>
 
