@@ -99,7 +99,30 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - The protocol and the relay are OraclePet's pet-peer
   ([lab/pet-peer](https://github.com/Soul-Brews-Studio/oraclepet/tree/main/lab/pet-peer),
   `tools/signal`). `?relay=wss://...` (remembered) or `NC28_RELAY` picks another relay.
-- Tools: `design_view` (outline and a picture), `design_screenshot`, `design_get` / `set` / `update`,
+- **Fast loop.** `design_snapshot` gives the page as text, one line per widget, like an ARIA
+  snapshot: `@ref`, type and id, the text as drawn, font and size, the colour resolved, the box
+  from the engine's own layout, `hidden`, and which `when` rules hold now. So it matches the
+  picture in a few hundred tokens:
+
+  ```
+  - @8 text#pm25 "33" kanit600/64 #FFAA00 [140,49 68x96] when(nodata)
+  - @3 image#face_b1 isense_face5.png hidden when(band==1)
+  ```
+
+  `design_do` takes many edits as lines of skin script and applies them as one undo step and
+  one redraw, then returns the new snapshot:
+
+  ```
+  @14 size=20 font=kanit500          change (@ref, id, or a path like 0.13; key= removes a key)
+  +text x=214 y=40 text="AI live"    add (in=@16 puts it inside a box, at=N sets its place)
+  -@20                               delete; @9 front | back | at=3 changes the drawing order
+  sim preset=Good                    also: page 1, pageset bg=#101010, design version=1.0.2, undo
+  ```
+- **While paired**, the dialog closes and the canvas shows the agent the way a design tool shows
+  a collaborator. Its cursor goes to the widget it is changing, with a dashed outline while it
+  works and a solid one when it is done, and the action written beside it. A light bar floats
+  over the canvas area with its last actions and a toggle: Cursor + feed, Cursor, or Off.
+- Tools: `design_snapshot`, `design_do`, `design_view` (outline and a picture), `design_screenshot`, `design_get` / `set` / `update`,
   `widget_add` / `update` / `delete` / `move`, `page_add` / `update` / `delete` / `goto`, `sim_set`,
   `build_check`, `start_from`, `undo`, `redo`, `board_address` / `upload` / `status` / `wake` / `home`,
   `wakeword_list` / `send` / `sensitivity`, `studio_call`.

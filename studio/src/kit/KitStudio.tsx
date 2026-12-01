@@ -1,5 +1,6 @@
 // Kit mode: design the DustBoy Kit's 128x32 one-colour OLED. Output = a packages/oled.yaml for
 // dustboy-kit/esp32c3-pm25-monitor. The preview runs the generated lambda itself (run.ts).
+import { Footer } from "../Version";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardSwitch, GalleryButton, ResetButton, START } from "../BoardSwitch";
 import { KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, makeWidget, type Align, type KitDesign, type KitType, type KitWidget, type Src, type When } from "./model";
@@ -169,7 +170,7 @@ export default function KitStudio() {
   };
 
   return (
-    <div className="grid h-full grid-rows-[48px_1fr]">
+    <div className="grid h-full grid-rows-[48px_1fr_22px]">
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <GalleryButton />
         <ResetButton dirty={JSON.stringify(design) !== base.json} name={base.name}
@@ -285,6 +286,7 @@ export default function KitStudio() {
           </Section>
         </aside>
       </div>
+      <Footer />
     </div>
   );
 }

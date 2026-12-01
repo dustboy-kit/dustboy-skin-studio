@@ -1,6 +1,6 @@
 // The NC28 Skin Studio: one design, its pages on a live canvas drawn by the real engine, the panels around it,
 // the Flow stage and the code view. State and actions live in useStudio; the panels are their own files.
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Flow from "./Flow";
 import { I, Icon, Btn } from "./ui";
 import { validate } from "./lib/validate";
@@ -12,6 +12,7 @@ import Inspector from "./Inspector";
 import { CanvasStage, EditRow } from "./CanvasStage";
 import { useBoardWakeWord } from "./useBoardWakeWord";
 import WakeWordPanel from "./WakeWordPanel";
+import { Footer } from "./Version";
 import PairPanel from "./PairPanel";
 import { usePeerLink, useStudioPort } from "./usePeerLink";
 
@@ -24,13 +25,14 @@ export default function App() {
   const wake = useBoardWakeWord(s.device, wakeTick);   // the wake word the board at that address listens for
   const [pairOpen, setPairOpen] = useState(false);
   const link = usePeerLink(useStudioPort(s), s.addLog);   // an AI agent paired over WebRTC edits live
+  useEffect(() => { if (link.agent) setPairOpen(false); }, [link.agent]);   // paired: the canvas shows the agent at work
   const { design, status, page, setPage, setSel, view, setView, pendingSel, thumbs, update, addLog, addPage, duplicatePage, deletePage,
     addLinkButton, layout, codeScope, setCodeScope, base, applyYaml, toYPath, sel, yamlCursor, verifyDesign, assets, report, log } = s;
   if (!design) return <div className="grid h-full place-items-center text-mute">{status.text}</div>;
   const fonts = assets.filter((a) => a.kind === KIND.FONT).map((a) => a.name);
   const images = assets.filter((a) => a.kind === KIND.IMAGE).map((a) => a.name);
   return (
-    <div className="grid h-full grid-rows-[48px_1fr]">
+    <div className="grid h-full grid-rows-[48px_1fr_22px]">
       <TopBar s={s} design={design} ai={{ on: !!link.code, paired: !!link.agent, open: () => setPairOpen(true) }} />
       <div className="grid min-h-0 grid-cols-[232px_minmax(0,1fr)_300px]">
         <LayersPanel s={s} design={design} />
@@ -54,7 +56,7 @@ export default function App() {
             onAddPage={() => { addPage(); setView("flow"); }} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onAddButton={addLinkButton} /> : <>
             <EditRow s={s} />
             <div className="flex min-h-0 flex-1">
-              <CanvasStage s={s} design={design} />
+              <CanvasStage s={s} design={design} ai={link.code ? { agent: link.agent, focus: link.focus, feed: link.feed, open: () => setPairOpen(true) } : undefined} />
               {layout !== "visual" && <Suspense fallback={<div className="flex flex-1 items-center justify-center border-l border-line bg-panel text-faint">opening the editor…</div>}>
                 <CodePanel full={layout === "code"} verify={verifyDesign} value={codeScope === "page" ? design.pages[page] : design} scope={codeScope} onScope={setCodeScope}
                   scopeKey={`${codeScope}:${codeScope === "page" ? page : ""}:${base?.name ?? ""}`}
@@ -72,6 +74,7 @@ export default function App() {
         <PairPanel open={pairOpen} onClose={() => setPairOpen(false)} link={link} />
         <WakeWordPanel open={wakeOpen} onClose={() => setWakeOpen(false)} device={s.device} addLog={addLog} onChanged={() => setWakeTick((k) => k + 1)} />
       </div>
+      <Footer />
     </div>
   );
 }

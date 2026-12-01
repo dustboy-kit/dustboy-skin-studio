@@ -3,12 +3,24 @@
 // drops, the page offers again under the same code until the person presses Stop.
 import { useEffect, useRef, useState } from "react";
 import { makeCode, offer, RELAY, type Peer } from "./lib/peer.js";
-import { ACTIONS, type Port } from "./lib/aiActions";
+import { ACTIONS, aiLabel, aiTargets, type Port } from "./lib/aiActions";
+import type { Path } from "./lib/designTree";
 import { isObj } from "./lib/model";
 import { KIND } from "./lib/skinfile";
 import type { Studio } from "./useStudio";
 
-export type Link = { code: string | null; status: string; agent: string | null; acts: string[]; relay: string; start: () => void; stop: () => void };
+/** what the person sees of the agent on the canvas: where it works now, and its last few actions */
+export type Focus = { seq: number; paths: Path[]; label: string; state: "working" | "done" | "error" };
+export type FeedItem = { seq: number; label: string; state: "working" | "done" | "error"; ms?: number };
+export type Link = { code: string | null; status: string; agent: string | null; acts: string[]; relay: string; focus: Focus | null; feed: FeedItem[]; start: () => void; stop: () => void };
+
+/** the paths an action's result names (widget_add, widget_update, do) */
+const pathsIn = (r: unknown): Path[] => {
+  if (!isObj(r)) return [];
+  const isPath = (p: unknown): p is Path => Array.isArray(p) && p.length >= 2 && p.every((x) => Number.isInteger(x));
+  if (isPath(r.path)) return [r.path];
+  return Array.isArray(r.touched) ? r.touched.filter(isPath) : [];
+};
 
 /** ?relay=wss://… (remembered) picks another relay: a copy of the relay worker on your own account */
 function relayUrl(): string {
@@ -32,7 +44,7 @@ export function useStudioPort(s: Studio): Port {
     page: () => cur.current.page, setPage: (i) => cur.current.setPage(i),
     sim: () => cur.current.sim, setSim: (u) => cur.current.setSim(u),
     shot: () => cur.current.canvas.current?.toDataURL("image/png") ?? null,
-    engine: () => cur.current.status,
+    engine: () => cur.current.status, geom: () => cur.current.geom,
     device: () => cur.current.device, setDevice: (v) => cur.current.setDevice(v),
     check: () => cur.current.check(), upload: () => cur.current.upload(), build: () => cur.current.build(),
     startFrom: (name) => cur.current.startFrom(name, false), gallery: () => cur.current.gallery,
@@ -48,6 +60,9 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
   const [status, setStatus] = useState("");
   const [agent, setAgent] = useState<string | null>(null);
   const [acts, setActs] = useState<string[]>([]);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [feed, setFeed] = useState<FeedItem[]>([]);
+  const seq = useRef(0);
   const logRef = useRef(log); logRef.current = log;
   const run = useRef<{ ctl: AbortController; peer: Peer | null } | null>(null);
   const relay = relayUrl();
@@ -66,7 +81,16 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
           const line = summary(name, a);
           setActs((l) => [`${new Date().toLocaleTimeString()}  ${line}`, ...l].slice(0, 30));
           logRef.current(`AI: ${line}`);
-          return fn(a, port);
+          const k = ++seq.current, t0 = performance.now(), label = aiLabel(name, a);
+          setFocus({ seq: k, paths: aiTargets(name, a, port), label, state: "working" });
+          setFeed((f) => [{ seq: k, label, state: "working" as const }, ...f].slice(0, 5));
+          const end = (state: "done" | "error", paths?: Path[]) => {
+            const ms = Math.round(performance.now() - t0);
+            setFocus((cur) => (cur && cur.seq === k ? { ...cur, state, paths: paths?.length ? paths : cur.paths } : cur));
+            setFeed((f) => f.map((x) => (x.seq === k ? { ...x, state, ms } : x)));
+          };
+          try { const r = await fn(a, port); end("done", pathsIn(r)); return r; }
+          catch (e) { end("error"); throw e; }
         });
         setAgent("the agent");
         peer.call("hello", {}).then((i) => { if (isObj(i) && typeof i.name === "string") setAgent(i.name); }).catch(() => {});
@@ -81,14 +105,14 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
       }
     }
   };
-  const stop = () => { const r = run.current; run.current = null; r?.ctl.abort(); r?.peer?.close(); setCode(null); setAgent(null); setStatus(""); };
+  const stop = () => { const r = run.current; run.current = null; r?.ctl.abort(); r?.peer?.close(); setCode(null); setAgent(null); setStatus(""); setFocus(null); };
   const start = () => {
     stop();
     const c = makeCode(), ctl = new AbortController();
     run.current = { ctl, peer: null };
-    setCode(c); setActs([]); setStatus("opening the pairing relay");
+    setCode(c); setActs([]); setFeed([]); setStatus("opening the pairing relay");
     serve(c, ctl);
   };
   useEffect(() => () => { const r = run.current; r?.ctl.abort(); r?.peer?.close(); }, []);
-  return { code, status, agent, acts, relay, start, stop };
+  return { code, status, agent, acts, relay, focus, feed, start, stop };
 }

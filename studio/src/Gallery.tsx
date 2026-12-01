@@ -1,6 +1,7 @@
 // Gallery: every ready-made design, drawn live by the same engines the Studio uses (the NC28's
 // LVGL engine in a sandboxed worker, the Kit's OLED engine from its display lambda). Pick one and
 // it opens in the Studio as your starting point.
+import { VersionLine } from "./Version";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, type SimState } from "./lib/host";
 import { KIT_H, KIT_W, type KitDesign } from "./kit/model";
@@ -234,6 +235,9 @@ export default function Gallery() {
           </div>
         </section>
       </main>
+      <footer className="mx-auto flex max-w-[1240px] items-center justify-between border-t border-line px-5 py-4 text-[11px] text-faint">
+        <span>DustBoy Skin Studio</span><VersionLine />
+      </footer>
     </div>
   );
 }

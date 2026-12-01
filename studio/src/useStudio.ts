@@ -72,7 +72,12 @@ export function useStudio() {
           const saved = JSON.parse(localStorage.getItem("nc28.design") || "null");
           if (saved && Array.isArray(saved.pages) && saved.pages.length) { d = saved; usedAutosave = true; }
         } catch { /* broken autosave: start from the starter design */ }
-        setAssets(await loadAssets(folder, assetNames(d)));
+        // an autosaved design takes its images from the Gallery design it started from (nc28.base), fonts from classic
+        let from = folder;
+        if (usedAutosave) try { const b = JSON.parse(localStorage.getItem("nc28.base") || "null"); if (b && /^[a-z0-9-]{1,40}$/.test(b.name)) from = b.name; } catch { /* no base */ }
+        const names = [...assetNames(d)], got = await loadAssets(from, names);
+        const have = new Set(got.map((a) => a.name));
+        setAssets(from === "classic" ? got : [...got, ...(await loadAssets("classic", names.filter((n) => !have.has(n))))]);
         setDesign(d);
         let b: { json: string; name: string } | null = null;
         if (usedAutosave) try { b = JSON.parse(localStorage.getItem("nc28.base") || "null"); } catch { /* none */ }
