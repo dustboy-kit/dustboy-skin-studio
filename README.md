@@ -103,8 +103,10 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
   `widget_add` / `update` / `delete` / `move`, `page_add` / `update` / `delete` / `goto`, `sim_set`,
   `build_check`, `start_from`, `undo`, `redo`, `board_address` / `upload` / `status` / `wake` / `home`,
   `wakeword_list` / `send` / `sensitivity`, `studio_call`.
-- Board actions run in the page, so open the Studio from a local http server on the board's
-  network: a page served over https cannot call the board's http API.
+- Board actions (upload, status, wake page) go from the agent's machine when it is on the board's
+  network: the page builds and checks the `.skin.wasm` and hands it over. Otherwise the page does
+  them, and then it must reach the board itself (a page served over https cannot call the board's
+  http API, so use a local http server).
 - `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
   ways and a 200 KB result in pieces.
 
