@@ -42,12 +42,23 @@ CONF_ON_SETTINGS = "on_settings"
 CONF_ON_CLICK = "on_click"
 CONF_UI_HOOK = "ui_hook"
 CONF_EV = "event"
+CONF_MICRO_WAKE_WORD = "micro_wake_word"
+CONF_BUILTIN_WAKE_WORD = "builtin_wake_word"
+
+micro_wake_word_ns = cg.esphome_ns.namespace("micro_wake_word")
+MicroWakeWord = micro_wake_word_ns.class_("MicroWakeWord", cg.Component)
+WakeWordModel = micro_wake_word_ns.class_("WakeWordModel")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKIN_SDK = os.path.normpath(os.path.join(HERE, "..", "..", "..", "..", "sdk"))
 SDK_FILES = [
     ("native_runtime.c", "native_runtime.inc"),
     ("engine_core.c", "engine_core.inc"),
+    ("engine_json.inc", "engine_json.inc"),   # engine_core.c includes its parts
+    ("engine_text.inc", "engine_text.inc"),   # engine_core.c includes its parts
+    ("engine_anim.inc", "engine_anim.inc"),   # engine_core.c includes its parts
+    ("engine_pages.inc", "engine_pages.inc"),   # engine_core.c includes its parts
+    ("engine_ui.inc", "engine_ui.inc"),   # engine_core.c includes its parts
     ("sponsor_logos.inc", "sponsor_logos.inc"),
     ("native_engine.h", "native_engine.h"),
     ("nc28_skin.h", "nc28_skin.h"),
@@ -72,6 +83,9 @@ CONFIG_SCHEMA = cv.Schema(
         cv.Optional(CONF_UI_HOOK, default=False): cv.boolean,
         cv.Optional(CONF_ON_SETTINGS): automation.validate_automation(single=True),
         cv.Optional(CONF_ON_CLICK): automation.validate_automation(single=True),
+        # wake words from a list (wakeword.cpp): the engine, and the compiled-in model used when no other is
+        cv.Optional(CONF_MICRO_WAKE_WORD): cv.use_id(MicroWakeWord),
+        cv.Optional(CONF_BUILTIN_WAKE_WORD): cv.use_id(WakeWordModel),
     }
 ).extend(cv.COMPONENT_SCHEMA)
 
@@ -97,6 +111,11 @@ async def to_code(config):
     cg.add(var.set_device_name(config[CONF_DEVICE_NAME]))
     cg.add(var.set_http_port(config[CONF_HTTP_PORT]))
     cg.add(var.set_store_path(config[CONF_STORE_PATH]))
+    if CONF_MICRO_WAKE_WORD in config:
+        cg.add_define("USE_NC28_WAKEWORD")
+        cg.add(var.set_micro_wake_word(await cg.get_variable(config[CONF_MICRO_WAKE_WORD])))
+        if CONF_BUILTIN_WAKE_WORD in config:
+            cg.add(var.set_builtin_wake_word(await cg.get_variable(config[CONF_BUILTIN_WAKE_WORD])))
     if CONF_ON_SETTINGS in config:
         await automation.build_automation(var.get_settings_trigger(), [], config[CONF_ON_SETTINGS])
     if CONF_ON_CLICK in config:
@@ -104,6 +123,26 @@ async def to_code(config):
     if config[CONF_UI_HOOK]:
         # templates/display/nc28_ui.h declares nc28_skin_event_hook; ui_hi (wake word) calls it
         cg.add(cg.RawStatement(f"nc28_skin_event_hook = [](int ev) {{ {var}->event(ev); }};"))
+        # the board's own Skins page (templates/display/nc28_ui.h: nc28_skins_open) lists the site's designs
+        for fn, body in (
+            ("refresh", f"{var}->index_refresh();"),
+            ("count", f"return {var}->index_count();"),
+            ("title", f"return {var}->index_title(i);"),
+            ("pick", f"return {var}->index_pick(i);"),
+            ("status", f"return {var}->index_status();"),
+        ):
+            args = "int i" if fn in ("title", "pick") else ""
+            cg.add(cg.RawStatement(f"nc28_skin_list.{fn} = []({args}) {{ {body} }};"))
+        if CONF_MICRO_WAKE_WORD in config:   # the Wake word page (templates/display/pages/wakeword.yml)
+            for fn, body in (
+                ("refresh", f"{var}->ww_index_refresh();"),
+                ("count", f"return {var}->ww_count();"),
+                ("title", f"return {var}->ww_title(i);"),
+                ("pick", f"return {var}->ww_pick(i);"),
+                ("status", f"return {var}->ww_status();"),
+            ):
+                args = "int i" if fn in ("title", "pick") else ""
+                cg.add(cg.RawStatement(f"nc28_ww_list.{fn} = []({args}) {{ {body} }};"))
 
     # the design engine lives in skin/sdk (one source with the Studio's wasm preview): copy it
     # into the build as src/nc28_skin_sdk/ (.c -> .inc so nothing compiles it twice)

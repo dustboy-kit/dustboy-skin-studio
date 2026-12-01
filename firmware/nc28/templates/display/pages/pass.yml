@@ -1,0 +1,68 @@
+# LVGL page page_pass (included by display/lvgl.yml)
+# ------------------------------------------------------------------ password (full keyboard)
+id: page_pass
+bg_color: ${c_bg}
+scrollable: false
+pad_all: 0
+widgets:
+  - button:
+      id: btn_pass_home
+      x: 4
+      y: 4
+      width: 52
+      height: 50
+      widgets:
+        - label: { align: CENTER, text: "" }   # home
+      on_click:
+        - logger.log: { format: "ui: home", level: INFO }
+        - lvgl.page.show: page_classic
+  - textarea:
+      id: ta_pass
+      x: 60
+      y: 6
+      width: 180
+      height: 46
+      one_line: true
+      password_mode: false     # always show the password (installers type it on a 2.8" screen)
+      placeholder_text: "Password"
+      bg_color: ${c_surface}
+      border_color: ${c_line}
+      text_color: ${c_text}
+  - button:
+      id: btn_connect
+      x: 246
+      y: 6
+      width: 70
+      height: 46
+      styles: st_btn_primary
+      widgets:
+        - label: { align: CENTER, text_font: fnt_ui_bold, text: "Join" }
+      on_click:
+        - script.execute: ui_wifi_join_go
+  - keyboard:
+      id: kb
+      align: BOTTOM_MID     # LVGL keyboards anchor to the bottom; x/y are offsets from it
+      y: 0
+      width: 320
+      height: 182           # 4 rows x ~45 px: finger-sized keys
+      mode: TEXT_LOWER
+      textarea: ta_pass
+      bg_color: ${c_bg}
+      border_width: 0
+      pad_all: 3
+      text_font: montserrat_18
+      items:
+        bg_color: ${c_surface}
+        text_color: ${c_text}
+        radius: 6
+        border_width: 0
+        shadow_width: 0
+        pressed:
+          bg_color: ${c_line}
+        checked:              # control keys (1#, ABC, backspace, enter)
+          bg_color: ${c_line}
+          text_color: ${c_text}
+      on_ready:               # the check key = Join
+        - script.execute: ui_wifi_join_go
+      on_cancel:              # the keyboard-close key = back to the Wi-Fi page
+        - lvgl.page.show: page_wifi

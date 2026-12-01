@@ -157,14 +157,41 @@
   parameters:
     path: string
   then:
-    - lambda: |-
-        if (!wifi::global_wifi_component->is_connected()) {
-          ESP_LOGW("sound", "no Wi-Fi, skip %s", path.c_str());
-          return;
-        }
-        std::string url = std::string("${sound_api}") + path;
-        ESP_LOGI("sound", "play %s", url.c_str());
-        id(nc_audio)->make_call().set_media_url(url).set_announcement(true).perform();
+    - if:
+        condition:
+          lambda: return !wifi::global_wifi_component->is_connected();
+        then:
+          - lambda: ESP_LOGW("sound", "no Wi-Fi, skip %s", path.c_str());
+        else:
+          # free the shared I2S bus first (see ui_hi), then stream
+          - micro_wake_word.stop:
+          - wait_until:
+              condition:
+                lambda: return id(mic_hw)->is_stopped();
+              timeout: 1s
+          - lambda: |-
+              std::string url = std::string("${sound_api}") + path;
+              ESP_LOGI("sound", "play %s", url.c_str());
+              id(nc_audio)->make_call().set_media_url(url).set_announcement(true).perform();
+          - script.execute: listen_again
+
+# Listening again after a sound: on_idle (12_audio.yml) does it when playback ends. If a sound never
+# started (bad URL, speaker error), on_idle never fires, so check once the player has been idle a moment.
+- id: listen_again
+  mode: restart
+  then:
+    - delay: 2s
+    - wait_until:
+        condition:
+          media_player.is_idle: nc_audio
+        timeout: 60s
+    - delay: 500ms
+    - if:
+        condition:
+          not:
+            micro_wake_word.is_running:
+        then:
+          - micro_wake_word.start:
 
 # Wake word heard: flash the time pill white for 1 s so you can see it was heard.
 - id: ui_wake_flash
@@ -190,8 +217,18 @@
           lv_label_set_text(id(hi_pm), "");
         }
         if (nc28_skin_event_hook) nc28_skin_event_hook(2);   // NC28_EV_WAKE: a downloaded skin shows its own hi page
-        id(nc_audio)->play_file(id(snd_ack), true, false);
     - lvgl.page.show: page_hi
+    # Mic and speaker share one I2S bus and its lock is exclusive: a sound started while the mic still
+    # holds it fails ("Parent bus is busy") and the speaker retries 1 s later. Stop listening and wait
+    # until the mic has really let go (is_stopped, not just "not running"), then play: no error, and the
+    # ding-dong comes at once. on_idle (12_audio.yml) starts listening again when it has played.
+    - micro_wake_word.stop:
+    - wait_until:
+        condition:
+          lambda: return id(mic_hw)->is_stopped();
+        timeout: 1s
+    - lambda: id(nc_audio)->play_file(id(snd_ack), true, false);
     - delay: 4s
     - lvgl.page.show: page_classic
+    - script.execute: listen_again
 

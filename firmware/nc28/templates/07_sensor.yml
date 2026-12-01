@@ -22,7 +22,37 @@ sensor:
   - <<: !include { file: ../../00_commons/06_sensor/04_boot_count.yml }
   - <<: !include { file: ../../00_commons/06_sensor/05_ap_count_down_sensor.yml }
   - <<: !include { file: ../../00_commons/06_sensor/09_mqtt_publish_count.yml }
+  # Memory and main-loop health (Nat, 2026-12-01: "heap should have a sensor to log"): on the board's web
+  # page and in Home Assistant, and logged at every update (the debug component, 08_text_sensor.yml).
+  # All internal RAM except "PSRAM free". "Heap lowest" is the lowest free internal RAM since boot.
+  - platform: debug
+    free:
+      name: "Heap free"
+      unit_of_measurement: "kB"
+      accuracy_decimals: 0
+      filters: [ multiply: 0.0009765625 ]
+    block:
+      name: "Heap largest block"
+      unit_of_measurement: "kB"
+      accuracy_decimals: 0
+      filters: [ multiply: 0.0009765625 ]
+    min_free:
+      name: "Heap lowest"
+      unit_of_measurement: "kB"
+      accuracy_decimals: 0
+      filters: [ multiply: 0.0009765625 ]
+    fragmentation:
+      name: "Heap fragmentation"
+    psram:
+      name: "PSRAM free"
+      unit_of_measurement: "kB"
+      accuracy_decimals: 0
+      filters: [ multiply: 0.0009765625 ]
+    loop_time:
+      name: "Loop time"
+
   - platform: bme280_i2c
+    id: bme280_hub          # the "Sensors" status (08_text_sensor.yml) asks it whether it answered
     address: 0x76
     temperature:
       name: "BME280 Temperature Raw"
@@ -123,6 +153,8 @@ sensor:
             window_size: 5
             send_every: 5
             send_first_at: 1
+      on_value:
+        - lambda: id(pm_seen_ms) = millis();   # the "Sensors" status: when the PM sensor last spoke
     pm_10_0:
       name: "PM 10.0"
       id: pms_pm_10_0 # Adding ID for PM10

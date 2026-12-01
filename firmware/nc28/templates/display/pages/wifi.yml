@@ -1,0 +1,182 @@
+# LVGL page page_wifi (included by display/lvgl.yml)
+id: page_wifi
+bg_color: ${c_bg}
+scrollable: false
+pad_all: 0
+widgets:
+  - button:
+      id: btn_back
+      x: 4
+      y: 4
+      width: 56
+      height: 48
+      widgets:
+        - label: { align: CENTER, text: "" }   # home
+      on_click:
+        - logger.log: { format: "ui: home", level: INFO }
+        - lvgl.page.show: page_classic
+  - dropdown:
+      id: dd_ssid
+      x: 66
+      y: 4
+      width: 136
+      height: 48
+      bg_color: ${c_surface}
+      border_color: ${c_line}
+      text_color: ${c_text}
+      options:
+        - "Tap  to scan"
+  - button:                     # rotate the screen 180° (boards are mounted either way); remembered
+      id: btn_rotate
+      x: 208
+      y: 4
+      width: 42
+      height: 48
+      widgets:
+        - label: { align: CENTER, text_font: fnt_icons, text: "\U000F0A3B" }
+      on_click:
+        - lambda: |-
+            id(screen_rot) = id(screen_rot) == 90 ? 270 : 90;
+            id(my_lvgl)->set_rotation(id(screen_rot));
+            ESP_LOGI("ui", "screen rotation %d", id(screen_rot));
+  - button:
+      id: btn_scan
+      x: 256
+      y: 4
+      width: 60
+      height: 48
+      widgets:
+        - label: { align: CENTER, text: "" }
+      on_click:
+        - logger.log: { format: "ui: scan", level: INFO }
+        - script.execute: ui_wifi_scan
+  - button:                     # the designs on the Studio's site: tap one and the board downloads it
+      id: btn_skins
+      x: 212
+      y: 58
+      width: 102
+      height: 40
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { align: CENTER, text_font: fnt_ui, text: "Skin & Voice" }
+      on_click:
+        - logger.log: { format: "ui: skins", level: INFO }
+        - lvgl.page.show: page_skins
+  - button:
+      id: btn_pass
+      x: 6
+      y: 58
+      width: 200
+      height: 40
+      on_click:
+        - lvgl.page.show: page_pass
+      widgets:
+        - label:
+            id: lbl_pass
+            align: LEFT_MID
+            x: 8
+            text_font: fnt_ui
+            text_color: ${c_muted}
+            text: "Password"
+        - label: { align: RIGHT_MID, x: -6, text_color: "${c_muted}", text: "\uF054" }
+  - label:
+      id: lbl_wifi_status
+      x: 8
+      y: 102
+      width: 304
+      long_mode: DOT
+      text_font: fnt_ui
+      text_color: ${c_muted}
+      text: ""
+  - obj:                        # connection status: Wi-Fi state, IP, MAC
+      x: 6
+      y: 126
+      width: 308
+      height: 62
+      radius: 10
+      border_width: 1
+      border_color: ${c_line}
+      bg_color: ${c_surface}
+      clickable: false
+      scrollable: false
+      pad_all: 0
+      widgets:
+        - label: { id: wf_icon,  x: 10, y: 8,  text_font: fnt_wifi_s, text_color: "${c_bad}", text: "\U000F092B" }
+        - label: { id: wf_state, x: 30, y: 6,  text_font: fnt_ui_bold, text_color: "${c_text}", text: "Not connected" }
+        - label: { id: wf_ip,    x: 10, y: 34, text_font: fnt_ui, text_color: "${c_text}", text: "IP  -" }
+        - label: { id: wf_mac,   align: TOP_RIGHT, x: -10, y: 39, text_font: fnt_xs, text_color: "${c_muted}", text: "MAC  -" }
+        - label: { id: wf_ver,   align: TOP_RIGHT, x: -10, y: 9, text_font: fnt_xs, text_color: "${c_muted}", text: "" }
+  # Device actions. Forget Wi-Fi and Factory reset need a second tap within 4 s.
+  - button:
+      id: btn_sound
+      x: 6
+      y: 196
+      width: 40
+      height: 40
+      widgets:
+        - label: { align: CENTER, text: "\uF028" }   # volume
+      on_click:
+        - script.execute: ui_sound_test
+  - button:
+      id: btn_restart
+      x: 50
+      y: 196
+      width: 66
+      height: 40
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { align: CENTER, text_font: fnt_ui, text: "Restart" }
+      on_click:
+        - logger.log: { format: "ui: restart", level: INFO }
+        - lvgl.label.update: { id: lbl_wifi_status, text: "Restarting..." }
+        - script.execute: dev_restart
+  - button:
+      id: btn_forget
+      x: 120
+      y: 196
+      width: 92
+      height: 40
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { id: lbl_forget, align: CENTER, text_font: fnt_ui, text: "Forget Wi-Fi" }
+      on_click:
+        - lambda: |-
+            static uint32_t armed = 0;
+            if (armed != 0 && millis() - armed < 4000) {
+              armed = 0;
+              ESP_LOGI("ui", "forget wifi");
+              lv_label_set_text(id(lbl_wifi_status), "Forgetting the saved network, restarting...");
+              id(dev_forget_wifi).execute();
+            } else {
+              armed = millis();
+              lv_label_set_text(id(lbl_forget), "Tap again");
+              lv_label_set_text(id(lbl_wifi_status), "Forget the saved Wi-Fi and restart?");
+              id(ui_disarm).execute();
+            }
+  - button:
+      id: btn_factory
+      x: 216
+      y: 196
+      width: 98
+      height: 40
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { id: lbl_factory, align: CENTER, text_font: fnt_ui, text_color: "${c_bad}", text: "Factory reset" }
+      on_click:
+        - lambda: |-
+            static uint32_t armed = 0;
+            if (armed != 0 && millis() - armed < 4000) {
+              armed = 0;
+              ESP_LOGI("ui", "factory reset");
+              lv_label_set_text(id(lbl_wifi_status), "Erasing all settings, restarting...");
+              id(dev_factory_reset).execute();
+            } else {
+              armed = millis();
+              lv_label_set_text(id(lbl_factory), "Tap again");
+              lv_label_set_text(id(lbl_wifi_status), "Erase ALL settings and restart?");
+              id(ui_disarm).execute();
+            }

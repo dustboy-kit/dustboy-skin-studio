@@ -1,6 +1,6 @@
 # Sound and voice on the ES3C28P: ES8311 codec on I2S + the on-board speaker amp.
 # Pins from the board's xiaozhi config (MCLK4 BCLK5 WS7 DOUT8, mic DIN6), codec at I2C 0x18.
-# The amp enable (GPIO1) is ACTIVE LOW (nexus-oracle #130 root cause); 10_output.yml declares
+# The amp enable (GPIO1) is ACTIVE LOW (found 2026-11 when the speaker stayed silent); 10_output.yml declares
 # it inverted, so turn_on = amp on. It is only on while something plays (no idle hiss).
 i2s_audio:
   - id: i2s_bus
@@ -45,13 +45,19 @@ microphone:
 
 # On-device wake word (stage 1 test: stock "okay nabu"; stage 2: our own "dust boy" model).
 micro_wake_word:
+  id: mww
   microphone: mic_hw
   models:
     # "dust boy" (also "dustboy", "ดัสบอย", "hey dust boy"): verified on NC-901 2026-11-27 ("wake word: dust boy");
-    # trained 2026-11-27 on gb300 from Piper 2,400 +
+    # trained 2026-11-27 from Piper 2,400 +
     # Paxa 804 (84 voices, Thai) + ElevenLabs 168 clips; 62 KB; test FRR 6.8% / 0.75 false accepts/h at 0.98.
     - model: ../templates/wakeword/dustboy.json
-  on_wake_word_detected:            # only model: "dust boy" -> ack (ding-dong + hi page)
+      id: ww_dustboy
+      # internal: its on/off is never saved, so every boot starts listening for "dust boy". A wake word picked
+      # on the board (Settings > Wake word, http://<board>/wakeword) takes over a few seconds after boot and
+      # this one goes quiet (nc28_skin wakeword.cpp); it comes back if that model fails or is removed.
+      internal: true
+  on_wake_word_detected:            # any wake word ("dust boy" or one picked on the board) -> ack (ding-dong + hi page)
     - logger.log: { format: "wake word: %s", args: [wake_word.c_str()], level: INFO }
     - script.execute: ui_hi
   # start listening after boot (below, on_boot)

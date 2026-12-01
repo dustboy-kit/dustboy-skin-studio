@@ -4,7 +4,7 @@ output:
     pin: GPIO45
     id: backlight_pwm
   # Speaker amp enable: GPIO1, ACTIVE LOW (xiaozhi pa_inverted = true;
-  # nexus-oracle #130 silent-speaker root cause). inverted: true makes
+  # the silent-speaker root cause, 2026-11). inverted: true makes
   # "off" drive the pin HIGH, so the amp stays off until audio is added.
   - platform: gpio
     pin: GPIO1

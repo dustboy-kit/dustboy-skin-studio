@@ -30,6 +30,9 @@
 #endif
 #include "lvgl.h"
 #include "nc28_skin.h"
+#ifdef USE_NC28_WAKEWORD
+#include "esphome/components/micro_wake_word/micro_wake_word.h"
+#endif
 
 namespace esphome {
 namespace nc28_skin {
@@ -97,13 +100,44 @@ class Nc28Skin : public Component {
 
   // HTTP entry point, shared by the ESP32 handler and the simulator's socket server.
   // Runs on the HTTP task; the design is built on the main loop; flash is written here.
-  HttpReply handle_http(const std::string &method, const std::string &path, const uint8_t *body, size_t len);
+  HttpReply handle_http(const std::string &method, const std::string &path, const uint8_t *body, size_t len,
+                        const std::string &query = "");
 
-  // Download a design from GitHub Pages and put it on screen, like an upload. Only
-  // https://dustboy-kit.github.io/ URLs; the file's sha256 must match. Runs on its own task;
+  // Download a design and put it on screen, like an upload. `path` is inside the official site
+  // (https://dustboy-kit.github.io/dustboy-skin-studio/) or, when `repo` is given, inside that
+  // repository (it must have been added: repo_add). The file's sha256 must match. Runs on its own task;
   // returns "" when the download started, otherwise why not. Any thread (HTTP, MQTT, main loop).
-  std::string start_fetch(const std::string &url, const std::string &sha256_hex);
+  std::string start_fetch(const std::string &path, const std::string &sha256_hex, const std::string &repo = "");
   void fetch_run_();   // the download task body
+
+  // The list of designs on the site (skins/index.json) for the board's own Skins page: download
+  // the list, show the titles, and a tap starts the same checked download as start_fetch.
+  void index_refresh();                  // download the list on its own task; does nothing while one runs
+  int index_count();
+  std::string index_title(int i);        // "" when i is out of range
+  std::string index_pick(int i);         // start downloading entry i: "" = started, otherwise why not
+  std::string index_status();            // one line for the page: what is happening now
+  // Repositories (like Home Assistant's): GitHub "owner/repo" or "owner/repo@branch" with an index.json
+  // (or skins/index.json) and the .skin.wasm files it lists. Saved on the board; the official site is
+  // always there. Designs come only from the official site and the repositories added here.
+  std::string repo_add(const std::string &spec);      // "" = saved (the list reloads), otherwise why not
+  std::string repo_remove(const std::string &spec);   // "" = removed
+  std::string repos_json();
+  void index_run_();                     // the list download task body
+
+#ifdef USE_NC28_WAKEWORD
+  // ---- wake words (wakeword.cpp): "dust boy" is built in; others are micro_wake_word models from the
+  // official site's wakewords/index.json, an added repository, or an upload. One is used at a time.
+  void set_micro_wake_word(micro_wake_word::MicroWakeWord *m) { mww_ = m; }
+  void set_builtin_wake_word(micro_wake_word::WakeWordModel *m) { ww_builtin_ = m; }
+  void ww_index_refresh();               // download the list on its own task
+  int ww_count();                        // entry 0 is the built-in wake word
+  std::string ww_title(int i);
+  std::string ww_pick(int i);            // "" = started (download, check, save, use), otherwise why not
+  std::string ww_status();               // one line for the board's page
+  void ww_index_run_();                  // task bodies
+  void ww_install_run_();
+#endif
 
  protected:
   enum JobKind { JOB_NONE, JOB_LOAD, JOB_REMOVE, JOB_ENABLE };
@@ -156,6 +190,19 @@ class Nc28Skin : public Component {
   std::string fetch_url_, fetch_sha_, fetch_state_ = "idle", fetch_reason_;
   uint32_t fetch_bytes_ = 0, fetch_ms_ = 0;
 
+  // ---- the list of designs on the site
+  struct IdxEntry { std::string name, title, path, sha, repo; };   // repo "" = the official site
+  std::mutex idx_mx_;
+  std::atomic<bool> indexing_{false};
+  std::vector<IdxEntry> idx_;
+  std::string idx_state_ = "idle", idx_reason_, picked_;
+  std::atomic<bool> idx_again_{false};             // a repository changed while the list was loading
+  static const int MAX_REPOS = 6;
+  struct RepoPref { uint32_t magic; char repo[6][88]; };
+  ESPPreferenceObject repos_obj_;
+  RepoPref repos_{};
+  std::string repo_info_[6];                        // what the last list download said about each
+
   // ---- state (main loop)
   bool active_ = false;
   std::string active_info_, last_reason_;
@@ -178,8 +225,58 @@ class Nc28Skin : public Component {
   bool hidden_ = true, for_settings_ = false, left_home_ = false;
   lv_obj_t *home_scr_{nullptr};
   uint32_t last_periodic_ = 0;
+  uint32_t last_heap_log_ = 0;
   uint32_t press_start_ = 0;
   bool escaped_this_press_ = false;
+
+#ifdef USE_NC28_WAKEWORD
+  struct WwInfo {   // one wake word model: what it is and how micro_wake_word runs it
+    std::string name, title, word, source;
+    uint8_t cutoff = 0, window = 0, step = 0;
+    uint32_t arena = 0;
+  };
+  struct WwEntry {  // one line of a wakewords/index.json
+    WwInfo info;
+    std::string path, sha, repo;
+    uint32_t size = 0;
+  };
+  HttpReply ww_http_(const std::string &method, const std::string &path, const uint8_t *body, size_t len, const std::string &query);
+  void ww_setup_();
+  void ww_loop_();
+  bool ww_activate_(const std::shared_ptr<micro_wake_word::ModelData> &data, const WwInfo &info, std::string &why);
+  void ww_use_builtin_(uint8_t state, const char *reason);
+  void ww_save_pref_(uint8_t state, const char *reason = nullptr);
+  std::string ww_start_install_(const WwInfo &info, const std::string &url, const std::string &sha, const uint8_t *upload, size_t upload_len);
+  std::string ww_status_json_();
+  bool ww_store_read_(WwInfo &info, std::shared_ptr<micro_wake_word::ModelData> &data, std::string &why);
+
+  micro_wake_word::MicroWakeWord *mww_{nullptr};
+  micro_wake_word::WakeWordModel *ww_builtin_{nullptr};
+  std::mutex ww_mx_;               // everything below that the HTTP or download task also reads
+  WwInfo ww_active_;               // the wake word listened for now (name "" = the built-in one)
+  struct WwPref { uint32_t magic; uint8_t state; uint8_t crashes; char reason[96]; } __attribute__((packed));
+  ESPPreferenceObject ww_pref_obj_;
+  WwPref ww_pref_{};
+  uint32_t ww_trial_since_ = 0;    // millis() when a model began being tried (state trying)
+  uint32_t ww_boot_at_ = 0;
+  bool ww_boot_pending_ = false;
+  uint8_t ww_retries_ = 0;         // the engine was busy: try again
+  uint32_t ww_retry_at_ = 0;
+  // the install job (its own task): download or upload -> checks -> flash -> handed to the main loop
+  std::atomic<bool> ww_busy_{false};
+  WwInfo ww_job_info_;
+  std::string ww_job_url_, ww_job_sha_, ww_job_state_ = "idle", ww_job_reason_;
+  Buf ww_job_upload_;
+  uint32_t ww_job_bytes_ = 0, ww_job_ms_ = 0;
+  std::shared_ptr<micro_wake_word::ModelData> ww_ready_;   // checked and saved: the main loop starts using it
+  WwInfo ww_ready_info_;
+  bool ww_ready_new_ = false;      // from an install (a trial starts), not from the boot
+  bool ww_pick_builtin_ = false;   // the list's first line was picked: the main loop switches back
+  // the list
+  std::atomic<bool> ww_indexing_{false};
+  std::vector<WwEntry> ww_idx_;
+  std::string ww_idx_state_ = "idle", ww_idx_reason_;
+#endif
 };
 
 // ---- automation: nc28_skin.event

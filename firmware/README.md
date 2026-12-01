@@ -37,6 +37,20 @@ Upload a design: `POST http://<board>/skin` with the Studio's `.skin.wasm` (Cont
 `application/wasm`), or press Upload in the Studio when it runs on your own computer.
 See `nc28/components/nc28_skin/README.md`.
 
+Change the wake word: the firmware listens for "dust boy" (built in). **Settings › Skin & Voice › Wake word** on
+the board, or `http://<board>/wakeword`, lists the wake words on this repo's site (`wakewords/`) and in the
+repositories added on the board. Pick one and the board downloads it, checks it (sha256, the TFLite file, one
+test run with the wake word engine's layers), saves it and listens for it instead. Upload your own ESPHome
+micro_wake_word model from that page, or:
+
+```
+curl -X POST -H 'Content-Type: application/octet-stream' --data-binary @my_word.tflite \
+  'http://<board>/wakeword/upload?name=my_word&word=my%20word&cutoff=0.97&window=5&arena=26080&step=10'
+```
+
+The numbers come from the model's manifest (`micro`: probability_cutoff, sliding_window_size,
+tensor_arena_size, feature_step_size). A crash while a new wake word is being tried brings "dust boy" back.
+
 ## DustBoy Kit (ESP32-C3, OLED 128x32)
 
 The Kit firmware lives in [dustboy-kit/esp32c3-pm25-monitor](https://github.com/dustboy-kit/esp32c3-pm25-monitor).
