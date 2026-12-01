@@ -36,6 +36,9 @@ Logic and sensors stay in the firmware. A design only decides how values look. T
 | Native fuzz | `python3 tests/native_fuzz.py` | 625 hostile designs, must end `PASS` |
 | Render one state | `./build/host/nc28-render <skin.wasm> --state 03-home-moderate --out x.png` | PNG + timings |
 | Serve | `python3 -m http.server 8983 --bind 127.0.0.1` | viewer `/viewer/`, Studio `/studio/dist/` |
+| Studio checks | `cd studio && bun test && bunx tsc -p .` | 135 tests (formats both ways, checks, the wasm build), strict types |
+| Design compiler | `bun tools/nc28c.ts build my.yaml --assets designs/x/assets -o my.skin.wasm` | YAML/XML/JSON/JS to `.skin.wasm`; see `docs/COMPILER.md` |
+| Design compiler as WASM | `compiler/build.sh` (zig 0.16) | `dist/nc28c.wasm`, 54 KB, no imports; `bun tools/nc28c-wasm.ts convert …` |
 
 ## Verify before saying "done" (numbers, not adjectives)
 
