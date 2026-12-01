@@ -120,8 +120,8 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
   ```
 - **While paired**, the dialog closes and the canvas shows the agent the way a design tool shows
   a collaborator. Its cursor goes to the widget it is changing, with a dashed outline while it
-  works and a solid one when it is done, and the action written beside it. Its last actions run
-  under the canvas.
+  works and a solid one when it is done, and the action written beside it. A light bar floats
+  over the canvas area with its last actions and a toggle: Cursor + feed, Cursor, or Off.
 - Tools: `design_snapshot`, `design_do`, `design_view` (outline and a picture), `design_screenshot`, `design_get` / `set` / `update`,
   `widget_add` / `update` / `delete` / `move`, `page_add` / `update` / `delete` / `goto`, `sim_set`,
   `build_check`, `start_from`, `undo`, `redo`, `board_address` / `upload` / `status` / `wake` / `home`,

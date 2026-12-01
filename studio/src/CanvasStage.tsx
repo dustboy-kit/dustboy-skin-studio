@@ -5,7 +5,8 @@ import type { Design } from "./lib/model";
 import { PRESETS, W, H, samePath } from "./lib/designTree";
 import { I, Icon, Btn } from "./ui";
 import type { Studio } from "./useStudio";
-import { AiFeed, AiPresence } from "./AiPresence";
+import { useState } from "react";
+import { AiBar, AiPresence, type AiShow } from "./AiPresence";
 import type { FeedItem, Focus } from "./usePeerLink";
 
 export type AiSeat = { agent: string | null; focus: Focus | null; feed: FeedItem[]; open: () => void };
@@ -38,7 +39,10 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
   const { layout, zoom, canvas, onDown, onMove, onUp, mode, rects, sel, page, sim, setSim, host, setPage } = s;
   const pg = design.pages[page];
   const selRect = rects.find((r) => samePath(r.path, sel));
-  return <div className={`min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto p-6 ${layout === "code" ? "hidden" : "flex"}`}>
+  const [aiShow, setAiShowRaw] = useState<AiShow>(() => { const v = localStorage.getItem("nc28.aiShow"); return v === "cursor" || v === "off" ? v : "all"; });
+  const setAiShow = (v: AiShow) => { setAiShowRaw(v); localStorage.setItem("nc28.aiShow", v); };
+  return <div className={`relative min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto p-6 ${layout === "code" ? "hidden" : "flex"}`}>
+    {ai && <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center"><AiBar agent={ai.agent} feed={ai.feed} show={aiShow} setShow={setAiShow} onOpen={ai.open} /></div>}
     <div className="relative rounded-[10px] bg-well p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.7)]">
       <div className="relative" style={{ width: W * zoom, height: H * zoom }}>
         <canvas ref={canvas} width={W} height={H} className="block size-full [image-rendering:pixelated]"
@@ -47,11 +51,10 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
           style={{ left: selRect.x1 * zoom - 1, top: selRect.y1 * zoom - 1, width: (selRect.x2 - selRect.x1 + 1) * zoom + 2, height: (selRect.y2 - selRect.y1 + 1) * zoom + 2 }}>
           <span className="num absolute -top-6 left-0 rounded bg-well px-1.5 text-[11px] leading-5 text-ink ring-1 ring-white/70">{selRect.x1},{selRect.y1} · {selRect.x2 - selRect.x1 + 1}×{selRect.y2 - selRect.y1 + 1}</span>
         </div>}
-        {ai && <AiPresence agent={ai.agent} focus={ai.focus} rects={rects} zoom={zoom} />}
+        {ai && aiShow !== "off" && <AiPresence agent={ai.agent} focus={ai.focus} rects={rects} zoom={zoom} />}
       </div>
       <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
     </div>
-    {ai && <AiFeed agent={ai.agent} feed={ai.feed} onOpen={ai.open} />}
     <div className="mt-4 flex max-w-full flex-wrap justify-center gap-1" role="group" aria-label="sensor state">
       {PRESETS.map((p, i) => {
         const on = !sim.nodata && Object.entries(p.s).every(([k, v]) => sim[k as keyof SimState] === v);

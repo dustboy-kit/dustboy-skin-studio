@@ -1,6 +1,6 @@
 // The paired agent as a collaborator on the canvas, the way a design tool shows another person: its cursor
 // glides to the widget it is changing, a dashed outline while it works and a solid one when it is done, the
-// action beside the cursor, and a short feed of its last actions under the canvas.
+// action beside the cursor; a light bar floating over the canvas area with its last actions and a toggle.
 import { useEffect, useRef, useState } from "react";
 import type { FeedItem, Focus } from "./usePeerLink";
 import { samePath, type Path } from "./lib/designTree";
@@ -44,15 +44,23 @@ export function AiPresence({ agent, focus, rects, zoom }: { agent: string | null
   </>;
 }
 
-export function AiFeed({ agent, feed, onOpen }: { agent: string | null; feed: FeedItem[]; onOpen: () => void }) {
+export type AiShow = "all" | "cursor" | "off";
+const SHOW: [AiShow, string][] = [["all", "Cursor + feed"], ["cursor", "Cursor"], ["off", "Off"]];
+
+/** a light bar floating over the top of the canvas area: the agent, its last actions, and how much of it to show */
+export function AiBar({ agent, feed, show, setShow, onOpen }: { agent: string | null; feed: FeedItem[]; show: AiShow; setShow: (s: AiShow) => void; onOpen: () => void }) {
   if (!agent && !feed.length) return null;
-  return <div className="mt-3 flex w-full max-w-[680px] items-center gap-3 text-[12px]" aria-label="what the AI agent is doing">
-    <button onClick={onOpen} title="The AI link: its code, what it did, Stop" className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border bg-raise px-2.5 text-ink hover:bg-ground"
-      style={{ borderColor: agent ? AI : "var(--color-line)" }}>
+  return <div className="pointer-events-auto flex max-w-[min(760px,92%)] items-center gap-2 rounded-full border border-line bg-panel/85 py-1 pl-1 pr-1 text-[12px] shadow-[0_10px_28px_-14px_rgb(0_0_0/0.8)] backdrop-blur" aria-label="the AI agent">
+    <button onClick={onOpen} title="The AI link: its code, what it did, Stop" className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-ink hover:bg-raise"
+      style={{ boxShadow: `inset 0 0 0 1px ${agent ? AI : "var(--color-line)"}` }}>
       <span className="size-2 rounded-full" style={{ background: agent ? AI : "var(--color-faint)" }} />{agent ? `AI · ${agent}` : "AI left"}</button>
-    <ol className="flex min-w-0 flex-1 items-center gap-4 overflow-hidden text-mute">
+    {show === "all" && <ol className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden text-mute">
       {feed.slice(0, 3).map((f, i) => <li key={f.seq} className={`flex min-w-0 items-center gap-1.5 ${i === 0 ? "text-ink" : "opacity-55"}`}>
         {mark(f.state)}<span className="truncate">{f.label}</span>{f.ms !== undefined && <span className="num shrink-0 text-faint">{f.ms} ms</span>}</li>)}
-    </ol>
+    </ol>}
+    <div className="ml-auto inline-flex shrink-0 rounded-full border border-line p-0.5" role="radiogroup" aria-label="show the AI agent">
+      {SHOW.map(([id, label]) => <button key={id} role="radio" aria-checked={show === id} onClick={() => setShow(id)}
+        className={`h-6 rounded-full px-2.5 ${show === id ? "bg-raise text-ink ring-1 ring-line-strong" : "text-mute hover:text-ink"}`}>{label}</button>)}
+    </div>
   </div>;
 }
