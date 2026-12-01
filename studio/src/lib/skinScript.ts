@@ -110,7 +110,11 @@ export function runScript(src: string, d0: Design, page0: number): ScriptResult 
       if (cmd === "undo" || cmd === "redo") { if (edits.length > 1) throw new Error("undo and redo go in a script of their own"); res.history.push(cmd); return note(true, cmd); }
       if (cmd === "sim") {
         const a = kv(), patch: Partial<SimState> = {};
-        if (typeof a.preset === "string") { const p = PRESETS.find((x) => x.label.toLowerCase() === (a.preset as string).toLowerCase()); if (!p) throw new Error(`preset: ${PRESETS.map((x) => x.label).join(", ")}`); Object.assign(patch, p.s); }
+        if (typeof a.preset === "string") {   // a two-word preset needs no quotes: sim preset=Very unhealthy
+          const name = [a.preset, ...flags].join(" ").toLowerCase(), p = PRESETS.find((x) => x.label.toLowerCase() === name);
+          if (!p) throw new Error(`preset: ${PRESETS.map((x) => x.label).join(", ")}`);
+          Object.assign(patch, p.s);
+        }
         for (const k of ["pm25", "pm10", "temp", "hum", "countdown"] as const) if (typeof a[k] === "number") patch[k] = a[k] as number;
         if (a.wifi === 0 || a.wifi === 1 || a.wifi === 2) patch.wifi = a.wifi;
         if (a.nodata !== undefined) patch.nodata = a.nodata === true || a.nodata === 1;
