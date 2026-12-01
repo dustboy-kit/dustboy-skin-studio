@@ -65,6 +65,35 @@ void Nc28Skin::ww_apply_sensitivity_() {
            def / 255.0f);
 }
 
+// A short note on the screen when the wake word changes, so the board shows it took the new one (Nat: "the board
+// does not show anything"). 4 s on LVGL's top layer, over a design too. Main loop only (LVGL).
+static lv_obj_t *g_toast = nullptr;
+static lv_timer_t *g_toast_timer = nullptr;
+void Nc28Skin::ww_toast_(const std::string &text) {
+  if (g_toast_timer) { lv_timer_delete(g_toast_timer); g_toast_timer = nullptr; }
+  if (g_toast) { lv_obj_delete(g_toast); g_toast = nullptr; }
+  g_toast = lv_obj_create(lv_layer_top());
+  lv_obj_remove_style_all(g_toast);
+  lv_obj_set_size(g_toast, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+  lv_obj_set_style_bg_color(g_toast, lv_color_hex(0x101418), 0);
+  lv_obj_set_style_bg_opa(g_toast, LV_OPA_90, 0);
+  lv_obj_set_style_radius(g_toast, 10, 0);
+  lv_obj_set_style_border_width(g_toast, 1, 0);
+  lv_obj_set_style_border_color(g_toast, lv_color_hex(0x84C7A6), 0);
+  lv_obj_set_style_pad_hor(g_toast, 14, 0);
+  lv_obj_set_style_pad_ver(g_toast, 8, 0);
+  lv_obj_remove_flag(g_toast, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_align(g_toast, LV_ALIGN_BOTTOM_MID, 0, -12);
+  lv_obj_t *label = lv_label_create(g_toast);
+  lv_label_set_text(label, text.c_str());
+  lv_obj_set_style_text_color(label, lv_color_hex(0xF6F5EC), 0);
+  g_toast_timer = lv_timer_create([](lv_timer_t *t) {
+    if (g_toast) { lv_obj_delete(g_toast); g_toast = nullptr; }
+    g_toast_timer = nullptr;
+    lv_timer_delete(t);
+  }, 4000, nullptr);
+}
+
 void Nc28Skin::ww_set_sensitivity(uint8_t level) {   // any thread: the main loop applies it (ww_loop_)
   ww_sens_ = level < 3 ? level : 0;
   ww_sens_apply_ = true;
@@ -204,7 +233,10 @@ void Nc28Skin::ww_loop_() {
     ww_pick_builtin_ = false;
     if (to_builtin) { ww_job_state_ = "idle"; ww_job_reason_.clear(); }
   }
-  if (to_builtin) ww_use_builtin_(ST_NONE, nullptr);
+  if (to_builtin) {
+    ww_use_builtin_(ST_NONE, nullptr);
+    ww_toast_("Wake word: \"" + (ww_builtin_ ? ww_builtin_->get_wake_word() : std::string("dust boy")) + "\"");
+  }
   // a model that is checked (and saved): use it
   std::shared_ptr<ModelData> ready;
   WwInfo info;
@@ -230,6 +262,7 @@ void Nc28Skin::ww_loop_() {
       }
       ww_busy_ = false;
       if (ok) {
+        if (fresh) ww_toast_("Wake word: \"" + info.word + "\"");
         if (fresh || ww_pref_.state != ST_GOOD) {   // a new model, or a trial a power cut interrupted
           ww_pref_.crashes = 0;
           ww_save_pref_(ST_TRYING);

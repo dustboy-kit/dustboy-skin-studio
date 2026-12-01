@@ -250,6 +250,7 @@ class Nc28Skin : public Component {
   void ww_use_builtin_(uint8_t state, const char *reason);
   void ww_save_pref_(uint8_t state, const char *reason = nullptr);
   void ww_apply_sensitivity_();
+  void ww_toast_(const std::string &text);   // a 4 s note on the screen
   std::string ww_start_install_(const WwInfo &info, const std::string &url, const std::string &sha, const uint8_t *upload, size_t upload_len);
   std::string ww_status_json_();
   bool ww_store_read_(WwInfo &info, std::shared_ptr<micro_wake_word::ModelData> &data, std::string &why);

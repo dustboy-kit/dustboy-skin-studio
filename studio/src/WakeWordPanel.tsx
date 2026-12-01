@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { BUILTIN, SENSITIVITY, boardWake, myModels, readModel, removeMine, saveMine, select, selected, sendModel, sendSensitivity, siteModels,
   type BoardWake, type MyModel, type WakeModel } from "./lib/wakewords";
-import { field } from "./ui";
+import { I, Icon, field } from "./ui";
 
 export default function WakeWordPanel({ open, onClose, device, onChanged, addLog }: {
   open: boolean; onClose: () => void; device: string; onChanged: () => void; addLog: (s: string) => void;
@@ -16,6 +16,7 @@ export default function WakeWordPanel({ open, onClose, device, onChanged, addLog
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<{ json?: File; tflite?: File }>({});
+  const [drag, setDrag] = useState(false);
   const addr = device.trim();
   const refreshBoard = () => { if (addr) boardWake(addr).then(setBoard); else setBoard(null); };
   useEffect(() => {
@@ -28,10 +29,15 @@ export default function WakeWordPanel({ open, onClose, device, onChanged, addLog
   const all: WakeModel[] = [BUILTIN, ...site, ...mine];
   const chosen = all.find((m) => m.name === pick) ?? null;
   const choose = (name: string) => { setPick(name); select(name); };
-  const add = async () => {
-    if (!files.json || !files.tflite) { setMsg("Pick both files: the manifest (.json) and the model (.tflite)."); return; }
-    const bytes = new Uint8Array(await files.tflite.arrayBuffer());
-    const m = readModel(await files.json.text(), files.tflite.name, bytes);
+  // the two files can come together (one pick, or a drop) or one after the other; with both, the model is added
+  const addFiles = async (list: File[]) => {
+    const got = { ...files };
+    for (const f of list) { if (/\.json$/i.test(f.name)) got.json = f; else if (/\.tflite$/i.test(f.name)) got.tflite = f; }
+    setFiles(got);
+    if (!got.json || !got.tflite) { setMsg(got.json ? `Got ${got.json.name}: now the .tflite model file.` : got.tflite ? `Got ${got.tflite.name}: now its .json manifest.` : "Pick a .json manifest and a .tflite model."); return; }
+    const bytes = new Uint8Array(await got.tflite.arrayBuffer());
+    const m = readModel(await got.json.text(), got.tflite.name, bytes);
+    setFiles({});
     if (typeof m === "string") { setMsg(`Not added: ${m}`); return; }
     if (all.some((x) => x.name === m.name && x.source !== "mine")) { setMsg(`Not added: "${m.name}" is already in the list`); return; }
     await saveMine({ ...m, bytes });
@@ -79,14 +85,17 @@ export default function WakeWordPanel({ open, onClose, device, onChanged, addLog
           </label>
         </li>)}
       </ul>
-      <div className="mb-3 rounded-md border border-line p-3">
-        <div className="mb-1 text-[12.5px] text-ink">Add your own model</div>
-        <p className="mb-2 text-[12px] text-faint">An ESPHome micro_wake_word model: its manifest (.json) and its .tflite file. Train one with microWakeWord, or take one from esphome/micro-wake-word-models.</p>
-        <div className="flex flex-wrap items-center gap-2 text-[12px] text-mute">
-          <label className="flex items-center gap-1">manifest <input type="file" accept=".json" onChange={(e) => setFiles({ ...files, json: e.target.files?.[0] })} className="max-w-[170px]" /></label>
-          <label className="flex items-center gap-1">model <input type="file" accept=".tflite" onChange={(e) => setFiles({ ...files, tflite: e.target.files?.[0] })} className="max-w-[170px]" /></label>
-          <button onClick={add} className="rounded-md border border-line bg-raise px-2.5 py-1 text-ink hover:border-line-strong">Add</button>
-        </div>
+      <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+        onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles([...e.dataTransfer.files]); }}
+        className={`mb-3 rounded-md border-2 border-dashed p-3 text-center ${drag ? "border-ok bg-raise" : "border-line-strong"}`}>
+        <div className="text-[13px] font-medium text-ink">Add your own model</div>
+        <p className="mb-2 text-[12px] text-faint">Drop its two files here (the .json manifest and the .tflite model), or</p>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-ok/70 bg-raise px-3 py-1.5 font-medium text-ink hover:border-ok hover:bg-ground">
+          <Icon d={I.upload} className="size-4" />Choose the 2 files…
+          <input type="file" multiple accept=".json,.tflite" className="hidden" onChange={(e) => { addFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
+        </label>
+        {(files.json || files.tflite) && <p className="mt-1 text-[12px] text-warn">{files.json ? `${files.json.name} ✓ · waiting for the .tflite` : `${files.tflite!.name} ✓ · waiting for the .json`}</p>}
+        <p className="mt-2 text-[11.5px] text-faint">An ESPHome micro_wake_word model: train one with microWakeWord, or take one from esphome/micro-wake-word-models.</p>
       </div>
       <div className="flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-[12.5px] text-mute">Sensitivity
