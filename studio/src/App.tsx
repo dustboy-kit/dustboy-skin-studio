@@ -33,7 +33,7 @@ export default function App() {
   const images = assets.filter((a) => a.kind === KIND.IMAGE).map((a) => a.name);
   return (
     <div className="grid h-full grid-rows-[48px_1fr_22px]">
-      <TopBar s={s} design={design} ai={{ on: !!link.code, paired: !!link.agent, open: () => setPairOpen(true) }} />
+      <TopBar s={s} design={design} ai={{ on: !!link.code, count: link.agents.length, open: () => setPairOpen(true) }} />
       <div className="grid min-h-0 grid-cols-[232px_minmax(0,1fr)_300px]">
         <LayersPanel s={s} design={design} />
 
@@ -56,7 +56,7 @@ export default function App() {
             onAddPage={() => { addPage(); setView("flow"); }} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onAddButton={addLinkButton} /> : <>
             <EditRow s={s} />
             <div className="flex min-h-0 flex-1">
-              <CanvasStage s={s} design={design} ai={link.code ? { agent: link.agent, focus: link.focus, feed: link.feed, open: () => setPairOpen(true) } : undefined} />
+              <CanvasStage s={s} design={design} ai={link.code ? { agents: link.agents, focus: link.focus, feed: link.feed, chat: link.chat, open: () => setPairOpen(true), say: link.say } : undefined} />
               {layout !== "visual" && <Suspense fallback={<div className="flex flex-1 items-center justify-center border-l border-line bg-panel text-faint">opening the editor…</div>}>
                 <CodePanel full={layout === "code"} verify={verifyDesign} value={codeScope === "page" ? design.pages[page] : design} scope={codeScope} onScope={setCodeScope}
                   scopeKey={`${codeScope}:${codeScope === "page" ? page : ""}:${base?.name ?? ""}`}

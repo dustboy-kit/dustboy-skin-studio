@@ -2,16 +2,17 @@
 // talks to) find each other with a short pairing code and then talk over one WebRTC data channel.
 // Plain JavaScript so the browser and Node share one file (Node passes RTCPeerConnection and WebSocket).
 // The protocol is OraclePet's pet-peer (Soul-Brews-Studio/oraclepet lab/pet-peer/peer.js), with its own
-// room and key names so the two never meet on the relay.
+// room and key names, on DustBoy's own relay (tools/signal).
 //
 //   code  "7KQ2-M9XD-PL4C"   60 random bits, shown on the page, given to the agent
 //   room  sha256("nc28-room:" + code), first 32 hex chars, on the relay
 //   key   AES-GCM from sha256("nc28-key:" + code): the relay only ever carries ciphertext
 //
+// The relay is DustBoy's own (tools/signal): a Cloudflare worker, one in-memory room per code.
 // The page makes the offer, the machine answers (whole SDP, no trickle). After that nothing goes through
 // the relay: calls and results go peer to peer, DTLS-encrypted by WebRTC.
 
-export const RELAY = 'wss://oraclepet-signal.laris.workers.dev';
+export const RELAY = 'wss://dustboy-signal.laris.workers.dev';   // tools/signal, deployed as dustboy-signal
 export const ICE = [{ urls: 'stun:stun.cloudflare.com:3478' }, { urls: 'stun:stun.l.google.com:19302' }];
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, L, O, U
 const enc = new TextEncoder(), dec = new TextDecoder();
