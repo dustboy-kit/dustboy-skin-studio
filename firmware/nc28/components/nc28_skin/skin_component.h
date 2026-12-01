@@ -226,6 +226,8 @@ class Nc28Skin : public Component {
   lv_obj_t *home_scr_{nullptr};
   uint32_t last_periodic_ = 0;
   uint32_t last_heap_log_ = 0;
+  int idle_page_ = -1;             // the design page on screen, and since when (the 45 s go-home rule)
+  uint32_t idle_page_since_ = 0;
   uint32_t press_start_ = 0;
   bool escaped_this_press_ = false;
 

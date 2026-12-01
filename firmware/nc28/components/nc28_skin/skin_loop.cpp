@@ -176,8 +176,13 @@ void Nc28Skin::loop() {
       pref_.crashes = 0;
       save_pref_(ST_GOOD);
     }
-    // a design page without its own timeout goes home after 45 s without a touch, like the built-in one
-    if (nc28n_page_shown() > 0 && lv_display_get_inactive_time(nullptr) > IDLE_HOME_MS) nc28n_event(NC28_EV_HOME);
+    // A design page goes home after 45 s without a touch, like the built-in screen: 45 s since the page came up
+    // AND since the last touch. Touch alone was not enough: a page the wake word shows (no touch) was sent home
+    // in the same loop pass, so "dust boy" gave the sound but never the hi page (2026-12-01).
+    int shown = nc28n_page_shown();
+    if (shown != idle_page_) { idle_page_ = shown; idle_page_since_ = now; }
+    if (shown > 0 && now - idle_page_since_ > IDLE_HOME_MS && lv_display_get_inactive_time(nullptr) > IDLE_HOME_MS)
+      nc28n_event(NC28_EV_HOME);
     int a;
     while ((a = nc28n_action()) != NC28_ACT_NONE) {
       if (a == NC28_ACT_CLICK) click_trigger_.trigger();
