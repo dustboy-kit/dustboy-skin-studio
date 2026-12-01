@@ -8,7 +8,7 @@ export type Agent = { id: number; name: string; color: string };
 /** where an agent works now (its cursor and outlines on the canvas) */
 export type Focus = { seq: number; agent: string; color: string; paths: Path[]; label: string; state: State };
 /** one action in the feed */
-export type FeedItem = { seq: number; agent: string; color: string; label: string; state: State; ms?: number };
+export type FeedItem = { seq: number; agent: string; color: string; label: string; state: State; ms?: number; at: number; tool: string };
 /** one line of the room's chat; from "you" is the person at the Studio, "room" says who came and went */
 export type ChatMsg = { seq: number; from: string; color: string; text: string; at: number };
 

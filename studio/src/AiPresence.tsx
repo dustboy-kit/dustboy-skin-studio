@@ -82,27 +82,42 @@ export function AiBar({ agents, feed, show, setShow, onOpen }: {
   </div>;
 }
 
-/** the room's chat, floating beside the screen like a messenger window; it folds to a small tab */
-export function AiChat({ agents, chat, onSay }: { agents: Agent[]; chat: ChatMsg[]; onSay: (t: string) => void }) {
-  const [open, setOpen] = useState(true), [text, setText] = useState(""), [seen, setSeen] = useState(0);
+/** the room's chat and its audit log (every action an agent asked for, with how long it took and how it ended),
+ *  floating beside the screen like a messenger window; it folds to a small tab */
+export function AiChat({ agents, chat, feed, onSay }: { agents: Agent[]; chat: ChatMsg[]; feed: FeedItem[]; onSay: (t: string) => void }) {
+  const [open, setOpen] = useState(true), [text, setText] = useState(""), [seen, setSeen] = useState(0), [tab, setTab] = useState<"all" | "chat" | "actions">("all");
   const list = useRef<HTMLOListElement>(null);
-  const last = chat.at(-1)?.seq ?? 0, unread = open ? 0 : chat.filter((m) => m.seq > seen && m.from !== "you").length;
-  useEffect(() => { if (open) { setSeen(last); list.current?.scrollTo({ top: list.current.scrollHeight }); } }, [last, open]);
-  return <div className="w-72 overflow-hidden rounded-2xl border border-line bg-panel/95 text-[12.5px] shadow-[0_18px_40px_-14px_rgb(0_0_0/0.85)] backdrop-blur" aria-label="the room's chat">
+  type Row = { k: string; at: number; m?: ChatMsg; f?: FeedItem };
+  const rows: Row[] = [...(tab !== "actions" ? chat.map((m) => ({ k: `c${m.seq}`, at: m.at, m })) : []),
+    ...(tab !== "chat" ? feed.map((f) => ({ k: `a${f.seq}`, at: f.at, f })) : [])].sort((x, y) => x.at - y.at).slice(-120);
+  const last = rows.at(-1)?.k ?? "", unread = open ? 0 : chat.filter((m) => m.seq > seen && m.from !== "you").length;
+  useEffect(() => { if (open) { setSeen(chat.at(-1)?.seq ?? 0); list.current?.scrollTo({ top: list.current.scrollHeight }); } }, [last, open, tab]);
+  const time = (at: number) => new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  return <div className="flex w-[420px] flex-col overflow-hidden rounded-2xl border border-line bg-panel/95 text-[12.5px] shadow-[0_18px_40px_-14px_rgb(0_0_0/0.85)] backdrop-blur" aria-label="the room's chat and audit log">
     <button onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-raise" aria-expanded={open}>
       <span className="flex -space-x-1">{agents.map((a) => <span key={a.id} className="size-3 rounded-full ring-2 ring-panel" style={{ background: a.color }} />)}</span>
-      <span className="flex-1 font-medium text-ink">Room chat{agents.length ? ` · ${agents.length} AI` : ""}</span>
+      <span className="flex-1 font-medium text-ink">Room{agents.length ? ` · ${agents.length} AI` : ""}</span>
       {unread > 0 && <span className="num rounded-full bg-ok px-1.5 text-[11px] text-ground">{unread}</span>}
       <span className="text-mute" aria-hidden>{open ? "▾" : "▴"}</span>
     </button>
     {open && <>
-      <ol ref={list} className="flex max-h-72 flex-col gap-1.5 overflow-y-auto border-t border-line px-3 py-2" aria-live="polite">
-        {chat.length ? chat.map((m) => m.from === "room"
-          ? <li key={m.seq} className="text-center text-[11px] text-faint">{m.text}</li>
-          : <li key={m.seq} className={`flex flex-col ${m.from === "you" ? "items-end" : "items-start"}`}>
-              {m.from !== "you" && <span className="mb-0.5 text-[11px] font-medium" style={{ color: m.color }}>{m.from}</span>}
-              <span className="max-w-[85%] rounded-2xl px-2.5 py-1.5 leading-snug" style={m.from === "you" ? { background: "var(--color-raise)", color: "var(--color-ink)" } : { background: m.color, color: INK }}>{m.text}</span>
-            </li>) : <li className="py-4 text-center text-faint">Agents and you talk here.</li>}
+      <div className="flex gap-1 border-t border-line px-2 py-1.5" role="tablist">
+        {(["all", "chat", "actions"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}
+          className={`h-6 rounded-full px-2.5 text-[12px] ${tab === t ? "bg-raise text-ink ring-1 ring-line-strong" : "text-mute hover:text-ink"}`}>
+          {t === "all" ? "All" : t === "chat" ? "Chat" : `Actions${feed.length ? ` ${feed.length}` : ""}`}</button>)}
+      </div>
+      <ol ref={list} className="flex h-[440px] flex-col gap-1.5 overflow-y-auto border-t border-line px-3 py-2" aria-live="polite">
+        {rows.length ? rows.map(({ k, m, f }) => f
+          ? <li key={k} className="flex items-center gap-1.5 font-mono text-[11px] text-mute" title={`${f.tool} · ${f.label}`}>
+              <span className="num shrink-0 text-faint">{time(f.at)}</span>{mark(f.state, f.color)}
+              <span className="shrink-0" style={{ color: f.color }}>{f.agent}</span>
+              <span className="shrink-0 text-ink">{f.tool}</span><span className="truncate">{f.label}</span>
+              {f.ms !== undefined && <span className="num ml-auto shrink-0 text-faint">{f.ms} ms</span>}</li>
+          : m!.from === "room" ? <li key={k} className="text-center text-[11px] text-faint">{m!.text}</li>
+          : <li key={k} className={`flex flex-col ${m!.from === "you" ? "items-end" : "items-start"}`}>
+              {m!.from !== "you" && <span className="mb-0.5 text-[11px] font-medium" style={{ color: m!.color }}>{m!.from}</span>}
+              <span className="max-w-[85%] rounded-2xl px-2.5 py-1.5 leading-snug" style={m!.from === "you" ? { background: "var(--color-raise)", color: "var(--color-ink)" } : { background: m!.color, color: INK }}>{m!.text}</span>
+            </li>) : <li className="py-6 text-center text-faint">Agents and you talk here; every action they take is logged.</li>}
       </ol>
       <form className="border-t border-line p-2" onSubmit={(e) => { e.preventDefault(); onSay(text); setText(""); }}>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Message the agents…" aria-label="message the agents"
