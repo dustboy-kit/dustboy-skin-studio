@@ -29,8 +29,18 @@ sensors / clock / Wi-Fi -> nc28n_set_num/str -> nc28n_update() changes only the 
   - `GET /skin`: status (`engine: native`, load time, worst update time, PSRAM)
   - `POST /skin/remove` or `DELETE /skin`: remove it
   - `POST /skin/enable`: bring a disabled design back
+  - `POST /skin/fetch` (`{"path","sha256","repo"}`): download a design from the site or an added repository
+  - `POST /skin/index`, `POST /skin/index/pick/N`: the list the board's Skins page shows
+  - `GET /skin/repos` (page), `GET /skin/repos.json`, `POST /skin/repos`, `POST /skin/repos/remove`: repositories
+  - `GET /wakeword` (page), `GET /wakeword.json`, `POST /wakeword/index`, `POST /wakeword/pick/N` (0 = built in),
+    `POST /wakeword/upload?name=&word=&cutoff=&window=&arena=&step=` (body: the `.tflite`,
+    `Content-Type: application/octet-stream`): the wake word, see `firmware/README.md`
 
   The simulator listens on `127.0.0.1:8080` and adds `POST /skin/sim/wake` and `/skin/sim/home`.
+- **Files** (each about 300 lines): `skin_component.cpp` setup and storage, `skin_design.cpp` a design on
+  screen and uploads, `skin_fetch.cpp` downloads, `skin_index.cpp` the list and repositories, `skin_http.cpp`
+  routes and pages, `skin_loop.cpp` the main loop, `wakeword*.cpp` wake words; shared bits in `skin_util.h`
+  and `wakeword_util.h`.
 - **Boot rule:** the stored design is loaded 3 s after boot, marked "trying" first and "good" after
   60 s on screen. A reset while "trying" = the next boot skips it and uses the built-in screen.
 - **Escape:** hold the screen for 5 s. The design is disabled and the built-in settings page opens.

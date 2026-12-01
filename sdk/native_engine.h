@@ -34,7 +34,9 @@ int nc28n_action(void);                       /* NC28_ACT_* queued by the design
 int nc28n_page_count(void);
 int nc28n_page_shown(void);                   /* -1 = nothing loaded */
 void nc28n_show_page(int i);                  /* for the timed render at accept */
-void nc28n_anim_budget(int n);               /* dirty areas moving widgets may add per tick (1..24) */
+void nc28n_anim_slow(int pct);               /* rain speed: 100 = as designed, 200 = half (100..1000) */
+uint32_t nc28n_anim_areas(void);            /* dirty areas added so far (a counter) */
+void nc28n_anim_frame(int areas);           /* rain areas per refresh: 6, up to 10 while the screen is quiet (4..10) */
 
 /* Find a design bundle inside a .skin.wasm (or a raw bundle). Returns its offset or -1. */
 long nc28n_find_bundle(const uint8_t *file, size_t len, uint32_t *bundle_len);

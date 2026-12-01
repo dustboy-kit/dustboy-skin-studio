@@ -16,4 +16,10 @@ globals:
   - { id: wf_tries, type: int, initial_value: "0" }
   # Screen rotation chosen on the settings page (90 or 270); kept across restarts.
   - { id: screen_rot, type: int, restore_value: yes, initial_value: "${lvgl_rotation}" }
+  # A tap the touch panel saw but LVGL may have missed (it was busy redrawing): see lvgl.yml on_boot.
+  # millis() of the PM sensor's last reading (0 = none since boot): the "Sensors" status.
+  - { id: pm_seen_ms, type: uint32_t, initial_value: "0" }
+  - { id: tap_pending, type: bool, initial_value: "false" }
+  - { id: tap_x, type: int, initial_value: "0" }
+  - { id: tap_y, type: int, initial_value: "0" }
 

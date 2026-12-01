@@ -1,10 +1,31 @@
 debug:
-  update_interval: 5s
+  update_interval: 30s      # the heap / loop sensors in 07_sensor.yml
   
 text_sensor:
   - <<: !include { file: ../../00_commons/07_text_sensor/01_esphome_version.yml }
   - <<: !include { file: ../../00_commons/07_text_sensor/05_reset_reason.yml }
   - <<: !include { file: ../templates/commons_patch/06_mqtt_json_info.yml }
+  # Which sensors answer (Nat, 2026-12-01: "can we know"): "OK", or what is missing. Published only when
+  # it changes, so the log shows the moment a sensor goes missing or comes back.
+  - platform: template
+    name: "Sensors"
+    id: sensors_status
+    icon: "mdi:check-network-outline"
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: |-
+      std::string s;
+      if (id(bme280_hub).is_failed()) s = "BME280 not found (I2C 0x76)";
+      uint32_t seen = id(pm_seen_ms);
+      if (seen == 0 || millis() - seen > 60000) {
+        if (!s.empty()) s += ", ";
+        s += seen == 0 ? "PM sensor: no data since boot" : "PM sensor stopped sending";
+      }
+      if (s.empty()) s = "OK";
+      static std::string last;
+      if (s == last) return {};
+      last = s;
+      return s;
   # Wi-Fi scan results feed the setup page's SSID list (only when it changes).
   - platform: wifi_info
     scan_results:

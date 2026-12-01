@@ -35,6 +35,7 @@ touchscreen:
       - lambda: |-
           for (auto &t : touches)
             ESP_LOGI("touch", "x=%d y=%d raw=(%d,%d)", t.x, t.y, t.x_raw, t.y_raw);
+          if (!touches.empty()) { id(tap_x) = touches[0].x; id(tap_y) = touches[0].y; id(tap_pending) = true; }
 
 <<: !include { file: ../templates/display/lvgl.yml }
 

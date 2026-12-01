@@ -1,0 +1,164 @@
+# LVGL page page_classic (included by display/lvgl.yml)
+# ------------------------------------------------------------------ classic (NC-2025)
+id: page_classic                # c11 "Twin Billboards" (design/concepts/c11.svg, Nat 2026-11-26)
+bg_color: ${c_classic_disc}
+scrollable: false
+pad_all: 0
+widgets:
+  - image: { src: img_logos_s, x: 8, y: 8, clickable: false }
+  # Settings + device id (top edge reads touches well)
+  - button:
+      id: btn_cl_settings
+      x: 128
+      y: 8
+      width: 104
+      height: 32
+      radius: 8
+      bg_color: ${c_on_band_dark}
+      border_width: 0
+      shadow_width: 0
+      pad_all: 0
+      pressed:
+        bg_color: ${c_classic_pill}
+      widgets:
+        - label: { align: LEFT_MID, x: 14, text_font: fnt_wifi_s, text_color: "${c_classic_disc}", text: "\U000F0493" }
+        - label: { id: cl_devid, align: LEFT_MID, x: 34, text_font: fnt_ui, text_color: "${c_classic_disc}", text: "${myName}" }
+      on_click:
+        - logger.log: { format: "ui: settings", level: INFO }
+        - script.execute: ui_wifi_status
+        - lvgl.page.show: page_wifi
+  # Time; Wi-Fi countdown / AP while offline
+  - obj:
+      id: cl_time_pill
+      x: 240
+      y: 8
+      width: 72
+      height: 32
+      radius: 8
+      pad_all: 0
+      border_width: 0
+      bg_color: ${c_classic_pill}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { id: cl_time, align: CENTER, text_font: fnt_ui_bold, text_color: "${c_classic_disc}", text: "--:--" }
+
+  # Billboard 1: PM2.5 on the band colour, with the Thai band name
+  - obj:
+      id: cl_hero
+      x: 8
+      y: 52
+      width: 184
+      height: 132
+      radius: 12
+      pad_all: 0
+      border_width: 0
+      bg_color: ${c_band1}
+      text_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { x: 16, y: 6, text_font: fnt_ui_bold, text: "PM2.5" }
+        - label: { id: cl_pm25, x: 14, y: 14, text_font: fnt_hero, text: "-" }
+        - label: { x: 127, y: 60, text_font: fnt_ui, text: "µg/m³" }
+        - label: { id: cl_band_name, x: 16, y: 94, text_font: fnt_band, text: "" }
+
+  # Billboard 2: PM10, temperature, humidity
+  - obj:
+      x: 200
+      y: 52
+      width: 112
+      height: 132
+      radius: 12
+      pad_all: 0
+      border_width: 0
+      bg_color: ${c_classic_pill}
+      text_color: ${c_classic_disc}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { x: 16, y: 10, text_font: fnt_xs, text: "PM10" }
+        - label: { id: cl_pm10, x: 16, y: 22, text_font: fnt_band, text: "-" }
+        - label: { x: 58, y: 34, text_font: fnt_xs, text: "µg/m³" }
+        - obj: { x: 16, y: 59, width: 80, height: 2, radius: 0, border_width: 0, bg_color: "${c_classic_rule}", clickable: false, scrollable: false }
+        - label: { x: 14, y: 72, text_font: fnt_icons, text: "\U000F050F" }      # thermometer
+        - label: { id: cl_temp, align: TOP_RIGHT, x: -14, y: 64, text_font: fnt_band, text: "-" }
+        - label: { x: 14, y: 104, text_font: fnt_icons, text: "\U000F058E" }     # humidity
+        - label: { id: cl_hum, align: TOP_RIGHT, x: -14, y: 96, text_font: fnt_band, text: "-" }
+
+  # Band scale: the current band is outlined and stands 4 px taller
+  - obj:
+      id: cl_band1
+      x: 8
+      y: 192
+      width: 56
+      height: 40
+      radius: 6
+      pad_all: 0
+      bg_color: ${c_band1}
+      border_width: 0
+      border_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: CENTER, text_font: fnt_xs, text_align: CENTER, text_color: "${c_on_band_dark}", text: "Excellent" }
+  - obj:
+      id: cl_band2
+      x: 68
+      y: 192
+      width: 48
+      height: 40
+      radius: 6
+      pad_all: 0
+      bg_color: ${c_band2}
+      border_width: 0
+      border_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: CENTER, text_font: fnt_xs, text_align: CENTER, text_color: "${c_on_band_dark}", text: "Good" }
+  - obj:
+      id: cl_band3
+      x: 120
+      y: 192
+      width: 64
+      height: 40
+      radius: 6
+      pad_all: 0
+      bg_color: ${c_band3}
+      border_width: 0
+      border_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: CENTER, text_font: fnt_xs, text_align: CENTER, text_color: "${c_on_band_dark}", text: "Moderate" }
+  - obj:
+      id: cl_band4
+      x: 188
+      y: 192
+      width: 64
+      height: 40
+      radius: 6
+      pad_all: 0
+      bg_color: ${c_band4}
+      border_width: 0
+      border_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: CENTER, text_font: fnt_xs, text_align: CENTER, text_color: "${c_on_band_dark}", text: "Unhealthy" }
+  - obj:
+      id: cl_band5
+      x: 256
+      y: 192
+      width: 56
+      height: 40
+      radius: 6
+      pad_all: 0
+      bg_color: ${c_band5}
+      border_width: 0
+      border_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: CENTER, text_font: fnt_xs, text_align: CENTER, text_color: "${c_on_band_dark}", text: "Very\nUnhealthy" }

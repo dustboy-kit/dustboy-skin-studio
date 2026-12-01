@@ -1,0 +1,25 @@
+# LVGL page page_hi (included by display/lvgl.yml)
+# Wake word heard: say hi back for 4 s, then home (script ui_hi).
+id: page_hi
+bg_color: ${c_classic_disc}
+scrollable: false
+pad_all: 0
+widgets:
+  - obj:
+      id: hi_card
+      align: CENTER
+      width: 288
+      height: 176
+      radius: 16
+      pad_all: 0
+      border_width: 0
+      bg_color: ${c_band1}
+      text_color: ${c_on_band_dark}
+      clickable: false
+      scrollable: false
+      widgets:
+        - label: { align: TOP_MID, y: 22, text_font: fnt_icons, text: "\U000F0A6B" }
+        - label: { align: TOP_MID, y: 56, text_font: fnt_band, text: "สวัสดีครับ!" }
+        - label: { align: TOP_MID, y: 92, text_font: fnt_ui, text: "ได้ยินแล้ว" }
+        - label: { id: hi_pm, align: TOP_MID, y: 124, text_font: fnt_ui_bold, text: "" }
+  - label: { align: BOTTOM_MID, y: -10, text_font: fnt_xs, text_color: "${c_classic_caption}", text: "${myName}" }

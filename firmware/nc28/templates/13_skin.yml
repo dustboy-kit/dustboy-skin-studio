@@ -7,6 +7,8 @@ external_components:
 
 nc28_skin:
   id: nc_skin
+  micro_wake_word: mww              # wake words from a list (Settings > Wake word, /wakeword)
+  builtin_wake_word: ww_dustboy
   device_name: "${myName}"
   pm25: pms_pm_2_5
   pm10: pms_pm_10_0

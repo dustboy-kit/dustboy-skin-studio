@@ -1,0 +1,57 @@
+# LVGL page page_skins (included by display/lvgl.yml)
+# ------------------------------------------------------------------ skins: the designs on the site and in repositories
+id: page_skins
+bg_color: ${c_bg}
+scrollable: false
+pad_all: 0
+on_load:
+  - lambda: |-
+      nc28_skins_open(id(skin_list), id(skin_status), ${c_surface}, ${c_line}, ${c_text}, ${c_muted});
+on_unload:
+  - lambda: |-
+      nc28_skins_close();
+widgets:
+  - button:
+      id: btn_skins_back
+      x: 4
+      y: 4
+      width: 56
+      height: 48
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { align: CENTER, text_font: fnt_ui, text: "Back" }
+      on_click:
+        - lvgl.page.show: page_wifi
+  - label: { x: 68, y: 6, text_font: fnt_ui_bold, text_color: "${c_text}", text: "Skins" }
+  - button:                       # the other list on this page: wake words
+      id: btn_to_wakeword
+      x: 206
+      y: 2
+      width: 108
+      height: 26
+      pad_left: 0
+      pad_right: 0
+      widgets:
+        - label: { align: CENTER, text_font: fnt_ui, text: "Wake word >" }
+      on_click:
+        - lvgl.page.show: page_wakeword
+  - label:
+      id: skin_status
+      x: 68
+      y: 30
+      width: 246
+      long_mode: DOT
+      text_font: fnt_ui
+      text_color: ${c_muted}
+      text: ""
+  - obj:
+      id: skin_list
+      x: 6
+      y: 58
+      width: 308
+      height: 178
+      bg_opa: TRANSP
+      border_width: 0
+      pad_all: 0
+      scrollable: true
