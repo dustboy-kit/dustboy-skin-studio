@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { isObj } from "./lib/model";
 
-export function useBoardWakeWord(device: string): string | undefined {
+export function useBoardWakeWord(device: string, tick = 0): string | undefined {
   const [wake, setWake] = useState<string>();
   useEffect(() => {
     const addr = device.trim();
@@ -21,6 +21,6 @@ export function useBoardWakeWord(device: string): string | undefined {
     const t = setTimeout(ask, 800);   // after the address stops changing
     const iv = setInterval(ask, 60000);
     return () => { stop = true; clearTimeout(t); clearInterval(iv); };
-  }, [device]);
+  }, [device, tick]);   // tick: ask again after the Studio changed it
   return wake;
 }

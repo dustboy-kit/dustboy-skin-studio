@@ -11,8 +11,8 @@ import { CW, CH, EV, label, tappables, pageKey, buildGraph, tidyPos, sizeOf, sto
 import type { Path, FlowLink, NodeKind, GNode, Edge, XY, Note, Saved, Menu, Wire, Ask } from "./flowGraph";
 export type { FlowLink } from "./flowGraph";
 
-export default function Flow({ design, thumbs, current, wake, wakeFrom, onOpen, onPick, onLink, onAddPage, onDuplicatePage, onDeletePage, onAddButton }: {
-  design: Design; thumbs: (string | null)[]; current: number; wake?: string; wakeFrom?: string;
+export default function Flow({ design, thumbs, current, wake, wakeFrom, onWake, onOpen, onPick, onLink, onAddPage, onDuplicatePage, onDeletePage, onAddButton }: {
+  design: Design; thumbs: (string | null)[]; current: number; wake?: string; wakeFrom?: string; onWake?: () => void;
   onOpen: (page: number) => void; onPick: (path: Path) => void; onLink: (l: FlowLink) => void; onAddPage: () => void;
   onDuplicatePage: (page: number) => void; onDeletePage: (page: number) => void; onAddButton: (page: number, target: string, text: string) => void;
 }) {
@@ -108,7 +108,7 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onOpen, 
     }
     const d = drag.current;
     drag.current = null;
-    if (d && !d.moved && d.kind === "node") { const n = byKey.get(d.key); if (n?.page !== undefined) onOpen(n.page); }
+    if (d && !d.moved && d.kind === "node") { const n = byKey.get(d.key); if (n?.page !== undefined) onOpen(n.page); else if (n?.kind === "wake") onWake?.(); }
   };
   const onWheel = (e: React.WheelEvent) => {
     if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY);   // pinch or Ctrl/⌘ + scroll
@@ -197,7 +197,7 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onOpen, 
               className={`absolute flex cursor-grab flex-col items-center justify-center rounded-[10px] border bg-panel text-center ${n.kind === "wake" ? "border-warn" : "border-dashed border-line-strong"}`}
               style={{ left: p.x, top: p.y, width: s.w, height: s.h }}>
               <span className="text-[13px] font-semibold text-ink">{n.kind === "wake" ? "Wake word" : "Board settings"}</span>
-              <span className="text-[11px] text-faint">{n.kind === "wake" ? (wakeFrom ? `on ${wakeFrom}` : "voice event") : "built-in Wi-Fi page"}</span>
+              <span className="text-[11px] text-faint">{n.kind === "wake" ? (wakeFrom ? `on ${wakeFrom} · click to change` : "click to choose") : "built-in Wi-Fi page"}</span>
               {n.kind === "settings" && <span className="absolute -left-[6px] top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-line-strong bg-ground" />}
               {n.kind === "wake" && <span className="absolute -right-[6px] top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-warn bg-ground" />}
             </div>;

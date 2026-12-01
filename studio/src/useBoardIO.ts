@@ -6,6 +6,7 @@ import type { Design } from "./lib/model";
 import { patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Asset } from "./lib/skinfile";
 import type { Path } from "./lib/designTree";
 import type { Engine, Status } from "./usePreview";
+import { sendSelectedIfNeeded } from "./lib/wakewords";
 
 export type Report = { ok: boolean; lines: string[] } | null;
 type SetDesign = (u: Design | null | ((d: Design | null) => Design | null)) => void;
@@ -58,6 +59,7 @@ export function useBoardIO(s: {
       } catch { /* not JSON: show raw */ }
       setReport((p) => ({ ok: r.ok, lines: [...(p?.lines ?? []), line] }));
       addLog(r.ok ? `uploaded to ${addr}` : `upload refused by ${addr}`);
+      if (r.ok) await sendSelectedIfNeeded(addr, addLog);   // the wake word chosen in the Studio goes with it
     } catch (e) {
       const why = (e as Error).name === "AbortError" ? "no answer in 20 s" : "could not reach the board (wrong address, not on this network, or firmware without skin upload)";
       setReport((p) => ({ ok: false, lines: [...(p?.lines ?? []), `upload failed: ${why}`] }));
