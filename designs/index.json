@@ -37,6 +37,16 @@
   "pages": 2
  },
  {
+  "name": "isense",
+  "title": "i-Senses",
+  "desc": "The isense White screen: a face for the air, the big PM2.5 number, the colour bar.",
+  "tags": [
+   "original",
+   "dark"
+  ],
+  "pages": 2
+ },
+ {
   "name": "traffic-light",
   "title": "Traffic light",
   "desc": "Red, yellow, green: can the kids play outside?",

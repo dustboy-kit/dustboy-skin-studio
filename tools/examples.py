@@ -37,6 +37,7 @@ EXISTING = {
     "night": ("Night", "The classic layout in dark colours.", ["original", "dark"]),
     "vfd": ("VFD", "Black glass and glowing digits, with a five-band meter.", ["retro"]),
     "retro-blue": ("Retro Blue", "An 8-bit home computer boot screen.", ["retro"]),
+    "isense": ("i-Senses", "The isense White screen: a face for the air, the big PM2.5 number, the colour bar.", ["original", "dark"]),
 }
 
 
