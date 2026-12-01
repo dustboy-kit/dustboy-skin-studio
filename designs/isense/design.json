@@ -1,0 +1,363 @@
+{
+ "abi": 1,
+ "name": "isense",
+ "version": "1.0.0",
+ "author": "DustBoy",
+ "title": "i-Senses: the isense White screen",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {
+  "white": "#FFFFFF",
+  "black": "#000000"
+ },
+ "bands": {
+  "colors": [
+   "#73CDFF",
+   "#00FE67",
+   "#FFAA00",
+   "#FF7900",
+   "#FF1500"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "pages": [
+  {
+   "id": "main",
+   "title": "Main",
+   "bg": "#000000",
+   "widgets": [
+    {
+     "type": "image",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 240,
+     "src": "isense_bg.png",
+     "id": "art"
+    },
+    {
+     "type": "image",
+     "x": 121,
+     "y": 6,
+     "w": 54,
+     "h": 26,
+     "src": "isense_logos.png",
+     "id": "isense_logos"
+    },
+    {
+     "type": "image",
+     "x": 10,
+     "y": 40,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face5.png",
+     "id": "face_b1",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==1",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "x": 10,
+     "y": 40,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face4.png",
+     "id": "face_b2",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==2",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "x": 10,
+     "y": 40,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face3.png",
+     "id": "face_b3",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==3",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "x": 10,
+     "y": 40,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face2.png",
+     "id": "face_b4",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==4",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "x": 10,
+     "y": 40,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face1.png",
+     "id": "face_b5",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "band==5",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 140,
+     "y": 49,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "{pm25}",
+     "color": "band",
+     "id": "pm25",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "--"
+      }
+     ]
+    },
+    {
+     "type": "image",
+     "x": 40,
+     "y": 145,
+     "w": 10,
+     "h": 10,
+     "src": "isense_mark.png",
+     "id": "mark",
+     "when": [
+      {
+       "if": "band==2",
+       "x": 95
+      },
+      {
+       "if": "band==3",
+       "x": 150
+      },
+      {
+       "if": "band==4",
+       "x": 210
+      },
+      {
+       "if": "band==5",
+       "x": 270
+      },
+      {
+       "if": "nodata",
+       "hidden": 1
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 171,
+     "font": "kanit400.ttf",
+     "size": 20,
+     "text": "-",
+     "color": "#FFFFFF",
+     "id": "pm1",
+     "w": 40,
+     "text_align": "center"
+    },
+    {
+     "type": "text",
+     "x": 130,
+     "y": 171,
+     "font": "kanit400.ttf",
+     "size": 20,
+     "text": "{pm10}",
+     "color": "#FFFFFF",
+     "id": "pm10",
+     "w": 40,
+     "text_align": "center"
+    },
+    {
+     "type": "text",
+     "x": 211,
+     "y": 171,
+     "font": "kanit400.ttf",
+     "size": 20,
+     "text": "{temp}",
+     "color": "#FFFFFF",
+     "id": "temp"
+    },
+    {
+     "type": "text",
+     "x": 283,
+     "y": 171,
+     "font": "kanit400.ttf",
+     "size": 20,
+     "text": "{hum}",
+     "color": "#FFFFFF",
+     "id": "hum"
+    },
+    {
+     "type": "text",
+     "x": 185,
+     "y": 10,
+     "font": "kanit400.ttf",
+     "size": 12,
+     "text": "{clock}",
+     "color": "#FFFFFF",
+     "id": "clock"
+    },
+    {
+     "type": "text",
+     "x": 245,
+     "y": 8,
+     "font": "mdi.ttf",
+     "size": 16,
+     "text": "󰤨",
+     "color": "#FFFFFF",
+     "id": "wifi",
+     "when": [
+      {
+       "if": "wifi==0",
+       "text": "󰤫",
+       "color": "#FF1500"
+      },
+      {
+       "if": "wifi==2",
+       "color": "#FFAA00"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 264,
+     "y": 10,
+     "font": "kanit400.ttf",
+     "size": 12,
+     "text": "{device}",
+     "color": "#FFFFFF",
+     "id": "device",
+     "when": [
+      {
+       "if": "wifi==2",
+       "text": "AP {device}"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 295,
+     "y": 210,
+     "w": 10,
+     "h": 10,
+     "radius": 5,
+     "bg": "#00FE67",
+     "id": "link",
+     "when": [
+      {
+       "if": "wifi!=1",
+       "bg": "#FF1500"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 176,
+     "y": 0,
+     "w": 144,
+     "h": 36,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "id": "settings",
+     "on_click": "settings",
+     "ext_click": 6
+    }
+   ]
+  },
+  {
+   "id": "hi",
+   "title": "Hi (wake word)",
+   "bg": "#000000",
+   "show_on": "wake",
+   "timeout_ms": 4000,
+   "widgets": [
+    {
+     "type": "image",
+     "x": 110,
+     "y": 22,
+     "w": 100,
+     "h": 100,
+     "src": "isense_face5.png",
+     "id": "hi_face"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 128,
+     "font": "kanit600.ttf",
+     "size": 28,
+     "text": "สวัสดี!",
+     "color": "#FFFFFF",
+     "align": "top-mid",
+     "id": "hi_text"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 178,
+     "font": "kanit500.ttf",
+     "size": 18,
+     "text": "PM2.5  {pm25}  µg/m³",
+     "color": "band",
+     "align": "top-mid",
+     "id": "hi_pm",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "กำลังอ่านค่า..."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
