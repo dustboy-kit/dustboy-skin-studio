@@ -5,7 +5,7 @@ import { isObj } from "./model";
 import { parseCond } from "./rules";
 
 export type Problem = { path: (string | number)[]; message: string; severity: "error" | "warning" };
-export type CheckContext = { fonts?: string[]; images?: string[] };
+export type CheckContext = { fonts?: string[]; images?: string[]; palette?: Record<string, unknown> };
 
 const TYPES = ["box", "text", "image", "rain"];
 const WIDGET_KEYS = ["type", "id", "x", "y", "w", "h", "align", "text", "font", "size", "text_align", "color", "bg", "bg_opa", "radius",
@@ -45,7 +45,8 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
   const out: Problem[] = [];
   const err = (path: Problem["path"], message: string) => out.push({ path, message, severity: "error" });
   const warn = (path: Problem["path"], message: string) => out.push({ path, message, severity: "warning" });
-  let palette: Record<string, unknown> = {};
+  // a page alone has no palette: the Studio passes the design's (ctx.palette); without one, $names are not judged
+  let palette: Record<string, unknown> | null = ctx.palette ?? (scope === "page" ? null : {});
   let ids = pageIds;
   const counts = { widgets: 0, rain: 0, moving: 0 };
 
@@ -66,7 +67,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
   };
   const color = (path: Problem["path"], v: string) => {
     if (/^#[0-9a-fA-F]{6}$/.test(v) || v === "band" || /^band[1-5]$/.test(v)) return;
-    if (v.startsWith("$")) { if (!(v.slice(1) in palette)) err(path, `no colour "${v.slice(1)}" in the palette`); return; }
+    if (v.startsWith("$")) { if (palette && !(v.slice(1) in palette)) err(path, `no colour "${v.slice(1)}" in the palette`); return; }
     err(path, `"${v}" is not a colour: use #RRGGBB, band, band1…band5 or $name`);
   };
   const placeholders = (path: Problem["path"], text: string) => {

@@ -55,7 +55,7 @@ export default function App() {
                 <CodePanel full={layout === "code"} verify={verifyDesign} value={codeScope === "page" ? design.pages[page] : design} scope={codeScope} onScope={setCodeScope}
                   scopeKey={`${codeScope}:${codeScope === "page" ? page : ""}:${base?.name ?? ""}`}
                   onApply={applyYaml} selPath={toYPath(sel)} onCursorPath={yamlCursor} fonts={fonts}
-                  check={(v) => validate(v, codeScope, { fonts, images }, design.pages.map((p) => p.id))} /></Suspense>}
+                  check={(v) => validate(v, codeScope, { fonts, images, palette: design.palette ?? {} }, design.pages.map((p) => p.id))} /></Suspense>}
             </div></>}
           <div className="h-28 shrink-0 overflow-y-auto border-t border-line bg-panel px-3 py-2 font-mono text-[11.5px] leading-5 text-mute">
             {report && <div className={report.ok ? "text-ok" : "text-bad"}>{report.lines.map((l, i) => <div key={i}>{l}</div>)}</div>}

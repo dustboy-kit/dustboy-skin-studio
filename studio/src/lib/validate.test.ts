@@ -46,6 +46,13 @@ describe("mistakes are caught, with where and what to do", () => {
     expect(m.some((s) => s.includes('font "comic.ttf" is not in the design\'s assets'))).toBe(true);
     expect(m.some((s) => s.includes('image "logo.png" is not in the design\'s assets'))).toBe(true);
   });
+  test("one page checked alone uses the design's palette", () => {
+    const pg = page([{ type: "box", bg: "$disc" }, { type: "text", color: "$nope" }]);
+    const m = msg(pg, "page", { palette: { disc: "#0E1517" } });
+    expect(m.some((s) => s.includes('"disc"'))).toBe(false);
+    expect(m.some((s) => s.includes('no colour "nope" in the palette'))).toBe(true);
+    expect(msg(pg, "page").some((s) => s.includes("palette"))).toBe(false);   // no palette known: not judged
+  });
   test("the board's limits", () => {
     const rains = Array.from({ length: 5 }, () => ({ type: "rain" }));
     expect(msg(page(rains)).some((s) => s.includes("more than 4 rains"))).toBe(true);
