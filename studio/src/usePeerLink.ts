@@ -89,7 +89,7 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
             setFocus((cur) => (cur && cur.seq === k ? { ...cur, state, paths: paths?.length ? paths : cur.paths } : cur));
             setFeed((f) => f.map((x) => (x.seq === k ? { ...x, state, ms } : x)));
           };
-          try { const r = await fn(a, port); end("done", pathsIn(r)); return r; }
+          try { const r = await fn(a, port); end(isObj(r) && r.ok === false ? "error" : "done", pathsIn(r)); return r; }   // a script with a bad line shows ✕
           catch (e) { end("error"); throw e; }
         });
         setAgent("the agent");

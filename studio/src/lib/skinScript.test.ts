@@ -48,6 +48,10 @@ describe("skin script", () => {
     expect(r.design.palette!.ink).toBe("#222222");
     expect(r.lines[4]).toMatchObject({ ok: false, note: "no widget @99" });
   });
+  test("a two-word preset without quotes", () => {
+    expect(runScript("sim preset=Very unhealthy", D, 0).sim).toMatchObject({ pm25: 112 });
+    expect(runScript('sim preset="Wi-Fi down"', D, 0).sim).toMatchObject({ wifi: 0 });
+  });
   test("undo and redo only on their own", () => {
     expect(runScript("undo", D, 0).history).toEqual(["undo"]);
     expect(runScript("undo\n@1 x=1", D, 0).lines[0].ok).toBe(false);
