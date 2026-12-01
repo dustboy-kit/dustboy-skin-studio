@@ -34,7 +34,7 @@ export function useStudioPort(s: Studio): Port {
     shot: () => cur.current.canvas.current?.toDataURL("image/png") ?? null,
     engine: () => cur.current.status,
     device: () => cur.current.device, setDevice: (v) => cur.current.setDevice(v),
-    check: () => cur.current.check(), upload: () => cur.current.upload(),
+    check: () => cur.current.check(), upload: () => cur.current.upload(), build: () => cur.current.build(),
     startFrom: (name) => cur.current.startFrom(name, false), gallery: () => cur.current.gallery,
     undo: () => cur.current.undo(), redo: () => cur.current.redo(),
     fonts: () => cur.current.assets.filter((a) => a.kind === KIND.FONT).map((a) => a.name),

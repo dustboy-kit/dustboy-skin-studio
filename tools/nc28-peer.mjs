@@ -9,7 +9,8 @@
 // Pairing goes through the relay with messages encrypted by the code; after that the page and this process
 // talk peer to peer (studio/src/lib/peer.js). NC28_RELAY=wss://... picks another relay.
 import { hostname } from 'node:os';
-import { answer, normCode } from '../studio/src/lib/peer.js';
+import { answer, normCode, Peer } from '../studio/src/lib/peer.js';
+import { boardDirect, DIRECT } from './nc28-board.mjs';
 import { rtc } from './peer-rtc.mjs';
 
 const VERSION = '1.0.0';
@@ -115,6 +116,14 @@ async function runTool(name, a) {
   if (name === 'studio_status') return text({ machine: NAME, paired: !!page?.open, code: pairing?.code ?? null, page: pageInfo });
   const t = BY_NAME.get(name);
   if (!t) throw new Error(`unknown tool ${name}`);
+  if (DIRECT.has(name)) {   // this machine first (works with the Studio on https too), else the page
+    const addr = (await toPage('board_get', {}, 10000))?.board;
+    const r = await boardDirect(name, addr, async () => {
+      const b = await toPage('build', {}, 60000);
+      return { ok: b.ok, lines: b.lines, bytes: b.wasm ? Peer.unbytes(b.wasm) : null };
+    });
+    if (r) return text(r);
+  }
   const [action, args] = t[1] === '*' ? [String(a.action ?? ''), a.args ?? {}] : [t[1], a];
   return withPicture(await toPage(action, args, t[2] * 1000));
 }

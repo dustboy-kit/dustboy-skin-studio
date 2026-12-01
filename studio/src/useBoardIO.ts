@@ -88,5 +88,5 @@ export function useBoardIO(s: {
       setReport({ ok: r.ok, lines: [`${f.name}`, ...r.report] });
     }
   };
-  return { download, upload, check, openFile };
+  return { download, upload, check, build: buildFile, openFile };
 }

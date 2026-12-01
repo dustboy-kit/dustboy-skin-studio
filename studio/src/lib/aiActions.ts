@@ -6,6 +6,7 @@ import { isObj, type Design, type Page, type Widget } from "./model";
 import type { SimState } from "./host";
 import { clone, freeId, getW, listAt, PRESETS, type Path } from "./designTree";
 import { validate } from "./validate";
+import { Peer } from "./peer.js";
 import { BUILTIN, boardWake, myModels, sendModel, sendSensitivity, siteModels, type MyModel, type WakeModel } from "./wakewords";
 
 export type Result = { ok: boolean; lines: string[] };
@@ -15,7 +16,7 @@ export type Port = {
   sim: () => SimState; setSim: (u: (s: SimState) => SimState) => void;
   shot: () => string | null; engine: () => { ok: boolean; text: string };
   device: () => string; setDevice: (s: string) => void;
-  check: () => Promise<Result>; upload: () => Promise<Result>;
+  check: () => Promise<Result>; upload: () => Promise<Result>; build: () => Promise<Result & { file: Uint8Array | null }>;
   startFrom: (name: string) => Promise<void>; gallery: () => { name: string; title: string }[];
   undo: () => void; redo: () => void; fonts: () => string[]; images: () => string[];
 };
@@ -169,6 +170,9 @@ export const ACTIONS: Record<string, Action> = {
     p.setSim((s) => ({ ...s, ...patch })); await settle(250); return { sim: { ...p.sim(), ...patch } };
   },
   async check(_a, p) { return p.check(); },
+  /** the checked .skin.wasm itself, for an agent whose machine sends it to the board (a page on https cannot) */
+  async build(_a, p) { const r = await p.build(); return { ok: r.ok, lines: r.lines, board: p.device() || null, wasm: r.file ? Peer.bytes(r.file) : null }; },
+  async board_get(_a, p) { return { board: p.device() || null }; },
   async start_from(a, p) {
     const name = String(a.name ?? "");
     if (!p.gallery().some((g) => g.name === name)) throw new Error(`name: one of ${p.gallery().map((g) => g.name).join(", ")}`);
