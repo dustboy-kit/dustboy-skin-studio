@@ -1,7 +1,7 @@
 
 
 interval:
-  - <<: !include { file: ../../00_commons/04_interval/00_wait-config-and-reboot.yml }
+  - <<: !include { file: ../templates/watchdog_interval.yml }   # NC28: no reboot loop without a PM reading
   - <<: !include { file: ../templates/display/lvgl_refresh.yml }
   - <<: !include { file: ../templates/display/wifi_events.yml }
   # - interval: 60s

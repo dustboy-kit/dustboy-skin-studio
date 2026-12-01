@@ -1,0 +1,54 @@
+# NC28 copy of 00_commons/04_interval/00_wait-config-and-reboot.yml (other boards keep the common one).
+- interval: 1s
+  then:
+    if:
+      condition:
+        not: wifi.connected
+      then:
+        lambda: |-
+          uint32_t reboot_after_minutes = 10;
+
+          uint32_t reboot_after = reboot_after_minutes*60*1000;
+          
+          if (millis() > reboot_after) {
+            ESP_LOGI("interval", "WiFi not connected within 10 minute");
+            esp_deep_sleep(1);
+          }
+          else {
+            uint32_t left_time = reboot_after - millis();
+            id(global_hotspot_start_time) = 60 - millis()/1000;
+            int hotspot_start_time = id(global_hotspot_start_time);
+            if (hotspot_start_time <= 0 && id(global_wifi_state_has_connected) == 0) {
+              hotspot_start_time = 0;
+              id(global_wifi_state) = 2;
+              // print nickname
+              // global_myName
+              ESP_LOGI("[interval]", "${myName} AP Mode: %d seconds", left_time/1000);
+            }
+            else {
+              id(global_wifi_state) = 1;
+              ESP_LOGI("[interval]", "${myName} [Connecting WiFi] start-over time: %d seconds, hotspot be started in %d seconds", left_time/1000, hotspot_start_time);
+            }
+          }
+      else:
+        lambda: |-
+          id(global_wifi_state) = 3; // Status = 3, WiFi connected
+          id(global_wifi_state_has_connected) = 1;
+          // NC28: the health message is this board's own status coming back from the broker, and the status is
+          // only published once the PM sensor has a reading ("MQTT JSON Data" in 08_text_sensor.yml). Without a
+          // reading nothing is sent, so nothing can come back: count MQTT silence only while there is something
+          // to send. Seen 2026-12-01 on a desk NC-901 with no PM sensor: a reboot every 15 minutes
+          // (reset reason "deep sleep", from esp_deep_sleep(1) below).
+          if (!id(pms_pm_1_0).has_state() && id(uptime_sensor).has_state()) {
+            id(global_last_mqtt) = (int) id(uptime_sensor).state;
+          }
+          if (id(uptime_at_last_mqtt_sensor).has_state()) {
+              if (id(uptime_at_last_mqtt_sensor).state > 15*60) {
+                ESP_LOGI("[interval]", "[MQTT] Uptime at last MQTT message: %f seconds", id(uptime_at_last_mqtt_sensor).state);
+                ESP_LOGI("[interval]", "[MQTT] Rebooting after 15 minutes");
+                esp_deep_sleep(1);
+              }
+              else {
+                // ESP_LOGI("[interval]", "[MQTT] Uptime at last MQTT message: %f seconds", id(uptime_at_last_mqtt_sensor).state);
+              }
+          }

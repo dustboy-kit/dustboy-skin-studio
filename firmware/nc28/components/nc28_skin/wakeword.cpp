@@ -47,7 +47,32 @@ void Nc28Skin::ww_save_pref_(uint8_t state, const char *reason) {
   global_preferences->sync();
 }
 
+// Sensitivity, like Home Assistant's: the model's own cutoff (Normal), or a little (Higher) or much (Highest) lower,
+// so a voice that scores just under the cutoff still wakes the board. More sensitive also wakes by mistake more often.
+static const uint8_t WW_SENS_DROP[3] = {0, 8, 20};   // in 1/255: 0.98 -> 0.95 -> 0.90 for "dust boy"
+static const char *const WW_SENS_NAME[3] = {"normal", "higher", "highest"};
+const char *ww_sens_name_(uint8_t level) { return WW_SENS_NAME[level < 3 ? level : 0]; }
+
+void Nc28Skin::ww_apply_sensitivity_() {
+  micro_wake_word::WakeWordModel *m = ww_builtin_;
+  if (mww_ && !ww_active_.name.empty()) m = mww_->get_model_by_id(ww_active_.name);
+  if (!m) return;
+  uint8_t def = m->get_default_probability_cutoff(), drop = WW_SENS_DROP[ww_sens_ < 3 ? ww_sens_ : 0];
+  m->set_probability_cutoff(def > drop + 64 ? def - drop : def);   // never below about 0.25 above the default's floor
+  ww_cutoff_now_ = m->get_probability_cutoff();
+  ww_cutoff_def_ = def;
+  ESP_LOGI(TAG, "sensitivity %s: cutoff %.2f (model default %.2f)", ww_sens_name_(ww_sens_), m->get_probability_cutoff() / 255.0f,
+           def / 255.0f);
+}
+
+void Nc28Skin::ww_set_sensitivity(uint8_t level) {   // any thread: the main loop applies it (ww_loop_)
+  ww_sens_ = level < 3 ? level : 0;
+  ww_sens_apply_ = true;
+}
+
 void Nc28Skin::ww_setup_() {
+  ww_sens_obj_ = global_preferences->make_preference<uint8_t>(fnv1_hash("nc28_wakeword_sens_v1"));
+  if (!ww_sens_obj_.load(&ww_sens_) || ww_sens_ > 2) ww_sens_ = 0;
   ww_pref_obj_ = global_preferences->make_preference<WwPref>(fnv1_hash("nc28_wakeword_v1"));
   if (!ww_pref_obj_.load(&ww_pref_) || ww_pref_.magic != WW_PREF_MAGIC) {
     memset(&ww_pref_, 0, sizeof(ww_pref_));
@@ -71,9 +96,12 @@ void Nc28Skin::ww_setup_() {
     ww_boot_at_ = millis() + WW_BOOT_DELAY_MS;
   }
   if (ww_builtin_) {
-    std::lock_guard<std::mutex> lk(ww_mx_);
-    ww_active_ = WwInfo{};
-    ww_active_.word = ww_builtin_->get_wake_word();
+    {
+      std::lock_guard<std::mutex> lk(ww_mx_);
+      ww_active_ = WwInfo{};
+      ww_active_.word = ww_builtin_->get_wake_word();
+    }
+    ww_apply_sensitivity_();
   }
 }
 
@@ -126,6 +154,7 @@ bool Nc28Skin::ww_activate_(const std::shared_ptr<ModelData> &data, const WwInfo
   }
   ESP_LOGI(TAG, "listening for \"%s\" (%s, %s), instead of \"%s\"", info.word.c_str(), info.name.c_str(), info.source.c_str(),
            ww_builtin_ ? ww_builtin_->get_wake_word().c_str() : "-");
+  ww_apply_sensitivity_();
   return true;
 }
 
@@ -139,11 +168,17 @@ void Nc28Skin::ww_use_builtin_(uint8_t state, const char *reason) {
     if (ww_builtin_) ww_active_.word = ww_builtin_->get_wake_word();
   }
   ww_save_pref_(state, reason);
+  ww_apply_sensitivity_();
   ESP_LOGI(TAG, "listening for the built-in wake word%s%s", reason ? ": " : "", reason ? reason : "");
 }
 
 void Nc28Skin::ww_loop_() {
   uint32_t now = millis();
+  if (ww_sens_apply_.exchange(false)) {
+    ww_sens_obj_.save(&ww_sens_);
+    global_preferences->sync();
+    ww_apply_sensitivity_();
+  }
   // the stored model, a few seconds after boot
   if (ww_boot_pending_ && (int32_t) (now - ww_boot_at_) >= 0) {
     ww_boot_pending_ = false;

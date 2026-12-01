@@ -51,6 +51,11 @@ curl -X POST -H 'Content-Type: application/octet-stream' --data-binary @my_word.
 The numbers come from the model's manifest (`micro`: probability_cutoff, sliding_window_size,
 tensor_arena_size, feature_step_size). A crash while a new wake word is being tried brings "dust boy" back.
 
+Sensitivity: Normal (the model's own cutoff), Higher or Highest, from the same page or
+`curl -X POST http://<board>/wakeword/sensitivity/higher`. More sensitive hears quieter and farther voices and wakes
+by mistake a little more often. The board answers about 1.4 s after the word ends and cannot hear for about a second
+after it answers (the microphone and the speaker share one I2S bus).
+
 ## DustBoy Kit (ESP32-C3, OLED 128x32)
 
 The Kit firmware lives in [dustboy-kit/esp32c3-pm25-monitor](https://github.com/dustboy-kit/esp32c3-pm25-monitor).

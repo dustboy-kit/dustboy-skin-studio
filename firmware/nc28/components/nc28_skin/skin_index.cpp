@@ -206,7 +206,10 @@ std::string Nc28Skin::repo_add(const std::string &spec_in) {
   {
     std::string low = spec.substr(0, spec.find('@'));
     for (char &ch : low) ch = (char) tolower((unsigned char) ch);
-    if (low == "dustboy-kit/dustboy-skin-studio") return "that is the factory repository: it is always included";
+    // its main branch is the factory list (always there); another branch of it is a source of its own
+    // (norm_repo_ above already turned "@main" into no branch)
+    if (low == "dustboy-kit/dustboy-skin-studio" && spec.find('@') == std::string::npos)
+      return "that is the factory repository: it is always included";
   }
   {
     std::lock_guard<std::mutex> lk(idx_mx_);
