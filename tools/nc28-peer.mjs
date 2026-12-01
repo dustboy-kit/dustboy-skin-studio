@@ -1,0 +1,163 @@
+#!/usr/bin/env node
+// nc28-peer: the NC28 Skin Studio's tools for an AI agent (MCP over stdio), joined to the Studio page in the
+// person's browser over WebRTC. The agent edits the design there while the person watches, looks at the
+// preview, sets the sensors, runs the board's checks and sends the skin to the board on that network.
+//
+//   claude mcp add nc28 -- node /path/to/dustboy-skin-studio/tools/nc28-peer.mjs
+//   then: "pair with the Studio, code 7KQ2-M9XD-PL4C, and ..."   (the page's Pair AI button shows the code)
+//
+// Pairing goes through the relay with messages encrypted by the code; after that the page and this process
+// talk peer to peer (studio/src/lib/peer.js). NC28_RELAY=wss://... picks another relay.
+import { hostname } from 'node:os';
+import { answer, normCode, Peer } from '../studio/src/lib/peer.js';
+import { boardDirect, DIRECT } from './nc28-board.mjs';
+import { rtc } from './peer-rtc.mjs';
+
+const VERSION = '1.0.0';
+const NAME = (process.env.NC28_PEER_NAME || hostname()).replace(/\.local$/, '');
+const RELAY = process.env.NC28_RELAY || undefined;
+const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
+
+// ---- the link ------------------------------------------------------------------------------------------
+let page = null, pairing = null, pageInfo = null;
+const waiters = [];
+async function pairWith(code) {
+  const c = normCode(code);
+  if (c.length !== 12) throw new Error('the pairing code has 12 letters and digits, like 7KQ2-M9XD-PL4C (the Studio page shows it under Pair AI)');
+  if (!globalThis.WebSocket) throw new Error(`nc28-peer needs Node 22 or newer (WebSocket built in); this is Node ${process.version}`);
+  pairing?.close();
+  const RTC = await rtc(log);
+  pairing = { code: c, ...(await answer(c, {
+    RTC, relay: RELAY, name: NAME, onStatus: (s) => log(s),
+    onPeer: (p) => {
+      page?.close();
+      page = p;
+      p.handle('hello', () => ({ name: NAME, version: VERSION }));
+      p.addEventListener('close', () => { if (page === p) { page = null; pageInfo = null; log('the page left (it pairs again by itself while it shows the code)'); } });
+      p.call('hello', {}).then((i) => { pageInfo = i; }).catch(() => {});
+      log('paired with the Studio page');
+      waiters.splice(0).forEach((w) => w());
+    },
+  })) };
+}
+const waitPage = (ms) => new Promise((resolve) => { if (page?.open) return resolve(true); const t = setTimeout(() => resolve(false), ms); waiters.push(() => { clearTimeout(t); resolve(true); }); });
+async function toPage(action, args, timeoutMs = 30000) {
+  if (!page?.open) {
+    if (!pairing) throw new Error('Not paired. In the NC28 Skin Studio press "Pair AI", make a code, and call studio_pair with it.');
+    if (!(await waitPage(20000))) throw new Error('the Studio page is not connected: is it still open and showing that code?');
+  }
+  return page.call('action', { action, args }, timeoutMs);
+}
+
+// ---- MCP tools -------------------------------------------------------------------------------------------
+const obj = (properties = {}, required = []) => ({ type: 'object', properties, required });
+const n = { type: 'number' }, s = { type: 'string' }, o = { type: 'object' };
+const target = { description: 'a widget id, or its path like [0, 3] (page 0, widget 3) or [0, 3, 1] (a child)' };
+const pg = { description: 'a page index or id' };
+// [tool, page action, timeout s, description, input schema]
+const TOOLS = [
+  ['studio_pair', null, 0, 'Pair with the NC28 Skin Studio page. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you.', obj({ code: s }, ['code'])],
+  ['studio_status', null, 0, 'Paired or not, and what the page reported.', obj()],
+  ['design_view', 'view', 30, 'Look at the design: its pages with every widget (path, type, id, position, text, colours, "when" rules), palette, bands, the simulated sensors, fonts and images loaded, the ready-made designs, and a picture of the live preview (320x240).', obj()],
+  ['design_screenshot', 'screenshot', 30, 'A picture of the preview as the person sees it (optionally of another page).', obj({ page: pg })],
+  ['design_get', 'get', 30, 'The whole design.json (or one page of it).', obj({ page: pg })],
+  ['design_set', 'set', 30, 'Replace the whole design with a new design.json (checked like the board checks it; errors refuse unless force: true).', obj({ design: o, force: { type: 'boolean' } }, ['design'])],
+  ['design_update', 'update_design', 30, 'Change top-level keys: name, title, version, author, palette {name: "#RRGGBB"}, bands {colors[5], names_th[5], names_en[5], limits[4]}.', obj({ props: o }, ['props'])],
+  ['widget_add', 'widget_add', 30, 'Add a widget to a page (or inside a box: parent). Returns its path. index = position in the list (0 is drawn first, at the back).', obj({ widget: o, page: pg, parent: target, index: n }, ['widget'])],
+  ['widget_update', 'widget_update', 30, 'Change a widget: props are merged; a null value removes that key.', obj({ target, props: o, page: pg }, ['target', 'props'])],
+  ['widget_delete', 'widget_delete', 30, 'Remove a widget (and its children).', obj({ target }, ['target'])],
+  ['widget_move', 'widget_move', 30, 'Move a widget to another position in its list (front/back order).', obj({ target, index: n }, ['target', 'index'])],
+  ['page_add', 'page_add', 30, 'Add a page {id, title, bg, widgets, show_on: "wake", timeout_ms}. Page 0 is home.', obj({ page: o, index: n })],
+  ['page_update', 'page_update', 30, 'Change a page\'s keys (title, bg, show_on, timeout_ms, widgets).', obj({ page: pg, props: o }, ['page', 'props'])],
+  ['page_delete', 'page_delete', 30, 'Remove a page (not page 0).', obj({ page: pg }, ['page'])],
+  ['page_goto', 'goto', 30, 'Show a page in the preview; returns its picture.', obj({ page: pg }, ['page'])],
+  ['sim_set', 'sim', 30, 'Set the simulated sensors the preview draws: a preset (Excellent, Good, Moderate, Unhealthy, Very unhealthy, Wi-Fi down, Hotspot) and/or pm25, pm10, temp, hum, wifi (0 down, 1 on, 2 hotspot), nodata, clock "HH:MM", device.', obj({ preset: s, pm25: n, pm10: n, temp: n, hum: n, wifi: n, nodata: { type: 'boolean' }, clock: s, device: s })],
+  ['build_check', 'check', 60, 'Build the .skin.wasm and run the checks the board runs before it accepts a skin (file rules, a dry run of every state with time limits).', obj()],
+  ['start_from', 'start_from', 30, 'Replace the design with a ready-made one (names in design_view: gallery).', obj({ name: s }, ['name'])],
+  ['undo', 'undo', 30, 'Undo the last change.', obj()],
+  ['redo', 'redo', 30, 'Redo.', obj()],
+  ['board_address', 'board_address', 30, 'Set the board\'s address on the person\'s network (an IP like 192.168.1.57).', obj({ address: s }, ['address'])],
+  ['board_upload', 'board_upload', 90, 'Build, check and send the skin to the board; it draws it at once and keeps it for the next boot.', obj()],
+  ['board_status', 'board_status', 30, 'What the board runs: its skin, page, timings, and the wake word it listens for.', obj()],
+  ['board_wake', 'board_wake', 30, 'Make the board act as if it heard its wake word (shows the wake page).', obj()],
+  ['board_home', 'board_home', 30, 'Send the board back to its home page.', obj()],
+  ['wakeword_list', 'wakeword_list', 30, 'The wake words the Studio can put on the board.', obj()],
+  ['wakeword_send', 'wakeword_send', 90, 'Put a wake word model on the board (a name from wakeword_list).', obj({ name: s }, ['name'])],
+  ['wakeword_sensitivity', 'wakeword_sensitivity', 30, 'Wake word sensitivity on the board: normal, higher or highest.', obj({ level: s }, ['level'])],
+  ['studio_call', '*', 90, 'Any page action by name with its args (view, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, start_from, undo, redo, board_*, wakeword_*).', obj({ action: s, args: o }, ['action'])],
+];
+const BY_NAME = new Map(TOOLS.map((t) => [t[0], t]));
+
+const INSTRUCTIONS = `You design screens ("skins") for the NC28, a DustBoy PM2.5 monitor with a 320x240 touch screen, in the NC28 Skin Studio page the person has open.
+Pair first: studio_pair with the code they read you. Then design_view to see the design and a picture. Every change shows on their screen at once; look again with design_screenshot after changes.
+A design is JSON: {name, version, title, palette, bands, pages:[{id, title, bg, widgets:[...]}]}. Page 0 is home; a page with show_on:"wake" and timeout_ms appears when the board hears its wake word.
+Widgets: box {x,y,w,h,bg,radius,border_w,border_color,bg_opa 0-255,children}, text {x,y,text,font,size,color,w,text_align}, image {x,y,src} (an image the design loaded), rain {x,y,w,h,font,size,color,speed,density,trail,chars}.
+Position: x,y from the top-left, or align: top-left|top-mid|top-right|left-mid|center|right-mid|bottom-left|bottom-mid|bottom-right with x,y as offsets.
+Fonts: kanit400.ttf, kanit500.ttf, kanit600.ttf (Thai and Latin), mdi.ttf (a few icons). Colours: "#RRGGBB", "band" (the colour of the current PM2.5 band), "band1".."band5", "$name" from the palette.
+Text templates: {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}.
+"when": [{"if": "band>=4", "color": "#FF0000"}, {"if": "nodata", "text": "--"}] overrides keys while the condition holds: band==N (1 excellent .. 5 very unhealthy), pm25, pm10, temp, hum, hour (with == != < > <= >=), wifi==0|1|2, nodata.
+Taps: on_click "settings" (the board's settings), "home", or "page:<id>". Animation: blink_ms, typing_ms.
+Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).`;
+
+const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
+function withPicture(result) {
+  const png = result?.png;
+  const rest = { ...result }; delete rest.png;
+  const content = [{ type: 'text', text: JSON.stringify(rest, null, 1) }];
+  if (typeof png === 'string' && png.startsWith('data:image/')) content.push({ type: 'image', data: png.split(',')[1], mimeType: png.slice(5, png.indexOf(';')) });
+  return { content };
+}
+
+async function runTool(name, a) {
+  if (name === 'studio_pair') {
+    await pairWith(a.code);
+    return text((await waitPage(30000)) ? `Paired with the Studio page (${NAME}). design_view shows the design; the person sees every change.` : 'Joined the code, but the page has not connected yet: is the Studio still showing that code?');
+  }
+  if (name === 'studio_status') return text({ machine: NAME, paired: !!page?.open, code: pairing?.code ?? null, page: pageInfo });
+  const t = BY_NAME.get(name);
+  if (!t) throw new Error(`unknown tool ${name}`);
+  if (DIRECT.has(name)) {   // this machine first (works with the Studio on https too), else the page
+    const addr = (await toPage('board_get', {}, 10000))?.board;
+    const r = await boardDirect(name, addr, async () => {
+      const b = await toPage('build', {}, 60000);
+      return { ok: b.ok, lines: b.lines, bytes: b.wasm ? Peer.unbytes(b.wasm) : null };
+    });
+    if (r) return text(r);
+  }
+  const [action, args] = t[1] === '*' ? [String(a.action ?? ''), a.args ?? {}] : [t[1], a];
+  return withPicture(await toPage(action, args, t[2] * 1000));
+}
+
+function mcp() {
+  const send = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
+  const handle = async ({ id, method, params }) => {
+    const reply = (result) => id !== undefined && send({ jsonrpc: '2.0', id, result });
+    if (method === 'initialize') return reply({ protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'nc28-peer', version: VERSION }, instructions: INSTRUCTIONS });
+    if (method === 'ping') return reply({});
+    if (method === 'tools/list') return reply({ tools: TOOLS.map(([name, , , description, inputSchema]) => ({ name, description, inputSchema })) });
+    if (method === 'tools/call') {
+      try { return reply(await runTool(params?.name, params?.arguments ?? {})); }
+      catch (e) { return reply({ content: [{ type: 'text', text: String(e?.message ?? e) }], isError: true }); }
+    }
+    if (!method?.startsWith('notifications/') && id !== undefined) send({ jsonrpc: '2.0', id, error: { code: -32601, message: `method not found: ${method}` } });
+  };
+  let buf = '';
+  process.stdin.setEncoding('utf8');
+  process.stdin.on('data', (c) => {
+    buf += c;
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try { handle(JSON.parse(line)).catch((e) => log(e.message)); } catch { send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }); }
+    }
+  });
+  process.stdin.on('end', () => process.exit(0));
+}
+
+if (process.argv.includes('--help') || process.argv.includes('-h')) {
+  console.log('nc28-peer: MCP server (stdio) for the NC28 Skin Studio.\n  claude mcp add nc28 -- node <checkout>/tools/nc28-peer.mjs\n  env: NC28_RELAY (another relay), NC28_PEER_NAME (the name the page shows)');
+  process.exit(0);
+}
+log(`nc28-peer ${VERSION} on ${NAME}`);
+mcp();

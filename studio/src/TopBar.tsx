@@ -1,5 +1,5 @@
 // The Studio's top bar: home, reset, the design's name and version, the engine's status, theme, files,
-// "Start from…", Build and Upload.
+// "Start from…", Pair AI, Build and Upload.
 import type { Design } from "./lib/model";
 import { I, Icon, field, Btn } from "./ui";
 import StartPicker from "./StartPicker";
@@ -7,7 +7,9 @@ import UpdatePill from "./UpdatePill";
 import { BoardSwitch, GalleryButton, ResetButton } from "./BoardSwitch";
 import type { Studio } from "./useStudio";
 
-export default function TopBar({ s, design }: { s: Studio; design: Design }) {
+export type AiButton = { on: boolean; paired: boolean; open: () => void };
+
+export default function TopBar({ s, design, ai }: { s: Studio; design: Design; ai: AiButton }) {
   const { base, designJson, setDesign, setPage, setSel, addLog, status, theme, setTheme, openFile, gallery, sim, startFrom, download, busy, device, setDevice, upload } = s;
   return <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
     <GalleryButton />
@@ -33,6 +35,9 @@ export default function TopBar({ s, design }: { s: Studio; design: Design }) {
         <Icon d={I.open} />Open
         <input type="file" className="hidden" accept=".json,.wasm,.ttf,.otf,.png,.jpg,.jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
       </label>
+      <button onClick={ai.open} title="Pair an AI agent: it edits this design live and sends it to the board"
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 hover:border-line-strong ${ai.paired ? "border-ok/70 bg-raise text-ok" : "border-line bg-raise text-ink"}`}>
+        <span className={`size-2 rounded-full ${ai.paired ? "bg-ok" : ai.on ? "animate-pulse bg-warn" : "bg-line-strong"}`} />{ai.paired ? "AI paired" : "Pair AI"}</button>
       <StartPicker designs={gallery} sim={sim} onPick={startFrom} />
       <Btn title="Download design.json" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" })); a.download = `${design.name || "design"}.json`; a.click(); }}>Save design</Btn>
       <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>

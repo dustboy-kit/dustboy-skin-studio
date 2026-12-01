@@ -7,6 +7,7 @@ import { patchEngine, imageToAsset, checkSkin, boardFontProblems, KIND, type Ass
 import type { Path } from "./lib/designTree";
 import type { Engine, Status } from "./usePreview";
 import { sendSelectedIfNeeded } from "./lib/wakewords";
+import type { Result } from "./lib/aiActions";
 
 export type Report = { ok: boolean; lines: string[] } | null;
 type SetDesign = (u: Design | null | ((d: Design | null) => Design | null)) => void;
@@ -18,31 +19,34 @@ export function useBoardIO(s: {
   setReport: (u: Report | ((p: Report) => Report)) => void; setBusy: (b: string) => void; device: string; addLog: (s: string) => void;
 }) {
   const { engine, bundle, design, setDesign, setBase, setPage, setSel, setAssets, setStatus, setReport, setBusy, device, addLog } = s;
-  const buildFile = async (): Promise<Uint8Array | null> => {
-    if (!engine.current || !bundle || bundle instanceof Error) return null;
+  /** the board's own checks on the built file: the file when they pass, and the report lines either way */
+  const buildFile = async (): Promise<{ file: Uint8Array | null } & Result> => {
+    if (!engine.current || !bundle || bundle instanceof Error) return { file: null, ok: false, lines: [bundle instanceof Error ? bundle.message : "the engine or the design is not loaded yet"] };
     setBusy("checking…");
     try {
       const file = patchEngine(engine.current.bytes, bundle);
       const r = await dryRun(await WebAssembly.compile(file as BufferSource), file);
       const fonts = boardFontProblems(bundle);
       const note = fonts.length ? [`board: will refuse font ${fonts.join(", ")} (the board draws Kanit 400/500/600 and MDI icons only; preview still works)`] : ["board: draws this design natively"];
-      setReport({ ok: r.ok, lines: [`${(file.length / 1024).toFixed(0)} KB · ${design!.name ?? "skin"} v${design!.version ?? "?"}`, ...r.report, ...note] });
-      return r.ok ? file : null;
-    } catch (e) { setReport({ ok: false, lines: [(e as Error).message] }); return null; }
+      const lines = [`${(file.length / 1024).toFixed(0)} KB · ${design!.name ?? "skin"} v${design!.version ?? "?"}`, ...r.report, ...note];
+      setReport({ ok: r.ok, lines });
+      return { file: r.ok ? file : null, ok: r.ok, lines };
+    } catch (e) { const lines = [(e as Error).message]; setReport({ ok: false, lines }); return { file: null, ok: false, lines }; }
     finally { setBusy(""); }
   };
+  const check = async (): Promise<Result> => { const { ok, lines } = await buildFile(); return { ok, lines }; };
   const download = async () => {
-    const f = await buildFile(); if (!f) return;
+    const { file: f } = await buildFile(); if (!f) return;
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([f as BlobPart], { type: "application/wasm" }));
     a.download = `${(design!.name || "skin").replace(/[^\w.-]+/g, "-")}.skin.wasm`;
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     addLog(`downloaded ${a.download}`);
   };
-  const upload = async () => {
-    const addr = device.trim(); if (!addr) return;
+  const upload = async (): Promise<Result> => {
+    const addr = device.trim(); if (!addr) return { ok: false, lines: ["no board address"] };
     localStorage.setItem("nc28.device", addr);
-    const f = await buildFile(); if (!f) return;
+    const built = await buildFile(), f = built.file; if (!f) return { ok: false, lines: built.lines };
     const url = (/^https?:\/\//.test(addr) ? addr : `http://${addr}`).replace(/\/$/, "") + "/skin";
     setBusy("uploading…");
     const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 20000);
@@ -60,9 +64,11 @@ export function useBoardIO(s: {
       setReport((p) => ({ ok: r.ok, lines: [...(p?.lines ?? []), line] }));
       addLog(r.ok ? `uploaded to ${addr}` : `upload refused by ${addr}`);
       if (r.ok) await sendSelectedIfNeeded(addr, addLog);   // the wake word chosen in the Studio goes with it
+      return { ok: r.ok, lines: [...built.lines, line] };
     } catch (e) {
       const why = (e as Error).name === "AbortError" ? "no answer in 20 s" : "could not reach the board (wrong address, not on this network, or firmware without skin upload)";
       setReport((p) => ({ ok: false, lines: [...(p?.lines ?? []), `upload failed: ${why}`] }));
+      return { ok: false, lines: [...built.lines, `upload failed: ${why}`] };
     } finally { clearTimeout(t); setBusy(""); }
   };
   const openFile = async (f: File) => {
@@ -82,5 +88,5 @@ export function useBoardIO(s: {
       setReport({ ok: r.ok, lines: [`${f.name}`, ...r.report] });
     }
   };
-  return { download, upload, openFile };
+  return { download, upload, check, build: buildFile, openFile };
 }
