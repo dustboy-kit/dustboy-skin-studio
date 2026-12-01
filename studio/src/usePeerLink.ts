@@ -79,7 +79,7 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
     logRef.current(`AI ${seat.name}: ${line}`);
     const k = ++n.current.act, t0 = performance.now(), label = aiLabel(name, a);
     setAgentFocus(seat.name, { seq: k, agent: seat.name, color: seat.color, paths: aiTargets(name, a, port), label, state: "working" });
-    setFeed((f) => [{ seq: k, agent: seat.name, color: seat.color, label, state: "working" as State }, ...f].slice(0, 6));
+    setFeed((f) => [{ seq: k, agent: seat.name, color: seat.color, label, state: "working" as State, at: Date.now(), tool: name }, ...f].slice(0, 300));   // the audit log
     const end = (state: State, paths: ReturnType<typeof pathsIn>) => {
       const cur = focusNow.current[seat.name];
       if (cur && cur.seq === k) setAgentFocus(seat.name, { ...cur, state, paths: paths.length ? paths : cur.paths });
