@@ -1,9 +1,10 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.0.0",
+ "version": "1.1.0",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
+ "sponsor_logos": 0,
  "screen": {
   "w": 320,
   "h": 240
@@ -55,15 +56,6 @@
      "h": 240,
      "src": "isense_bg.png",
      "id": "art"
-    },
-    {
-     "type": "image",
-     "x": 121,
-     "y": 6,
-     "w": 54,
-     "h": 26,
-     "src": "isense_logos.png",
-     "id": "isense_logos"
     },
     {
      "type": "image",
