@@ -128,17 +128,18 @@ def terminal():
     return design("terminal", "Green terminal: a phosphor screen", {}, [{"id": "main", "title": "Main", "bg": "#020A05", "widgets": ws}])
 
 
-def matrix(strip=False):
+def matrix(full=False):
     """Moving: digital rain (type "rain"), typed text ("typing_ms") and a blinking cursor ("blink_ms").
-    strip=True is the first version: the rain falls in a strip on the right, behind a thin edge line."""
+    The rain falls in a strip on the right, behind a thin edge line (the default, Nat 2026-12-01);
+    full=True rains over the whole screen and flows around the text."""
     g, dim, glow = "#00FF41", "#0B7A2C", "#B8FFC9"
     rain_chars = "0123456789กขคฆงจฉชซญฎฐณดตถทธนบปผพฟภมยรลวศษสหอฮ"
     rain = dict(type="rain", chars=rain_chars, font=F5, size=13, color=g, speed=12, density=0.7, trail=9)
     red = [{"if": "band>=4", "color": "#FF3A37"}]   # the rain turns red when the air is bad
-    if strip:
-        falling = [box(232, 0, 88, 240, None, id="rain", **rain, when=red), box(231, 0, 1, 240, dim, id="edge")]
-    else:
+    if full:
         falling = [box(0, 0, 320, 240, None, id="rain", **{**rain, "density": 0.55}, when=red)]   # all over: it flows around the text
+    else:
+        falling = [box(232, 0, 88, 240, None, id="rain", **rain, when=red), box(231, 0, 1, 240, dim, id="edge")]
     main = falling + [
         text(132, 16, "AIR MATRIX", 14, F6, dim),
         text(12, 52, "> wake up, {device}...", 14, F5, g, typing_ms=55, typing_repeat_ms=6000),
@@ -159,10 +160,10 @@ def matrix(strip=False):
                  when=[{"if": "nodata", "text": "กำลังอ่านค่า..."}]),
         ], id="hi_card", align="center", radius=10, border_color=g, border_w=1, bg_opa=225),
     ]}
-    name, title = ("matrix-strip", "Matrix strip: digital rain on the right, the air on the left") if strip \
+    name, title = ("matrix-full", "Matrix full: digital rain over the whole screen") if full \
         else ("matrix", "Matrix: digital rain that turns red in bad air")
     return design(name, title, {}, [{"id": "main", "title": "Main", "bg": "#000000", "widgets": main}, hi])
 
 
-def matrix_strip():
-    return matrix(strip=True)
+def matrix_full():
+    return matrix(full=True)

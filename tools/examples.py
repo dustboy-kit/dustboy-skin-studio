@@ -13,7 +13,7 @@ import json
 import os
 
 from examples_glance import traffic_light, face, desk_clock, tiles, meter
-from examples_apps import weather, classroom, menu, poster, terminal, matrix, matrix_strip
+from examples_apps import weather, classroom, menu, poster, terminal, matrix, matrix_full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DESIGNS = os.path.join(HERE, "..", "designs")
@@ -29,8 +29,8 @@ EXAMPLES = {
     "weather": (weather, "Temperature with a thermometer that fills up, and a comfort hint.", ["weather"]),
     "poster": (poster, "One huge number on the colour of the air.", ["minimal"]),
     "terminal": (terminal, "A green phosphor terminal with scan lines.", ["retro"]),
-    "matrix": (matrix, "Moving: digital rain, typed text, a blinking cursor. The rain turns red in bad air.", ["animated", "retro"]),
-    "matrix-strip": (matrix_strip, "The first Matrix: the rain falls in a strip on the right, the air stays clear on the left.", ["animated", "retro"]),
+    "matrix": (matrix, "Moving: digital rain on the right, typed text, a blinking cursor. The rain turns red in bad air.", ["animated", "retro"]),
+    "matrix-full": (matrix_full, "Matrix with the rain over the whole screen, flowing around the text.", ["animated", "retro"]),
 }
 EXISTING = {
     "classic": ("Classic", "The NC28's own screen: colour hero card, temperature, humidity.", ["original"]),

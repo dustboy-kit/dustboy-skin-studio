@@ -134,7 +134,7 @@
  {
   "name": "matrix",
   "title": "Matrix",
-  "desc": "Moving: digital rain, typed text, a blinking cursor. The rain turns red in bad air.",
+  "desc": "Moving: digital rain on the right, typed text, a blinking cursor. The rain turns red in bad air.",
   "tags": [
    "animated",
    "retro"
@@ -142,9 +142,9 @@
   "pages": 2
  },
  {
-  "name": "matrix-strip",
-  "title": "Matrix strip",
-  "desc": "The first Matrix: the rain falls in a strip on the right, the air stays clear on the left.",
+  "name": "matrix-full",
+  "title": "Matrix full",
+  "desc": "Matrix with the rain over the whole screen, flowing around the text.",
   "tags": [
    "animated",
    "retro"
