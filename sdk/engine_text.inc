@@ -1,0 +1,127 @@
+/* engine_text.inc: part of engine_core.c (values: the sensor state, colours, "when" conditions, text with {placeholders}). Not compiled on its own:
+ * engine_core.c includes it at this place, so the engine is still one C file. */
+static const nc28_state_t *st;
+static int cur_band(void) {
+  float pm = st ? st->num[NC28_K_PM25] : NAN;
+  if (isnan(pm)) return -1;
+  for (int i = 0; i < 4; i++) if (pm <= band_lim[i]) return i;
+  return 4;
+}
+
+/* "#RRGGBB", "band" (current band), "band1".."band5", "$name" (design palette) */
+static int color_of(const char *s, uint32_t *out) {
+  if (!s) return 0;
+  if (s[0] == '#') { *out = strtoul_hex(s + 1); return 1; }
+  if (strcmp(s, "band") == 0) {   /* no reading yet: neutral grey, never "Excellent" blue */
+    int b = cur_band(); *out = b < 0 ? 0x9AA5AE : band_color[b]; return 1;
+  }
+  if (strncmp(s, "band", 4) == 0 && s[4] >= '1' && s[4] <= '5' && !s[5]) { *out = band_color[s[4] - '1']; return 1; }
+  if (s[0] == '$' && root >= 0) {
+    const char *v = jstr(jget(root, "palette"), s + 1, NULL);
+    if (v && v[0] == '#') { *out = strtoul_hex(v + 1); return 1; }
+  }
+  return 0;
+}
+
+/* dependencies: bit k = NC28_K_k, bit 16+k = string k */
+static uint32_t deps_of_text(const char *t) {
+  uint32_t d = 0;
+  if (!t) return 0;
+  if (strstr(t, "{pm25") || strstr(t, "{band")) d |= 1u << NC28_K_PM25;
+  if (strstr(t, "{pm10")) d |= 1u << NC28_K_PM10;
+  if (strstr(t, "{temp")) d |= 1u << NC28_K_TEMP;
+  if (strstr(t, "{hum")) d |= 1u << NC28_K_HUM;
+  if (strstr(t, "{rssi")) d |= 1u << NC28_K_RSSI;
+  if (strstr(t, "{clock")) d |= (1u << NC28_K_WIFI) | (1u << NC28_K_AP_COUNTDOWN) | (1u << NC28_K_HOUR) | (1u << NC28_K_MINUTE);
+  if (strstr(t, "{device")) d |= 1u << (16 + NC28_S_DEVICE);
+  if (strstr(t, "{version")) d |= 1u << (16 + NC28_S_VERSION);
+  if (strstr(t, "{ip")) d |= 1u << (16 + NC28_S_IP);
+  return d;
+}
+static uint32_t deps_of_cond(const char *c) {
+  if (!c) return 0;
+  if (!strncmp(c, "band", 4) || !strncmp(c, "pm25", 4)) return 1u << NC28_K_PM25;
+  if (!strncmp(c, "wifi", 4)) return 1u << NC28_K_WIFI;
+  if (!strncmp(c, "pm10", 4)) return 1u << NC28_K_PM10;
+  if (!strncmp(c, "temp", 4)) return 1u << NC28_K_TEMP;
+  if (!strncmp(c, "hum", 3)) return 1u << NC28_K_HUM;
+  if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
+  return 0;
+}
+/* "band==2", "wifi!=1", "pm25>=75", "nodata" */
+static int cond_true(const char *c) {
+  if (!c) return 0;
+  if (!strcmp(c, "nodata")) return isnan(st->num[NC28_K_PM25]);
+  float lhs; int k = 0;
+  if (!strncmp(c, "band", 4)) { lhs = (float) (cur_band() + 1); k = 4; }   /* bands are 1..5, 0 = no data */
+  else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
+  else if (!strncmp(c, "pm25", 4)) { lhs = st->num[NC28_K_PM25]; k = 4; }
+  else if (!strncmp(c, "pm10", 4)) { lhs = st->num[NC28_K_PM10]; k = 4; }
+  else if (!strncmp(c, "temp", 4)) { lhs = st->num[NC28_K_TEMP]; k = 4; }
+  else if (!strncmp(c, "hour", 4)) { lhs = st->num[NC28_K_HOUR]; k = 4; }
+  else if (!strncmp(c, "hum", 3)) { lhs = st->num[NC28_K_HUM]; k = 3; }
+  else return 0;
+  const char *o = c + k;
+  int op; /* 0 == 1 != 2 < 3 <= 4 > 5 >= */
+  if (o[0] == '=' && o[1] == '=') { op = 0; o += 2; } else if (o[0] == '!' && o[1] == '=') { op = 1; o += 2; }
+  else if (o[0] == '<' && o[1] == '=') { op = 3; o += 2; } else if (o[0] == '>' && o[1] == '=') { op = 5; o += 2; }
+  else if (o[0] == '<') { op = 2; o++; } else if (o[0] == '>') { op = 4; o++; } else return 0;
+  float rhs = 0, sc = 0; int neg = 0;
+  if (*o == '-') { neg = 1; o++; }
+  for (; *o; o++) {
+    if (*o == '.') { sc = 1; continue; }
+    if (*o < '0' || *o > '9') return 0;
+    if (sc) { sc /= 10; rhs += (*o - '0') * sc; } else rhs = rhs * 10 + (*o - '0');
+  }
+  if (neg) rhs = -rhs;
+  if (isnan(lhs)) return op == 1;
+  switch (op) { case 0: return lhs == rhs; case 1: return lhs != rhs; case 2: return lhs < rhs;
+    case 3: return lhs <= rhs; case 4: return lhs > rhs; default: return lhs >= rhs; }
+}
+
+/* template: {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip} */
+static void fmt_num(char *out, int cap, float v, int dec) {
+  if (isnan(v)) { lv_snprintf(out, cap, "-"); return; }
+  if (dec) { int t = (int) roundf(v * 10); lv_snprintf(out, cap, "%s%d.%d", t < 0 ? "-" : "", (t < 0 ? -t : t) / 10, (t < 0 ? -t : t) % 10); }
+  else lv_snprintf(out, cap, "%d", (int) roundf(v));
+}
+static void render_text(const char *t, char *out, int cap) {
+  int n = 0;
+  const float *v = st->num;
+  while (*t && n < cap - 1) {
+    if (*t != '{') { out[n++] = *t++; continue; }
+    const char *e = strchr(t, '}');
+    if (!e || e - t > 16) { out[n++] = *t++; continue; }
+    char key[18]; int kl = (int) (e - t - 1);
+    memcpy(key, t + 1, kl); key[kl] = 0;
+    char buf[64]; buf[0] = 0;
+    int b = cur_band();
+    if (!strcmp(key, "pm25")) fmt_num(buf, 64, v[NC28_K_PM25], 0);
+    else if (!strcmp(key, "pm10")) fmt_num(buf, 64, v[NC28_K_PM10], 0);
+    else if (!strcmp(key, "temp")) fmt_num(buf, 64, v[NC28_K_TEMP], 0);
+    else if (!strcmp(key, "temp.1")) fmt_num(buf, 64, v[NC28_K_TEMP], 1);
+    else if (!strcmp(key, "hum")) fmt_num(buf, 64, v[NC28_K_HUM], 0);
+    else if (!strcmp(key, "rssi")) fmt_num(buf, 64, v[NC28_K_RSSI], 0);
+    else if (!strcmp(key, "band")) lv_snprintf(buf, 64, "%d", b + 1);
+    else if (!strcmp(key, "band_th")) lv_snprintf(buf, 64, "%s", b < 0 ? "" : band_th[b]);
+    else if (!strcmp(key, "band_en")) lv_snprintf(buf, 64, "%s", b < 0 ? "" : band_en[b]);
+    else if (!strcmp(key, "device")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_DEVICE]);
+    else if (!strcmp(key, "version")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_VERSION]);
+    else if (!strcmp(key, "ip")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_IP]);
+    else if (!strcmp(key, "clock")) {
+      int wifi = isnan(v[NC28_K_WIFI]) ? 1 : (int) v[NC28_K_WIFI];
+      int h = isnan(v[NC28_K_HOUR]) ? -1 : (int) v[NC28_K_HOUR], m = isnan(v[NC28_K_MINUTE]) ? 0 : (int) v[NC28_K_MINUTE];
+      if (wifi == 2) lv_snprintf(buf, 64, "AP");
+      else if (wifi == 0) lv_snprintf(buf, 64, "%ds", isnan(v[NC28_K_AP_COUNTDOWN]) ? 0 : (int) v[NC28_K_AP_COUNTDOWN]);
+      else if (h < 0 || h > 23 || m < 0 || m > 59) lv_snprintf(buf, 64, "--:--");
+      else lv_snprintf(buf, 64, "%02d:%02d", h, m);
+    } else { out[n++] = *t++; continue; }   /* unknown: keep the brace literally */
+    for (const char *s = buf; *s && n < cap - 1; s++) out[n++] = *s;
+    t = e + 1;
+  }
+  out[n] = 0;
+}
+
+/* ------------------------------------------------------------------ widgets */
+#define W_MAX 400
+#define PAGE_MAX 12

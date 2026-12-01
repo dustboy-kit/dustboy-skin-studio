@@ -1,0 +1,202 @@
+/* engine_pages.inc: part of engine_core.c (pages and taps, applying values to widgets, building a page from the design). Not compiled on its own:
+ * engine_core.c includes it at this place, so the engine is still one C file. */
+static int page_shown;
+static void anim_tick(lv_timer_t *t) {
+  (void) t;
+  uint32_t now = lv_tick_get();
+  for (int i = 0; i < anim_n; i++) {
+    anim_t *a = &anims[i];
+    bind_t *b = &binds[a->bind];
+    if (b->page != page_shown || !a->period || !due(now, a->due)) continue;
+    a->due = now + a->period;
+    if (a->kind == ANIM_BLINK) {
+      a->on = !a->on;
+      lv_obj_set_style_opa(b->o, a->on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    } else if (a->shown < a->len) {
+      a->shown = utf8_next(type_buf + i * TYPE_CAP, a->shown, a->len);
+      typing_show(a, b->o);
+      if (a->shown >= a->len && a->hold) a->due = now + a->hold;   /* typed: hold it, then again */
+    } else if (a->hold) {
+      a->shown = 0;
+      typing_show(a, b->o);
+    }
+  }
+  for (int i = 0; i < rain_n; i++) {
+    rain_t *r = &rains[i];
+    if (r->page != page_shown || !due(now, r->due)) continue;
+    rain_init(r);
+    int slices = rain_slices(r);
+    r->due = now + (uint32_t) r->period * (uint32_t) rain_slow / 100 / (uint32_t) slices;
+    rain_step(r, slices);
+  }
+}
+static int anim_add(int bind, int kind) {
+  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 32)", ""); return -1; }
+  anims[anim_n] = (anim_t) { bind, (uint8_t) kind, 1, 0, 0, 0, 0, 0 };
+  return anim_n++;
+}
+/* a page comes on screen: its texts start typing again, its blinks start shown */
+static void anim_page(int i) {
+  uint32_t now = lv_tick_get();
+  for (int k = 0; k < anim_n; k++) {
+    anim_t *a = &anims[k];
+    bind_t *b = &binds[a->bind];
+    if (b->page != i) continue;
+    a->due = now + a->period;
+    if (a->kind == ANIM_TYPING) { a->shown = 0; typing_show(a, b->o); }
+    else { a->on = 1; lv_obj_set_style_opa(b->o, LV_OPA_COVER, 0); }
+  }
+}
+
+/* Pages are full-size containers under one parent (the wasm screen, or the firmware's skin layer);
+ * showing one hides the others. No lv_screen_load: the firmware owns its screens. */
+static void show_page(int i) {
+  if (i < 0 || i >= page_n) return;
+  if (page_timer) { lv_timer_delete(page_timer); page_timer = NULL; }
+  for (int k = 0; k < page_n; k++) {
+    if (k == i) lv_obj_remove_flag(pages[k], LV_OBJ_FLAG_HIDDEN);
+    else lv_obj_add_flag(pages[k], LV_OBJ_FLAG_HIDDEN);
+  }
+  if (page_shown != i) anim_page(i);
+  page_shown = i;
+}
+static void page_timeout(lv_timer_t *t) { (void) t; page_timer = NULL; show_page(0); }
+static int page_index(const char *id) {
+  for (int i = 0; i < page_n; i++) if (id && !strcmp(jstr(page_node[i], "id", ""), id)) return i;
+  return -1;
+}
+static void go_page(int i) {
+  show_page(i);
+  int to = page_node[i] < 0 ? 4000 : (int) jnum(page_node[i], "timeout_ms", 0, 0, 600000);   /* <0: the engine's own wake page */
+  if (i > 0 && to > 0) { page_timer = lv_timer_create(page_timeout, (uint32_t) to, NULL); lv_timer_set_repeat_count(page_timer, 1); }
+}
+
+static void on_click(lv_event_t *e) {
+  int node = (int) (intptr_t) lv_event_get_user_data(e);
+  const char *a = jstr(node, "on_click", "");
+  if (!strcmp(a, "settings")) skin_emit(NC28_ACT_SETTINGS);
+  else if (!strcmp(a, "home")) show_page(0);
+  else if (!strncmp(a, "page:", 5)) { int i = page_index(a + 5); if (i >= 0) go_page(i); }
+}
+
+/* apply everything that can change at run time: text, band colours, "when" overrides */
+static void apply(bind_t *b) {
+  int n = b->node;
+  lv_obj_t *o = b->o;
+  float x = jnum(n, "x", 0, -2000, 2000), y = jnum(n, "y", 0, -2000, 2000);
+  float w = jnum(n, "w", -1, -1, 640), h = jnum(n, "h", -1, -1, 640);   /* 2x the screen at most: draw cost */
+  float bw = jnum(n, "border_w", 0, 0, 50);
+  const char *bg = jstr(n, "bg", NULL), *col = jstr(n, "color", NULL), *bc = jstr(n, "border_color", NULL);
+  const char *txt = jstr(n, "text", NULL);
+  int hidden = (int) jnum(n, "hidden", 0, 0, 1);
+  float blink = jnum(n, "blink_ms", 0, 0, 5000);
+  JFOR(c, jget(n, "when")) {
+    if (!cond_true(jstr(c, "if", NULL))) continue;
+    x = jnum(c, "x", x, -2000, 2000); y = jnum(c, "y", y, -2000, 2000);
+    w = jnum(c, "w", w, -1, 640); h = jnum(c, "h", h, -1, 640);
+    bw = jnum(c, "border_w", bw, 0, 50);
+    bg = jstr(c, "bg", bg); col = jstr(c, "color", col); bc = jstr(c, "border_color", bc);
+    txt = jstr(c, "text", txt);
+    hidden = (int) jnum(c, "hidden", hidden, 0, 1);
+    blink = jnum(c, "blink_ms", blink, 0, 5000);
+  }
+  if (b->blink >= 0) {
+    anim_t *a = &anims[b->blink];
+    uint16_t p = blink <= 0 ? 0 : blink < 150 ? 150 : (uint16_t) blink;
+    if (p != a->period) {
+      a->period = p;
+      a->due = lv_tick_get() + p;
+      a->on = 1;
+      lv_obj_set_style_opa(o, LV_OPA_COVER, 0);
+    }
+  }
+  if (w >= 0) lv_obj_set_width(o, (int32_t) w);
+  if (h >= 0) lv_obj_set_height(o, (int32_t) h);
+  lv_align_t al = align_of(jstr(n, "align", NULL));
+  if (al != LV_ALIGN_DEFAULT) lv_obj_align(o, al, (int32_t) x, (int32_t) y);
+  else lv_obj_set_pos(o, (int32_t) x, (int32_t) y);
+  uint32_t c;
+  if (color_of(bg, &c)) { lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_set_style_bg_opa(o, (lv_opa_t) jnum(n, "bg_opa", 255, 0, 255), 0); }
+  if (color_of(col, &c)) lv_obj_set_style_text_color(o, lv_color_hex(c), 0);
+  if (color_of(bc, &c)) lv_obj_set_style_border_color(o, lv_color_hex(c), 0);
+  lv_obj_set_style_border_width(o, (int32_t) bw, 0);
+  if (hidden) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+  if (b->is_text && txt) {
+    char out[192];
+    render_text(txt, out, sizeof(out));
+    if (b->typing >= 0) {   /* keep the whole text; show as much as has been typed */
+      anim_t *a = &anims[b->typing];
+      char *full = type_buf + b->typing * TYPE_CAP;
+      size_t L = strlen(out);
+      if (L >= TYPE_CAP) L = TYPE_CAP - 1;
+      int done = a->shown >= a->len;
+      memcpy(full, out, L); full[L] = 0;
+      a->len = (uint16_t) L;
+      if (done || a->shown > a->len) a->shown = a->len;
+      while (a->shown > 0 && a->shown < a->len && ((uint8_t) full[a->shown] & 0xC0) == 0x80) a->shown--;
+      typing_show(a, o);
+    } else if (strcmp(lv_label_get_text(o), out) != 0) lv_label_set_text(o, out);
+  }
+}
+
+static void build(lv_obj_t *parent, int arr, int depth) {
+  if (depth > 8) { fail("widgets nested too deep", ""); return; }
+  JFOR(n, arr) {
+    if (err[0]) return;
+    if (jt[n].type != J_OBJ) continue;
+    if (++widget_n > W_MAX) { fail("too many widgets (max 400)", ""); return; }
+    const char *type = jstr(n, "type", "box");
+    lv_obj_t *o;
+    int is_text = 0;
+    if (!strcmp(type, "text")) {
+      o = lv_label_create(parent);
+      lv_label_set_text(o, "");
+      is_text = 1;
+      const char *ta = jstr(n, "text_align", NULL);
+      if (ta) lv_obj_set_style_text_align(o, !strcmp(ta, "center") ? LV_TEXT_ALIGN_CENTER : !strcmp(ta, "right") ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT, 0);
+    } else if (!strcmp(type, "image")) {
+      const lv_image_dsc_t *img = skin_img(jstr(n, "src", ""));
+      if (!img) { fail("image not in bundle: ", jstr(n, "src", "?")); return; }
+      o = lv_image_create(parent);
+      lv_image_set_src(o, img);
+    } else {
+      o = lv_obj_create(parent);
+      lv_obj_remove_style_all(o);
+      if (!strcmp(type, "rain")) {
+        if (!jstr(n, "color", NULL)) lv_obj_set_style_text_color(o, lv_color_hex(0x00FF41), 0);
+        if (!rain_add(o, n)) return;
+      }
+      lv_obj_set_style_radius(o, (int32_t) jnum(n, "radius", 0, 0, 320), 0);
+      lv_obj_set_style_border_opa(o, (lv_opa_t) jnum(n, "border_opa", 255, 0, 255), 0);
+    }
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    if (!is_text) lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    const char *font = jstr(n, "font", NULL);
+    if (font) lv_obj_set_style_text_font(o, skin_font(font, (int) jnum(n, "size", 14, 4, 200)), 0);
+    const char *click = jstr(n, "on_click", NULL);
+    if (click) {
+      lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+      lv_obj_set_ext_click_area(o, (int32_t) jnum(n, "ext_click", 0, 0, 40));
+      uint32_t pc;
+      if (color_of(jstr(n, "pressed_bg", NULL), &pc)) lv_obj_set_style_bg_color(o, lv_color_hex(pc), LV_STATE_PRESSED);
+      lv_obj_add_event_cb(o, on_click, LV_EVENT_CLICKED, (void *) (intptr_t) n);
+    }
+    bind_t *b = &binds[bind_n++];
+    *b = (bind_t) { o, n, 0, (uint8_t) is_text, (uint8_t) (page_n - 1), -1, -1 };
+    int has_blink = jget(n, "blink_ms") >= 0;
+    JFOR(c, jget(n, "when")) if (jget(c, "blink_ms") >= 0) has_blink = 1;
+    if (has_blink && (b->blink = (int8_t) anim_add(bind_n - 1, ANIM_BLINK)) < 0) return;
+    if (is_text && jget(n, "typing_ms") >= 0) {
+      if ((b->typing = (int8_t) anim_add(bind_n - 1, ANIM_TYPING)) < 0) return;
+      anims[b->typing].period = (uint16_t) jnum(n, "typing_ms", 60, 20, 1000);
+      float rep = jnum(n, "typing_repeat_ms", 0, 0, 60000);
+      anims[b->typing].hold = (uint16_t) (rep <= 0 ? 0 : rep < 300 ? 300 : rep);
+      anims[b->typing].shown = 0;
+    }
+    b->deps = deps_of_text(jstr(n, "text", NULL));
+    if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    JFOR(c, jget(n, "when")) { b->deps |= deps_of_cond(jstr(c, "if", NULL)) | deps_of_text(jstr(c, "text", NULL)); }
+    build(o, jget(n, "children"), depth + 1);
+  }
+}
