@@ -59,6 +59,8 @@ const TOOLS = [
   ['studio_pair', null, 0, 'Pair with the NC28 Skin Studio page. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you.', obj({ code: s }, ['code'])],
   ['studio_status', null, 0, 'Paired or not, and what the page reported.', obj()],
   ['design_view', 'view', 30, 'Look at the design: its pages with every widget (path, type, id, position, text, colours, "when" rules), palette, bands, the simulated sensors, fonts and images loaded, the ready-made designs, and a picture of the live preview (320x240).', obj()],
+  ['design_snapshot', 'snapshot', 30, 'FAST: the page on screen as text, one line per widget: @ref, type#id, the text as drawn, font/size, colour, [x,y wxh] from the engine\'s own layout, hidden, tap=, when(rules, * = holds now). Matches the picture; a few hundred tokens. picture: true adds the image.', obj({ page: pg, picture: { type: 'boolean' } })],
+  ['design_do', 'do', 60, 'FAST: many edits in one call, one undo step; returns the new snapshot. One per line: `@15 size=22 y=1` (an @ref from design_snapshot, an id, or a path 0.13; `key=` removes a key; text="quoted"; [json] values), `+text x=10 y=10 font=kanit600 size=20 color=#FFFFFF text="hi"` (in=@16 inside a box, at=N order), `-@20`, `@9 front|back|at=3`, `sim pm25=80 wifi=0`, `sim preset=Moderate`, `page 1`, `pageset bg=#101010`, `design version=1.0.2 palette.ink=#172326`, `undo` / `redo` alone. Bad lines are reported, the rest still apply.', obj({ script: s, picture: { type: 'boolean' } }, ['script'])],
   ['design_screenshot', 'screenshot', 30, 'A picture of the preview as the person sees it (optionally of another page).', obj({ page: pg })],
   ['design_get', 'get', 30, 'The whole design.json (or one page of it).', obj({ page: pg })],
   ['design_set', 'set', 30, 'Replace the whole design with a new design.json (checked like the board checks it; errors refuse unless force: true).', obj({ design: o, force: { type: 'boolean' } }, ['design'])],
@@ -89,7 +91,7 @@ const TOOLS = [
 const BY_NAME = new Map(TOOLS.map((t) => [t[0], t]));
 
 const INSTRUCTIONS = `You design screens ("skins") for the NC28, a DustBoy PM2.5 monitor with a 320x240 touch screen, in the NC28 Skin Studio page the person has open.
-Pair first: studio_pair with the code they read you. Then design_view to see the design and a picture. Every change shows on their screen at once; look again with design_screenshot after changes.
+Pair first: studio_pair with the code they read you. Fast loop: design_snapshot (the page as text with @refs, matches the picture), then design_do with all your edits in one script; it returns the new snapshot. Ask for a picture (picture: true, design_screenshot) only when you need to see it. The person watches your cursor and every change live.
 A design is JSON: {name, version, title, palette, bands, pages:[{id, title, bg, widgets:[...]}]}. Page 0 is home; a page with show_on:"wake" and timeout_ms appears when the board hears its wake word.
 Widgets: box {x,y,w,h,bg,radius,border_w,border_color,bg_opa 0-255,children}, text {x,y,text,font,size,color,w,text_align}, image {x,y,src} (an image the design loaded), rain {x,y,w,h,font,size,color,speed,density,trail,chars}.
 Position: x,y from the top-left, or align: top-left|top-mid|top-right|left-mid|center|right-mid|bottom-left|bottom-mid|bottom-right with x,y as offsets.

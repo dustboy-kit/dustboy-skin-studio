@@ -1,6 +1,6 @@
 // The NC28 Skin Studio: one design, its pages on a live canvas drawn by the real engine, the panels around it,
 // the Flow stage and the code view. State and actions live in useStudio; the panels are their own files.
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import Flow from "./Flow";
 import { I, Icon, Btn } from "./ui";
 import { validate } from "./lib/validate";
@@ -24,6 +24,7 @@ export default function App() {
   const wake = useBoardWakeWord(s.device, wakeTick);   // the wake word the board at that address listens for
   const [pairOpen, setPairOpen] = useState(false);
   const link = usePeerLink(useStudioPort(s), s.addLog);   // an AI agent paired over WebRTC edits live
+  useEffect(() => { if (link.agent) setPairOpen(false); }, [link.agent]);   // paired: the canvas shows the agent at work
   const { design, status, page, setPage, setSel, view, setView, pendingSel, thumbs, update, addLog, addPage, duplicatePage, deletePage,
     addLinkButton, layout, codeScope, setCodeScope, base, applyYaml, toYPath, sel, yamlCursor, verifyDesign, assets, report, log } = s;
   if (!design) return <div className="grid h-full place-items-center text-mute">{status.text}</div>;
@@ -54,7 +55,7 @@ export default function App() {
             onAddPage={() => { addPage(); setView("flow"); }} onDuplicatePage={duplicatePage} onDeletePage={deletePage} onAddButton={addLinkButton} /> : <>
             <EditRow s={s} />
             <div className="flex min-h-0 flex-1">
-              <CanvasStage s={s} design={design} />
+              <CanvasStage s={s} design={design} ai={link.code ? { agent: link.agent, focus: link.focus, feed: link.feed, open: () => setPairOpen(true) } : undefined} />
               {layout !== "visual" && <Suspense fallback={<div className="flex flex-1 items-center justify-center border-l border-line bg-panel text-faint">opening the editor…</div>}>
                 <CodePanel full={layout === "code"} verify={verifyDesign} value={codeScope === "page" ? design.pages[page] : design} scope={codeScope} onScope={setCodeScope}
                   scopeKey={`${codeScope}:${codeScope === "page" ? page : ""}:${base?.name ?? ""}`}
