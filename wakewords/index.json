@@ -1,0 +1,70 @@
+[
+ {
+  "name": "alexa",
+  "title": "Alexa",
+  "wake_word": "Alexa",
+  "path": "wakewords/alexa.tflite",
+  "sha256": "9011a8155b04de858c48038529235cbc0e42e9fca05a55bf588cb80a653a723b",
+  "size": 55856,
+  "probability_cutoff": 0.9,
+  "sliding_window_size": 5,
+  "tensor_arena_size": 22348,
+  "feature_step_size": 10,
+  "languages": [
+   "en"
+  ],
+  "author": "Kevin Ahrendt",
+  "website": "https://www.kevinahrendt.com/"
+ },
+ {
+  "name": "hey_jarvis",
+  "title": "Hey Jarvis",
+  "wake_word": "Hey Jarvis",
+  "path": "wakewords/hey_jarvis.tflite",
+  "sha256": "21a7976add39ee24ec96c63d96b7aaa18e24d1d9824b963e451da8feb4b78b77",
+  "size": 52272,
+  "probability_cutoff": 0.97,
+  "sliding_window_size": 5,
+  "tensor_arena_size": 22860,
+  "feature_step_size": 10,
+  "languages": [
+   "en"
+  ],
+  "author": "Kevin Ahrendt",
+  "website": "https://www.kevinahrendt.com/"
+ },
+ {
+  "name": "hey_mycroft",
+  "title": "Hey Mycroft",
+  "wake_word": "Hey Mycroft",
+  "path": "wakewords/hey_mycroft.tflite",
+  "sha256": "c2a9b6ed51182db72e014781d5a4ece1929dc232a40b5b4be384f0295f0e1571",
+  "size": 57248,
+  "probability_cutoff": 0.95,
+  "sliding_window_size": 5,
+  "tensor_arena_size": 23628,
+  "feature_step_size": 10,
+  "languages": [
+   "en"
+  ],
+  "author": "Kevin Ahrendt",
+  "website": "https://www.kevinahrendt.com/"
+ },
+ {
+  "name": "okay_nabu",
+  "title": "Okay Nabu",
+  "wake_word": "Okay Nabu",
+  "path": "wakewords/okay_nabu.tflite",
+  "sha256": "0689abe1912a95a3318a0d8cb2e67bad0cbcfe3e24dd6e050c75debddfb6f891",
+  "size": 60264,
+  "probability_cutoff": 0.97,
+  "sliding_window_size": 5,
+  "tensor_arena_size": 26080,
+  "feature_step_size": 10,
+  "languages": [
+   "en"
+  ],
+  "author": "Kevin Ahrendt",
+  "website": "https://www.kevinahrendt.com/"
+ }
+]
