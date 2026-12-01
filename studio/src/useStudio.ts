@@ -81,8 +81,8 @@ export function useStudio() {
       } catch (e) { pv.setStatus({ ok: false, text: `could not load the engine: ${(e as Error).message}` }); }
     })();
   }, []);
-  const startFrom = async (name: string) => {
-    if (!confirm(`Start from the "${name}" design? Your current design is replaced (Save design first to keep it).`)) return;
+  const startFrom = async (name: string, ask = true) => {
+    if (ask && !confirm(`Start from the "${name}" design? Your current design is replaced (Save design first to keep it).`)) return;
     const d: Design = await (await fetch(new URL(`designs/${name}/design.json`, ROOT))).json();
     const have = new Set(assets.map((a) => a.name));   // fetch any font or image it uses that is not loaded yet
     const extra = await loadAssets(name, [...assetNames(d)].filter((n) => !have.has(n)));

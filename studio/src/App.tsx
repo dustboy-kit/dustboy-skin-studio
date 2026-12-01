@@ -12,6 +12,8 @@ import Inspector from "./Inspector";
 import { CanvasStage, EditRow } from "./CanvasStage";
 import { useBoardWakeWord } from "./useBoardWakeWord";
 import WakeWordPanel from "./WakeWordPanel";
+import PairPanel from "./PairPanel";
+import { usePeerLink, useStudioPort } from "./usePeerLink";
 
 const CodePanel = lazy(() => import("./CodePanel"));   // the editor loads when the code view opens
 
@@ -20,6 +22,8 @@ export default function App() {
   const [wakeOpen, setWakeOpen] = useState(false);
   const [wakeTick, setWakeTick] = useState(0);
   const wake = useBoardWakeWord(s.device, wakeTick);   // the wake word the board at that address listens for
+  const [pairOpen, setPairOpen] = useState(false);
+  const link = usePeerLink(useStudioPort(s), s.addLog);   // an AI agent paired over WebRTC edits live
   const { design, status, page, setPage, setSel, view, setView, pendingSel, thumbs, update, addLog, addPage, duplicatePage, deletePage,
     addLinkButton, layout, codeScope, setCodeScope, base, applyYaml, toYPath, sel, yamlCursor, verifyDesign, assets, report, log } = s;
   if (!design) return <div className="grid h-full place-items-center text-mute">{status.text}</div>;
@@ -27,7 +31,7 @@ export default function App() {
   const images = assets.filter((a) => a.kind === KIND.IMAGE).map((a) => a.name);
   return (
     <div className="grid h-full grid-rows-[48px_1fr]">
-      <TopBar s={s} design={design} />
+      <TopBar s={s} design={design} ai={{ on: !!link.code, paired: !!link.agent, open: () => setPairOpen(true) }} />
       <div className="grid min-h-0 grid-cols-[232px_minmax(0,1fr)_300px]">
         <LayersPanel s={s} design={design} />
 
@@ -65,6 +69,7 @@ export default function App() {
         </main>
 
         <Inspector s={s} design={design} />
+        <PairPanel open={pairOpen} onClose={() => setPairOpen(false)} link={link} />
         <WakeWordPanel open={wakeOpen} onClose={() => setWakeOpen(false)} device={s.device} addLog={addLog} onChanged={() => setWakeTick((k) => k + 1)} />
       </div>
     </div>

@@ -1,0 +1,201 @@
+// What an AI agent paired over the peer link (tools/nc28-peer.mjs) can do in the Studio: look (an outline of
+// the design and a picture of the live preview), edit (widgets, pages, the whole design), set the simulated
+// sensors, run the board's own checks, and work the board on this network (upload, wake, wake word).
+// Every change goes through the Studio's own state, so the person sees it on the canvas as it happens.
+import { isObj, type Design, type Page, type Widget } from "./model";
+import type { SimState } from "./host";
+import { clone, freeId, getW, listAt, PRESETS, type Path } from "./designTree";
+import { validate } from "./validate";
+import { BUILTIN, boardWake, myModels, sendModel, sendSensitivity, siteModels, type MyModel, type WakeModel } from "./wakewords";
+
+export type Result = { ok: boolean; lines: string[] };
+export type Port = {
+  design: () => Design | null; setDesign: (u: (d: Design | null) => Design | null) => void;
+  page: () => number; setPage: (i: number) => void;
+  sim: () => SimState; setSim: (u: (s: SimState) => SimState) => void;
+  shot: () => string | null; engine: () => { ok: boolean; text: string };
+  device: () => string; setDevice: (s: string) => void;
+  check: () => Promise<Result>; upload: () => Promise<Result>;
+  startFrom: (name: string) => Promise<void>; gallery: () => { name: string; title: string }[];
+  undo: () => void; redo: () => void; fonts: () => string[]; images: () => string[];
+};
+type Args = Record<string, unknown>;
+type Action = (a: Args, p: Port) => Promise<unknown>;
+
+const settle = (ms = 450) => new Promise((r) => setTimeout(r, ms));   // the preview reloads (90 ms debounce) and paints
+const need = (d: Design | null): Design => { if (!d) throw new Error("no design is open yet"); return d; };
+const props = (v: unknown, what: string): Record<string, unknown> => { if (!isObj(v)) throw new Error(`${what}: an object`); return v; };
+const merge = (o: Record<string, unknown>, patch: Record<string, unknown>) => {
+  for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined) delete o[k]; else o[k] = v; }
+};
+
+/** a page by index or id */
+function pageIndex(d: Design, v: unknown, fallback: number): number {
+  if (v === undefined || v === null) return fallback;
+  const i = typeof v === "number" ? v : d.pages.findIndex((p) => p.id === v);
+  if (!Number.isInteger(i) || i < 0 || i >= d.pages.length) throw new Error(`no page ${JSON.stringify(v)} (pages: ${d.pages.map((p, k) => `${k}:${p.id}`).join(", ")})`);
+  return i;
+}
+/** a widget by path ([page, i, child...]) or by id (on `page` if given, else anywhere) */
+function findPath(d: Design, target: unknown, page?: number): Path {
+  if (Array.isArray(target) && target.length >= 2 && target.every((x) => Number.isInteger(x))) {
+    if (!getW(d, target as Path)) throw new Error(`no widget at path ${JSON.stringify(target)}`);
+    return target as Path;
+  }
+  if (typeof target !== "string" || !target) throw new Error("target: a widget id, or its path like [0, 3] or [0, 3, 1]");
+  let found: Path | null = null;
+  const walk = (ws: Widget[] | undefined, base: Path) => ws?.forEach((w, i) => { if (!found && w.id === target) found = [...base, i]; walk(w.children, [...base, i]); });
+  d.pages.forEach((p, pi) => { if (page === undefined || page === pi) walk(p.widgets, [pi]); });
+  if (!found) throw new Error(`no widget with id "${target}"${page !== undefined ? ` on page ${page}` : ""}`);
+  return found;
+}
+/** the design without the noise: per page its widgets with their paths and the keys that matter */
+function outline(d: Design) {
+  const KEYS = ["type", "id", "x", "y", "w", "h", "align", "text", "src", "font", "size", "color", "bg", "radius", "hidden", "on_click"];
+  const walk = (ws: Widget[] | undefined, base: Path): unknown[] => (ws ?? []).map((w, i) => {
+    const o: Record<string, unknown> = { path: [...base, i] };
+    for (const k of KEYS) if (w[k] !== undefined) o[k] = w[k];
+    if (w.when?.length) o.when = w.when.map((r) => r.if);
+    if (w.children?.length) o.children = walk(w.children, [...base, i]);
+    return o;
+  });
+  return d.pages.map((p, i) => ({ index: i, id: p.id, title: p.title, bg: p.bg, show_on: p.show_on, widgets: walk(p.widgets, [i]) }));
+}
+const ctx = (d: Design, p: Port) => ({ fonts: p.fonts(), images: p.images(), palette: d.palette ?? {} });
+const boardBase = (p: Port) => {
+  const a = p.device().trim();
+  if (!a) throw new Error("no board address: call board_address first (the board's IP on this network)");
+  return (/^https?:\/\//.test(a) ? a : `http://${a}`).replace(/\/$/, "");
+};
+async function boardJson(p: Port, path: string, method = "GET"): Promise<unknown> {
+  try { return await (await fetch(boardBase(p) + path, { method, signal: AbortSignal.timeout(8000) })).json(); }
+  catch (e) { throw new Error(`the board did not answer ${path}: ${(e as Error).message} (same network? a page served over https cannot reach it)`); }
+}
+
+export const ACTIONS: Record<string, Action> = {
+  async view(_a, p) {
+    const d = need(p.design());
+    return { name: d.name, title: d.title, version: d.version, page: p.page(), pages: outline(d), palette: d.palette, bands: d.bands,
+      sim: p.sim(), engine: p.engine(), board: p.device() || null, fonts: p.fonts(), images: p.images(),
+      gallery: p.gallery().map((g) => g.name), presets: PRESETS.map((x) => x.label), png: p.shot() };
+  },
+  async screenshot(a, p) { if (a.page !== undefined) p.setPage(pageIndex(need(p.design()), a.page, p.page())); await settle(); return { page: p.page(), png: p.shot() }; },
+  async get(a, p) { const d = need(p.design()); return a.page === undefined ? { design: d } : { page: d.pages[pageIndex(d, a.page, 0)] }; },
+  async set(a, p) {
+    const v = typeof a.design === "string" ? JSON.parse(a.design) : a.design;
+    const d = props(v, "design") as Design;
+    if (!Array.isArray(d.pages) || !d.pages.length) throw new Error("design: needs a pages list with at least one page");
+    const probs = validate(d, "design", ctx(d, p), d.pages.map((x) => x.id));
+    const errs = probs.filter((x) => x.severity === "error");
+    if (errs.length && a.force !== true) throw new Error(`not applied, ${errs.length} errors (force: true applies anyway):\n${errs.slice(0, 8).map((x) => `${x.path.join(".")}: ${x.message}`).join("\n")}`);
+    p.setDesign(() => d); p.setPage(0); await settle();
+    return { applied: true, problems: probs.slice(0, 20).map((x) => `${x.severity} ${x.path.join(".")}: ${x.message}`) };
+  },
+  async update_design(a, p) {
+    const patch = props(a.props, "props");
+    if ("pages" in patch) throw new Error("props: pages go through page_* or set");
+    p.setDesign((d) => { const n = clone(need(d)); merge(n as Record<string, unknown>, patch); return n; }); await settle();
+    return { changed: Object.keys(patch) };
+  },
+  async widget_add(a, p) {
+    const d = need(p.design()), w = props(a.widget, "widget") as Widget;
+    if (typeof w.type !== "string") throw new Error("widget.type: box, text, image or rain");
+    const parent = a.parent !== undefined ? findPath(d, a.parent) : null;
+    const pi = parent ? parent[0] : pageIndex(d, a.page, p.page());
+    let path: Path = [];
+    p.setDesign((cur) => {
+      const n = clone(need(cur));
+      const list = parent ? ((getW(n, parent)!.children ??= [])) : n.pages[pi].widgets;
+      const at = typeof a.index === "number" ? Math.max(0, Math.min(list.length, a.index)) : list.length;
+      list.splice(at, 0, clone(w)); path = [...(parent ?? [pi]), at];
+      return n;
+    });
+    if (p.page() !== pi) p.setPage(pi);
+    await settle(); return { path };
+  },
+  async widget_update(a, p) {
+    const d = need(p.design()), path = findPath(d, a.target, a.page === undefined ? undefined : pageIndex(d, a.page, 0)), patch = props(a.props, "props");
+    p.setDesign((cur) => { const n = clone(need(cur)); merge(getW(n, path)!, patch); return n; });
+    if (p.page() !== path[0]) p.setPage(path[0]);
+    await settle(); return { path, widget: getW(need(p.design()), path) };
+  },
+  async widget_delete(a, p) {
+    const path = findPath(need(p.design()), a.target);
+    p.setDesign((cur) => { const n = clone(need(cur)); listAt(n, path).splice(path[path.length - 1], 1); return n; });
+    await settle(); return { deleted: path };
+  },
+  async widget_move(a, p) {
+    const path = findPath(need(p.design()), a.target);
+    if (typeof a.index !== "number") throw new Error("index: the new position in its list (0 = drawn first, at the back)");
+    let to = 0;
+    p.setDesign((cur) => {
+      const n = clone(need(cur)), l = listAt(n, path), [w] = l.splice(path[path.length - 1], 1);
+      to = Math.max(0, Math.min(l.length, a.index as number)); l.splice(to, 0, w); return n;
+    });
+    await settle(); return { path: [...path.slice(0, -1), to] };
+  },
+  async page_add(a, p) {
+    const src = isObj(a.page) ? (a.page as Partial<Page>) : {};
+    let at = 0;
+    p.setDesign((cur) => {
+      const n = clone(need(cur));
+      const pg: Page = { id: typeof src.id === "string" && !n.pages.some((x) => x.id === src.id) ? src.id : freeId(n, "page"), title: src.title ?? `Page ${n.pages.length + 1}`, bg: src.bg ?? "#19282C", ...src, widgets: Array.isArray(src.widgets) ? src.widgets : [] } as Page;
+      at = typeof a.index === "number" ? Math.max(1, Math.min(n.pages.length, a.index)) : n.pages.length;
+      n.pages.splice(at, 0, pg); return n;
+    });
+    p.setPage(at); await settle(); return { page: at, id: need(p.design()).pages[at].id };
+  },
+  async page_update(a, p) {
+    const i = pageIndex(need(p.design()), a.page, p.page()), patch = props(a.props, "props");
+    p.setDesign((cur) => { const n = clone(need(cur)); merge(n.pages[i] as Record<string, unknown>, patch); return n; });
+    p.setPage(i); await settle(); return { page: i };
+  },
+  async page_delete(a, p) {
+    const i = pageIndex(need(p.design()), a.page, p.page());
+    if (i === 0) throw new Error("page 0 is the home page; it stays");
+    p.setDesign((cur) => { const n = clone(need(cur)); n.pages.splice(i, 1); return n; });
+    p.setPage(0); await settle(); return { deleted: i };
+  },
+  async goto(a, p) { const i = pageIndex(need(p.design()), a.page, 0); p.setPage(i); await settle(); return { page: i, png: p.shot() }; },
+  async sim(a, p) {
+    const preset = typeof a.preset === "string" ? PRESETS.find((x) => x.label.toLowerCase() === (a.preset as string).toLowerCase()) : undefined;
+    if (a.preset !== undefined && !preset) throw new Error(`preset: ${PRESETS.map((x) => x.label).join(", ")}`);
+    const patch: Partial<SimState> = { ...(preset?.s ?? {}) };
+    for (const k of ["pm25", "pm10", "temp", "hum", "countdown"] as const) if (typeof a[k] === "number") patch[k] = a[k] as number;
+    if (a.wifi === 0 || a.wifi === 1 || a.wifi === 2) patch.wifi = a.wifi;
+    if (typeof a.nodata === "boolean") patch.nodata = a.nodata;
+    if (typeof a.clock === "string") patch.clock = a.clock;
+    if (typeof a.device === "string") patch.device = a.device;
+    p.setSim((s) => ({ ...s, ...patch })); await settle(250); return { sim: { ...p.sim(), ...patch } };
+  },
+  async check(_a, p) { return p.check(); },
+  async start_from(a, p) {
+    const name = String(a.name ?? "");
+    if (!p.gallery().some((g) => g.name === name)) throw new Error(`name: one of ${p.gallery().map((g) => g.name).join(", ")}`);
+    await p.startFrom(name); await settle(); return { started_from: name };
+  },
+  async undo(_a, p) { p.undo(); await settle(); return { done: "undo" }; },
+  async redo(_a, p) { p.redo(); await settle(); return { done: "redo" }; },
+  async board_address(a, p) { const s = String(a.address ?? "").trim(); p.setDevice(s); localStorage.setItem("nc28.device", s); return { board: s }; },
+  async board_upload(_a, p) { boardBase(p); return p.upload(); },
+  async board_status(_a, p) { return { skin: await boardJson(p, "/skin"), wakeword: await boardWake(p.device()) }; },
+  async board_wake(_a, p) { return boardJson(p, "/skin/sim/wake", "POST"); },
+  async board_home(_a, p) { return boardJson(p, "/skin/sim/home", "POST"); },
+  async wakeword_list() {
+    const all: WakeModel[] = [BUILTIN, ...(await siteModels().catch(() => [])), ...(await myModels().catch(() => [] as MyModel[]))];
+    return { models: all.map((m) => ({ name: m.name, word: m.word, source: m.source })) };
+  },
+  async wakeword_send(a, p) {
+    const mine = await myModels().catch(() => [] as MyModel[]);
+    const m = [BUILTIN, ...(await siteModels().catch(() => [])), ...mine].find((x) => x.name === a.name);
+    if (!m) throw new Error("name: one from wakeword_list");
+    const why = await sendModel(boardBase(p).replace(/^http:\/\//, ""), m, mine, () => {});
+    if (why) throw new Error(why);
+    return { listening_for: m.word };
+  },
+  async wakeword_sensitivity(a, p) {
+    const why = await sendSensitivity(boardBase(p).replace(/^http:\/\//, ""), String(a.level ?? ""));
+    if (why) throw new Error(why);
+    return { sensitivity: a.level };
+  },
+};

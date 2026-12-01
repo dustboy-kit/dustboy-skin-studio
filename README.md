@@ -70,6 +70,44 @@ python3 -m http.server 8983 --bind 127.0.0.1
 
 Build the skins and tests: [docs/BUILD.md](docs/BUILD.md).
 
+## Pair an AI agent
+
+An AI agent on your computer (Claude Code, Codex, any MCP client) can work in the Studio with you:
+it edits the design while you watch, looks at the preview, sets the sensors, runs the board's checks
+and sends the skin to the board on your network.
+
+1. Once, give the agent the Studio's tools, from a checkout of this repo (Node 22 or newer):
+
+   ```
+   claude mcp add nc28 -- node "$PWD/tools/nc28-peer.mjs"
+   ```
+
+   The first run installs `node-datachannel` (WebRTC for Node) into `~/.cache/nc28-peer`.
+2. In the Studio press **Pair AI**, then **Make a pairing code**.
+3. Tell the agent: *"pair with the NC28 Skin Studio, code 7KQ2-M9XD-PL4C, and make the clock bigger"*.
+
+```
+Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ── MCP (stdio) ── the agent
+        │
+        └─ HTTP on your network ─► NC28 board (upload, wake page, wake word)
+   pairing only: a WebSocket relay that sees ciphertext
+```
+
+- The code is 60 random bits. The relay room is `sha256("nc28-room:" + code)` and every pairing
+  message is AES-GCM with a key from the code, so the relay passes only ciphertext and keeps
+  nothing. After the offer and the answer, calls go between the page and the machine directly.
+- The protocol and the relay are OraclePet's pet-peer
+  ([lab/pet-peer](https://github.com/Soul-Brews-Studio/oraclepet/tree/main/lab/pet-peer),
+  `tools/signal`). `?relay=wss://...` (remembered) or `NC28_RELAY` picks another relay.
+- Tools: `design_view` (outline and a picture), `design_screenshot`, `design_get` / `set` / `update`,
+  `widget_add` / `update` / `delete` / `move`, `page_add` / `update` / `delete` / `goto`, `sim_set`,
+  `build_check`, `start_from`, `undo`, `redo`, `board_address` / `upload` / `status` / `wake` / `home`,
+  `wakeword_list` / `send` / `sensitivity`, `studio_call`.
+- Board actions run in the page, so open the Studio from a local http server on the board's
+  network: a page served over https cannot call the board's http API.
+- `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
+  ways and a 200 KB result in pieces.
+
 ## How it works
 
 A **skin** is one `.skin.wasm`: LVGL + UI code + every image and font, packed. It imports
