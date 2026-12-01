@@ -140,5 +140,15 @@
    "retro"
   ],
   "pages": 2
+ },
+ {
+  "name": "matrix-strip",
+  "title": "Matrix strip",
+  "desc": "The first Matrix: the rain falls in a strip on the right, the air stays clear on the left.",
+  "tags": [
+   "animated",
+   "retro"
+  ],
+  "pages": 2
  }
 ]
