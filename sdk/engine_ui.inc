@@ -3,12 +3,14 @@
 /* ------------------------------------------------------------------ sponsor logos
  * Every page shows the sponsors' logos, top left, on a white plate. The engine adds them itself
  * after the design's widgets, so they are drawn on top; the picture is compiled in
- * (sponsor_logos.inc), not taken from the bundle. A design cannot remove, cover or replace them. */
+ * (sponsor_logos.inc), not taken from the bundle. A design cannot cover or replace them; a partner's own screen
+ * (isense) turns them off with "sponsor_logos": 0 at the top of design.json. */
 #include "sponsor_logos.inc"
 #define SPONSOR_X 6
 #define SPONSOR_Y 6
 static lv_image_dsc_t sponsor_dsc;
 static void sponsor_badge(lv_obj_t *page) {
+  if (root >= 0 && jnum(root, "sponsor_logos", 1, 0, 1) == 0) return;
   if (!sponsor_dsc.data) {
     sponsor_dsc.header.magic = LV_IMAGE_HEADER_MAGIC;
     sponsor_dsc.header.cf = LV_COLOR_FORMAT_RGB565A8;
