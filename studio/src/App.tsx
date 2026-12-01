@@ -1,6 +1,6 @@
 // The NC28 Skin Studio: one design, its pages on a live canvas drawn by the real engine, the panels around it,
 // the Flow stage and the code view. State and actions live in useStudio; the panels are their own files.
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import Flow from "./Flow";
 import { I, Icon, Btn } from "./ui";
 import { validate } from "./lib/validate";
@@ -11,12 +11,15 @@ import LayersPanel from "./LayersPanel";
 import Inspector from "./Inspector";
 import { CanvasStage, EditRow } from "./CanvasStage";
 import { useBoardWakeWord } from "./useBoardWakeWord";
+import WakeWordPanel from "./WakeWordPanel";
 
 const CodePanel = lazy(() => import("./CodePanel"));   // the editor loads when the code view opens
 
 export default function App() {
   const s = useStudio();
-  const wake = useBoardWakeWord(s.device);   // the wake word the board at that address listens for
+  const [wakeOpen, setWakeOpen] = useState(false);
+  const [wakeTick, setWakeTick] = useState(0);
+  const wake = useBoardWakeWord(s.device, wakeTick);   // the wake word the board at that address listens for
   const { design, status, page, setPage, setSel, view, setView, pendingSel, thumbs, update, addLog, addPage, duplicatePage, deletePage,
     addLinkButton, layout, codeScope, setCodeScope, base, applyYaml, toYPath, sel, yamlCursor, verifyDesign, assets, report, log } = s;
   if (!design) return <div className="grid h-full place-items-center text-mute">{status.text}</div>;
@@ -40,7 +43,7 @@ export default function App() {
             </button>)}
             <Btn kind="quiet" title="Add page" onClick={addPage}><Icon d={I.plus} /></Btn>
           </nav>
-          {view === "flow" ? <Flow design={design} thumbs={thumbs} current={page} wake={wake} wakeFrom={wake ? s.device.trim() : undefined}
+          {view === "flow" ? <Flow design={design} thumbs={thumbs} current={page} wake={wake} wakeFrom={wake ? s.device.trim() : undefined} onWake={() => setWakeOpen(true)}
             onOpen={(i) => { setView("edit"); setPage(i); }}
             onPick={(p) => { setView("edit"); if (p[0] === page) setSel(p); else { pendingSel.current = p; setPage(p[0]); } }}
             onLink={(l) => { update(l.path, { on_click: l.target || undefined }); addLog(l.target ? `link: ${l.target}` : "link removed"); }}
@@ -52,7 +55,7 @@ export default function App() {
                 <CodePanel full={layout === "code"} verify={verifyDesign} value={codeScope === "page" ? design.pages[page] : design} scope={codeScope} onScope={setCodeScope}
                   scopeKey={`${codeScope}:${codeScope === "page" ? page : ""}:${base?.name ?? ""}`}
                   onApply={applyYaml} selPath={toYPath(sel)} onCursorPath={yamlCursor} fonts={fonts}
-                  check={(v) => validate(v, codeScope, { fonts, images }, design.pages.map((p) => p.id))} /></Suspense>}
+                  check={(v) => validate(v, codeScope, { fonts, images, palette: design.palette ?? {} }, design.pages.map((p) => p.id))} /></Suspense>}
             </div></>}
           <div className="h-28 shrink-0 overflow-y-auto border-t border-line bg-panel px-3 py-2 font-mono text-[11.5px] leading-5 text-mute">
             {report && <div className={report.ok ? "text-ok" : "text-bad"}>{report.lines.map((l, i) => <div key={i}>{l}</div>)}</div>}
@@ -62,6 +65,7 @@ export default function App() {
         </main>
 
         <Inspector s={s} design={design} />
+        <WakeWordPanel open={wakeOpen} onClose={() => setWakeOpen(false)} device={s.device} addLog={addLog} onChanged={() => setWakeTick((k) => k + 1)} />
       </div>
     </div>
   );
