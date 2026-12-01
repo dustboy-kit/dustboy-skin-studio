@@ -9,6 +9,7 @@
 //   - @3 image#face_b1 isense_face5.png hidden when(band==1)
 import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
+import { simPm1 } from "./sim";
 import { flatten, getW, type Path } from "./designTree";
 import { holdsNow, parseCond } from "./rules";
 import { resolveColor } from "../ui";
@@ -42,6 +43,7 @@ export function fillText(t: string, d: Design, s: SimState): string {
     switch (k) {
       case "pm25": return num(s.pm25);
       case "pm10": return num(s.pm10);
+      case "pm1": return num(simPm1(s.pm25));
       case "temp": return num(s.temp);
       case "temp.1": return num(s.temp, true);
       case "hum": return num(s.hum);

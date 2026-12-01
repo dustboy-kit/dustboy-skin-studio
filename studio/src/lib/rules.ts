@@ -1,7 +1,7 @@
 // "when" rules: the condition grammar of the engine (sdk/engine_core.c cond_true) as data, so the
 // inspector can offer dropdowns instead of a JSON box. A rule is { if: "band>=4", color: "#FF3A37", ... }.
 
-export type Subject = "band" | "pm25" | "pm10" | "temp" | "hum" | "hour" | "wifi" | "nodata";
+export type Subject = "band" | "pm25" | "pm10" | "pm1" | "temp" | "hum" | "hour" | "wifi" | "nodata";
 export type Op = "==" | "!=" | "<" | "<=" | ">" | ">=";
 export type Cond = { subj: Subject; op: Op; val: number };
 
@@ -9,6 +9,7 @@ export const SUBJECTS: { id: Subject; label: string }[] = [
   { id: "band", label: "PM2.5 band" },
   { id: "pm25", label: "PM2.5" },
   { id: "pm10", label: "PM10" },
+  { id: "pm1", label: "PM1" },
   { id: "temp", label: "Temp °C" },
   { id: "hum", label: "Humidity %" },
   { id: "hour", label: "Hour" },
@@ -37,7 +38,7 @@ export const PROPS: { id: string; label: string; kind: PropKind }[] = [
   { id: "border_w", label: "border width", kind: "number" },
 ];
 
-const SUBJ_RE = /^(band|wifi|pm25|pm10|temp|hour|hum)(==|!=|<=|>=|<|>)(-?\d+(?:\.\d+)?)$/;
+const SUBJ_RE = /^(band|wifi|pm25|pm10|pm1|temp|hour|hum)(==|!=|<=|>=|<|>)(-?\d+(?:\.\d+)?)$/;
 
 /** parse a condition the way the engine does; null = not something the dropdowns can show */
 export function parseCond(s: unknown): Cond | null {
@@ -57,6 +58,7 @@ export function defaultCond(subj: Subject): Cond {
     case "band": return { subj, op: ">=", val: 4 };
     case "pm25": return { subj, op: ">=", val: 75 };
     case "pm10": return { subj, op: ">=", val: 120 };
+    case "pm1": return { subj, op: ">=", val: 25 };
     case "temp": return { subj, op: ">=", val: 35 };
     case "hum": return { subj, op: ">=", val: 80 };
     case "hour": return { subj, op: ">=", val: 20 };
@@ -76,6 +78,7 @@ export function holdsNow(c: Cond, sim: SimLike, limits: number[] = [15, 25, 37.5
     case "band": { if (Number.isNaN(pm)) { lhs = 0; break; } const i = limits.findIndex((l) => pm <= l); lhs = (i < 0 ? 4 : i) + 1; break; }
     case "pm25": lhs = pm; break;
     case "pm10": lhs = sim.nodata ? NaN : sim.pm10; break;
+    case "pm1": lhs = Number.isNaN(pm) ? NaN : Math.round(pm * 0.7); break;
     case "temp": lhs = sim.nodata ? NaN : sim.temp; break;
     case "hum": lhs = sim.nodata ? NaN : sim.hum; break;
     case "hour": { const h = /^(\d{1,2}):/.exec(sim.clock ?? ""); lhs = h ? +h[1] : new Date().getHours(); break; }

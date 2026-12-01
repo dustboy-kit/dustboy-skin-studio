@@ -65,6 +65,7 @@ int main(int argc, char **argv) {
     if (rc != 0) { fprintf(stderr, "refused (%d): %s\n", rc, why); return 2; }
   }
   nc28n_set_num(NC28_K_PM25, p->pm25); nc28n_set_num(NC28_K_PM10, p->pm10);
+  nc28n_set_num(NC28_K_PM1, isnan(p->pm25) ? NAN : roundf(p->pm25 * 0.7f));   /* the simulator's PM1: 0.7 x PM2.5 */
   nc28n_set_num(NC28_K_TEMP, p->temp); nc28n_set_num(NC28_K_HUM, p->hum);
   nc28n_set_num(NC28_K_WIFI, p->wifi); nc28n_set_num(NC28_K_AP_COUNTDOWN, p->cd);
   nc28n_set_num(NC28_K_RSSI, p->rssi);

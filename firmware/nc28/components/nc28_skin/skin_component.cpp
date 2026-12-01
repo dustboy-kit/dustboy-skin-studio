@@ -142,6 +142,7 @@ void Nc28Skin::setup() {
   };
   hook(pm25_, NC28_K_PM25);
   hook(pm10_, NC28_K_PM10);
+  hook(pm1_, NC28_K_PM1);
   hook(temp_, NC28_K_TEMP);
   hook(hum_, NC28_K_HUM);
   hook(rssi_, NC28_K_RSSI);
