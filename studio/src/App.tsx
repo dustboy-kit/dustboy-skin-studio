@@ -12,6 +12,7 @@ import Inspector from "./Inspector";
 import { CanvasStage, EditRow } from "./CanvasStage";
 import { useBoardWakeWord } from "./useBoardWakeWord";
 import WakeWordPanel from "./WakeWordPanel";
+import { Footer } from "./Version";
 import PairPanel from "./PairPanel";
 import { usePeerLink, useStudioPort } from "./usePeerLink";
 
@@ -31,7 +32,7 @@ export default function App() {
   const fonts = assets.filter((a) => a.kind === KIND.FONT).map((a) => a.name);
   const images = assets.filter((a) => a.kind === KIND.IMAGE).map((a) => a.name);
   return (
-    <div className="grid h-full grid-rows-[48px_1fr]">
+    <div className="grid h-full grid-rows-[48px_1fr_22px]">
       <TopBar s={s} design={design} ai={{ on: !!link.code, paired: !!link.agent, open: () => setPairOpen(true) }} />
       <div className="grid min-h-0 grid-cols-[232px_minmax(0,1fr)_300px]">
         <LayersPanel s={s} design={design} />
@@ -73,6 +74,7 @@ export default function App() {
         <PairPanel open={pairOpen} onClose={() => setPairOpen(false)} link={link} />
         <WakeWordPanel open={wakeOpen} onClose={() => setWakeOpen(false)} device={s.device} addLog={addLog} onChanged={() => setWakeTick((k) => k + 1)} />
       </div>
+      <Footer />
     </div>
   );
 }
