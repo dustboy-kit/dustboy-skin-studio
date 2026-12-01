@@ -99,8 +99,8 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - The protocol and the relay are OraclePet's pet-peer
   ([lab/pet-peer](https://github.com/Soul-Brews-Studio/oraclepet/tree/main/lab/pet-peer),
   `tools/signal`). `?relay=wss://...` (remembered; `?relay=default` forgets it) or `NC28_RELAY` picks
-  another relay. An `http(s)://` relay is joined by long poll on `<relay>/signal/<room>`, for example a
-  relic5 hub (its `pairing.py`). The Studio then names the relay in the request, and `studio_pair` takes it.
+  another relay (your own copy of `tools/signal`). The Studio then names it in the request, and `studio_pair`
+  takes it.
 - **Fast loop.** `design_snapshot` gives the page as text, one line per widget, like an ARIA
   snapshot: `@ref`, type and id, the text as drawn, font and size, the colour resolved, the box
   from the engine's own layout, `hidden`, and which `when` rules hold now. So it matches the

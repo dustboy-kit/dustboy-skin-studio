@@ -7,7 +7,7 @@ import UpdatePill from "./UpdatePill";
 import { BoardSwitch, GalleryButton, ResetButton } from "./BoardSwitch";
 import type { Studio } from "./useStudio";
 
-export type AiButton = { on: boolean; paired: boolean; open: () => void };
+export type AiButton = { on: boolean; count: number; open: () => void };
 
 export default function TopBar({ s, design, ai }: { s: Studio; design: Design; ai: AiButton }) {
   const { base, designJson, setDesign, setPage, setSel, addLog, status, theme, setTheme, openFile, gallery, sim, startFrom, download, busy, device, setDevice, upload } = s;
@@ -35,9 +35,9 @@ export default function TopBar({ s, design, ai }: { s: Studio; design: Design; a
         <Icon d={I.open} />Open
         <input type="file" className="hidden" accept=".json,.wasm,.ttf,.otf,.png,.jpg,.jpeg" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
       </label>
-      <button onClick={ai.open} title="Pair an AI agent: it edits this design live and sends it to the board"
-        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 hover:border-line-strong ${ai.paired ? "border-ok/70 bg-raise text-ok" : "border-line bg-raise text-ink"}`}>
-        <span className={`size-2 rounded-full ${ai.paired ? "bg-ok" : ai.on ? "animate-pulse bg-warn" : "bg-line-strong"}`} />{ai.paired ? "AI paired" : "Pair AI"}</button>
+      <button onClick={ai.open} title="Pair AI agents: they edit this design live, together, and send it to the board"
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 hover:border-line-strong ${ai.count ? "border-ok/70 bg-raise text-ok" : "border-line bg-raise text-ink"}`}>
+        <span className={`size-2 rounded-full ${ai.count ? "bg-ok" : ai.on ? "animate-pulse bg-warn" : "bg-line-strong"}`} />{ai.count > 1 ? `${ai.count} AIs` : ai.count ? "AI paired" : "Pair AI"}</button>
       <StartPicker designs={gallery} sim={sim} onPick={startFrom} />
       <Btn title="Download design.json" onClick={() => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(design, null, 1)], { type: "application/json" })); a.download = `${design.name || "design"}.json`; a.click(); }}>Save design</Btn>
       <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>

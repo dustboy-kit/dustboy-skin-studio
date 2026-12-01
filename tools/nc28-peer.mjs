@@ -21,19 +21,27 @@ const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
 // ---- the link ------------------------------------------------------------------------------------------
 let page = null, pairing = null, pageInfo = null;
 const waiters = [];
-async function pairWith(code, relay = RELAY) {
+let pairArgs = null;   // to join again with the same code when the page reloads
+async function pairWith(code, relay = RELAY, name = NAME) {
   const c = normCode(code);
   if (c.length !== 12) throw new Error('the pairing code has 12 letters and digits, like 7KQ2-M9XD-PL4C (the Studio page shows it under Pair AI)');
   if (!globalThis.WebSocket) throw new Error(`nc28-peer needs Node 22 or newer (WebSocket built in); this is Node ${process.version}`);
+  pairArgs = { code: c, relay, name };
   pairing?.close();
   const RTC = await rtc(log);
   pairing = { code: c, ...(await answer(c, {
-    RTC, relay, name: NAME, onStatus: (s) => log(s),
+    RTC, relay, name, onStatus: (s) => log(s),
     onPeer: (p) => {
       page?.close();
       page = p;
-      p.handle('hello', () => ({ name: NAME, version: VERSION }));
-      p.addEventListener('close', () => { if (page === p) { page = null; pageInfo = null; log('the page left (it pairs again by itself while it shows the code)'); } });
+      pairing?.close();   // seated: the page's next offers are for the next agent, not this one
+      p.handle('hello', () => ({ name, version: VERSION }));
+      p.addEventListener('close', () => {
+        if (page !== p) return;
+        page = null; pageInfo = null;
+        log('the page left; joining again with the same code');
+        pairWith(pairArgs.code, pairArgs.relay, pairArgs.name).catch((e) => log(e.message));
+      });
       p.call('hello', {}).then((i) => { pageInfo = i; }).catch(() => {});
       log('paired with the Studio page');
       waiters.splice(0).forEach((w) => w());
@@ -56,7 +64,10 @@ const target = { description: 'a widget id, or its path like [0, 3] (page 0, wid
 const pg = { description: 'a page index or id' };
 // [tool, page action, timeout s, description, input schema]
 const TOOLS = [
-  ['studio_pair', null, 0, 'Pair with the NC28 Skin Studio page. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you. relay: only when the person names one (the Studio shows it, e.g. the relic5 hub http://…:8795).', obj({ code: s, relay: s }, ['code'])],
+  ['studio_pair', null, 0, 'Join the NC28 Skin Studio room. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you; up to 4 agents join with the same code. name: what the room calls you (your model or role). relay: only when the person names one.', obj({ code: s, name: s, relay: s }, ['code'])],
+  ['team_say', 'say', 30, 'Say something to everyone in the room: the other agents and the person. Claim your part before you change it ("I take the clock"), say when you are done.', obj({ text: s }, ['text'])],
+  ['team_read', 'read', 30, 'The room: who is here, what each is doing now, and the chat since message number since (the last seq you saw).', obj({ since: n })],
+  ['team_who', 'who', 30, 'Who is in the room and what each agent is doing right now.', obj()],
   ['studio_status', null, 0, 'Paired or not, and what the page reported.', obj()],
   ['design_view', 'view', 30, 'Look at the design: its pages with every widget (path, type, id, position, text, colours, "when" rules), palette, bands, the simulated sensors, fonts and images loaded, the ready-made designs, and a picture of the live preview (320x240).', obj()],
   ['design_snapshot', 'snapshot', 30, 'FAST: the page on screen as text, one line per widget: @ref, type#id, the text as drawn, font/size, colour, [x,y wxh] from the engine\'s own layout, hidden, tap=, when(rules, * = holds now). Matches the picture; a few hundred tokens. picture: true adds the image.', obj({ page: pg, picture: { type: 'boolean' } })],
@@ -86,12 +97,12 @@ const TOOLS = [
   ['wakeword_list', 'wakeword_list', 30, 'The wake words the Studio can put on the board.', obj()],
   ['wakeword_send', 'wakeword_send', 90, 'Put a wake word model on the board (a name from wakeword_list).', obj({ name: s }, ['name'])],
   ['wakeword_sensitivity', 'wakeword_sensitivity', 30, 'Wake word sensitivity on the board: normal, higher or highest.', obj({ level: s }, ['level'])],
-  ['studio_call', '*', 90, 'Any page action by name with its args (view, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, start_from, undo, redo, board_*, wakeword_*).', obj({ action: s, args: o }, ['action'])],
+  ['studio_call', '*', 90, 'Any page action by name with its args (say, read, who, view, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, start_from, undo, redo, board_*, wakeword_*).', obj({ action: s, args: o }, ['action'])],
 ];
 const BY_NAME = new Map(TOOLS.map((t) => [t[0], t]));
 
 const INSTRUCTIONS = `You design screens ("skins") for the NC28, a DustBoy PM2.5 monitor with a 320x240 touch screen, in the NC28 Skin Studio page the person has open.
-Pair first: studio_pair with the code they read you. Fast loop: design_snapshot (the page as text with @refs, matches the picture), then design_do with all your edits in one script; it returns the new snapshot. Ask for a picture (picture: true, design_screenshot) only when you need to see it. The person watches your cursor and every change live.
+Pair first: studio_pair with the code they read you (and a name). Several agents can share the room (up to 4, each in its own colour): team_read after pairing to see who is here and what was said, claim your part with team_say before editing, check team_read between steps, and leave widgets another agent is working on alone (team_who). Fast loop: design_snapshot (the page as text with @refs, matches the picture), then design_do with all your edits in one script; it returns the new snapshot. Ask for a picture (picture: true, design_screenshot) only when you need to see it. The person watches your cursor and every change live.
 A design is JSON: {name, version, title, palette, bands, pages:[{id, title, bg, widgets:[...]}]}. Page 0 is home; a page with show_on:"wake" and timeout_ms appears when the board hears its wake word.
 Widgets: box {x,y,w,h,bg,radius,border_w,border_color,bg_opa 0-255,children}, text {x,y,text,font,size,color,w,text_align}, image {x,y,src} (an image the design loaded), rain {x,y,w,h,font,size,color,speed,density,trail,chars}.
 Position: x,y from the top-left, or align: top-left|top-mid|top-right|left-mid|center|right-mid|bottom-left|bottom-mid|bottom-right with x,y as offsets.
@@ -112,8 +123,8 @@ function withPicture(result) {
 
 async function runTool(name, a) {
   if (name === 'studio_pair') {
-    if (a.relay !== undefined && !/^(wss|https?):\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(String(a.relay))) throw new Error('relay: a wss:// or http(s):// URL');
-    await pairWith(a.code, a.relay ? String(a.relay) : RELAY);
+    if (a.relay !== undefined && !/^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(String(a.relay))) throw new Error('relay: a wss:// URL');
+    await pairWith(a.code, a.relay ? String(a.relay) : RELAY, typeof a.name === 'string' && a.name.trim() ? a.name.trim().slice(0, 24) : NAME);
     return text((await waitPage(30000)) ? `Paired with the Studio page (${NAME}). design_view shows the design; the person sees every change.` : 'Joined the code, but the page has not connected yet: is the Studio still showing that code?');
   }
   if (name === 'studio_status') return text({ machine: NAME, paired: !!page?.open, code: pairing?.code ?? null, page: pageInfo });
