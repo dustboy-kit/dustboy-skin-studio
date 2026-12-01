@@ -31,6 +31,8 @@ li{display:flex;justify-content:space-between;align-items:center;gap:1em;padding
 ul{list-style:none;padding:0}small,#r{color:#9ab}code{color:#9ad}input[type=file]{color:#9ab;margin:.3em 0}#r{margin-top:1em;white-space:pre-wrap}
 #now{font-size:1.25em}</style>
 <h2>Wake word</h2><p>Listening for <b id=now>...</b> <small id=st></small></p>
+<p>Sensitivity <select id=se><option value=normal>Normal</option><option value=higher>Higher</option><option value=highest>Highest</option></select>
+<small id=cu></small><br><small>Higher hears quieter or farther voices, and wakes by mistake a little more often.</small></p>
 <ul id=l></ul><button class=s id=re>Reload the list</button>
 <h3>Upload a model</h3>
 <p><small>An ESPHome micro_wake_word model: its <code>.json</code> manifest and its <code>.tflite</code> file
@@ -43,7 +45,10 @@ wake word is being tried, it goes back to the built-in one.</small></p>
 <script>
 const R=document.getElementById("r"),L=document.getElementById("l");let busy=false;
 async function st(){return(await fetch("/wakeword.json")).json()}
-function show(j){document.getElementById("now").textContent=j.active.title+" (\""+j.active.wake_word+"\")";
+document.getElementById("se").onchange=async e=>{const k=await(await fetch("/wakeword/sensitivity/"+e.target.value,{method:"POST"})).json();
+R.textContent=k.ok?"Sensitivity: "+k.sensitivity:"Not changed: "+k.reason;show(await st())};
+function show(j){document.getElementById("se").value=j.sensitivity;document.getElementById("cu").textContent="(cutoff "+j.cutoff+", model "+j.default_cutoff+")";
+document.getElementById("now").textContent=j.active.title+" (\""+j.active.wake_word+"\")";
 document.getElementById("st").textContent=(j.active.source==="built in"?"built in":"from "+j.active.source)+(j.state==="trying"?", being tried":"")+(j.reason?" - "+j.reason:"");
 L.innerHTML="";for(const e of j.list){const li=document.createElement("li"),t=document.createElement("span");
 t.innerHTML="<b></b> <small></small>";t.firstChild.textContent=e.title;t.lastChild.textContent=e.source==="built in"?"":(e.source==="site"?"official":e.source)+(e.size?" - "+Math.round(e.size/1024)+" KB":"");
@@ -79,6 +84,13 @@ HttpReply Nc28Skin::ww_http_(const std::string &method, const std::string &path,
     if (!why.empty()) return fail(why);
     return {200, "{\"ok\":true,\"poll\":\"GET /wakeword.json\"}"};
   }
+  if (method == "POST" && path.compare(0, 22, "/wakeword/sensitivity/") == 0) {   // normal | higher | highest, or 0..2
+    std::string v = path.substr(22);
+    int level = v == "normal" || v == "0" ? 0 : v == "higher" || v == "1" ? 1 : v == "highest" || v == "2" ? 2 : -1;
+    if (level < 0) return fail("sensitivity is normal, higher or highest");
+    ww_set_sensitivity((uint8_t) level);
+    return {200, "{\"ok\":true,\"sensitivity\":" + json_str_(ww_sens_name_((uint8_t) level)) + "}"};
+  }
   if (method == "POST" && path == "/wakeword/upload") {
     if (!body || !len) return fail("no model in the request body");
     if (len > WW_MAX) return fail("model larger than 256 KB");
@@ -104,7 +116,7 @@ HttpReply Nc28Skin::ww_http_(const std::string &method, const std::string &path,
     if (!why.empty()) return fail(why);
     return {200, "{\"ok\":true,\"poll\":\"GET /wakeword.json\"}"};
   }
-  return {404, "{\"ok\":false,\"reason\":\"use GET /wakeword, GET /wakeword.json, POST /wakeword/index, POST /wakeword/pick/N (0 = built in), POST /wakeword/upload?name=&word=&cutoff=&window=&arena=&step= (body: .tflite)\"}"};
+  return {404, "{\"ok\":false,\"reason\":\"use GET /wakeword, GET /wakeword.json, POST /wakeword/index, POST /wakeword/pick/N (0 = built in), POST /wakeword/sensitivity/normal|higher|highest, POST /wakeword/upload?name=&word=&cutoff=&window=&arena=&step= (body: .tflite)\"}"};
 }
 
 }  // namespace nc28_skin

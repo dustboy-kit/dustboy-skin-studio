@@ -21,6 +21,7 @@ static const uint32_t WW_GOOD_AFTER_MS = 60000;
 static const uint32_t WW_BOOT_DELAY_MS = 6000;     // after Wi-Fi, audio and the listening itself have started
 static const size_t WW_IDX_MAX_BYTES = 16 * 1024;
 static const size_t WW_IDX_MAX_ENTRIES = 24;
+const char *ww_sens_name_(uint8_t level);   // wakeword.cpp
 
 struct WwHeader {   // the first sector of the wake word slot; the model follows at WW_DATA_OFF
   uint32_t magic, len, crc, arena;

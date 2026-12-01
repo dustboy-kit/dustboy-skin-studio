@@ -164,6 +164,11 @@ std::string Nc28Skin::ww_status_json_() {
   s += ",\"state\":" + json_str_(store_state_str(ww_pref_.state)) + ",\"reason\":" + json_str_(ww_pref_.reason);
   s += ",\"running\":" + std::string(mww_ && mww_->is_running() ? "true" : "false");
   s += ",\"step_ms\":" + std::to_string(mww_ ? mww_->get_features_step_size() : 0);
+  {
+    char cut[48];
+    snprintf(cut, sizeof(cut), "%.2f,\"default_cutoff\":%.2f", ww_cutoff_now_ / 255.0f, ww_cutoff_def_ / 255.0f);
+    s += ",\"sensitivity\":" + json_str_(ww_sens_name_(ww_sens_)) + ",\"cutoff\":" + cut;
+  }
   s += ",\"job\":{\"state\":" + json_str_(ww_job_state_) + ",\"reason\":" + json_str_(ww_job_reason_) + ",\"title\":" +
        json_str_(ww_job_info_.title) + ",\"bytes\":" + std::to_string(ww_job_bytes_) + ",\"ms\":" + std::to_string(ww_job_ms_) + "}";
   s += ",\"list_state\":" + json_str_(ww_idx_state_) + ",\"list_reason\":" + json_str_(ww_idx_reason_);

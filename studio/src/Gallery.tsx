@@ -3,7 +3,9 @@
 // it opens in the Studio as your starting point.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SkinHost, type SimState } from "./lib/host";
-import { KIT_H, KIT_TEMPLATES, KIT_W, kitLambda, pageStarts, type KitDesign } from "./kit/model";
+import { KIT_H, KIT_W, type KitDesign } from "./kit/model";
+import { KIT_TEMPLATES } from "./kit/templates";
+import { kitLambda, pageStarts } from "./kit/codegen";
 import { compile, renderKit, type KitState } from "./kit/run";
 import { bundleOf, frameURL, engineModule } from "./lib/thumbs";
 

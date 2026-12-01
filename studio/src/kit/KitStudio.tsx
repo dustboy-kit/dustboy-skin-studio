@@ -2,10 +2,9 @@
 // dustboy-kit/esp32c3-pm25-monitor. The preview runs the generated lambda itself (run.ts).
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardSwitch, GalleryButton, ResetButton, START } from "../BoardSwitch";
-import {
-  KIT_H, KIT_TEMPLATES, KIT_W, SRC_LABEL, segGeom, WHEN_LABEL, glyphProblems, kitLambda, kitPackageYaml, makeWidget, pageStarts, starterKit,
-  type Align, type KitDesign, type KitType, type KitWidget, type Src, type When,
-} from "./model";
+import { KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, makeWidget, type Align, type KitDesign, type KitType, type KitWidget, type Src, type When } from "./model";
+import { KIT_TEMPLATES, starterKit } from "./templates";
+import { segGeom, glyphProblems, kitLambda, kitPackageYaml, pageStarts } from "./codegen";
 import { ENGINE_SELFTEST, FONTS, GLYPHS, OLED, compile, renderKit, type KitState } from "./run";
 
 const SCALE = 6;

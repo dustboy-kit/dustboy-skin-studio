@@ -135,6 +135,7 @@ class Nc28Skin : public Component {
   std::string ww_title(int i);
   std::string ww_pick(int i);            // "" = started (download, check, save, use), otherwise why not
   std::string ww_status();               // one line for the board's page
+  void ww_set_sensitivity(uint8_t level);   // 0 normal, 1 higher, 2 highest (saved)
   void ww_index_run_();                  // task bodies
   void ww_install_run_();
 #endif
@@ -248,6 +249,7 @@ class Nc28Skin : public Component {
   bool ww_activate_(const std::shared_ptr<micro_wake_word::ModelData> &data, const WwInfo &info, std::string &why);
   void ww_use_builtin_(uint8_t state, const char *reason);
   void ww_save_pref_(uint8_t state, const char *reason = nullptr);
+  void ww_apply_sensitivity_();
   std::string ww_start_install_(const WwInfo &info, const std::string &url, const std::string &sha, const uint8_t *upload, size_t upload_len);
   std::string ww_status_json_();
   bool ww_store_read_(WwInfo &info, std::shared_ptr<micro_wake_word::ModelData> &data, std::string &why);
@@ -260,6 +262,10 @@ class Nc28Skin : public Component {
   ESPPreferenceObject ww_pref_obj_;
   WwPref ww_pref_{};
   uint32_t ww_trial_since_ = 0;    // millis() when a model began being tried (state trying)
+  ESPPreferenceObject ww_sens_obj_;
+  uint8_t ww_sens_ = 0;            // sensitivity level (wakeword.cpp WW_SENS_DROP)
+  std::atomic<bool> ww_sens_apply_{false};
+  uint8_t ww_cutoff_now_ = 0, ww_cutoff_def_ = 0;   // the model in use, as applied (for GET /wakeword.json)
   uint32_t ww_boot_at_ = 0;
   bool ww_boot_pending_ = false;
   uint8_t ww_retries_ = 0;         // the engine was busy: try again
