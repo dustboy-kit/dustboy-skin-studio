@@ -29,6 +29,7 @@ EventAction = nc28_skin_ns.class_("EventAction", automation.Action)
 
 CONF_PM25 = "pm25"
 CONF_PM10 = "pm10"
+CONF_PM1 = "pm1"
 CONF_TEMPERATURE = "temperature"
 CONF_HUMIDITY = "humidity"
 CONF_RSSI = "rssi"
@@ -71,6 +72,7 @@ CONFIG_SCHEMA = cv.Schema(
         cv.GenerateID(): cv.declare_id(Nc28Skin),
         cv.Optional(CONF_PM25): cv.use_id(sensor.Sensor),
         cv.Optional(CONF_PM10): cv.use_id(sensor.Sensor),
+        cv.Optional(CONF_PM1): cv.use_id(sensor.Sensor),
         cv.Optional(CONF_TEMPERATURE): cv.use_id(sensor.Sensor),
         cv.Optional(CONF_HUMIDITY): cv.use_id(sensor.Sensor),
         cv.Optional(CONF_RSSI): cv.use_id(sensor.Sensor),
@@ -97,6 +99,7 @@ async def to_code(config):
     for key, setter in [
         (CONF_PM25, "set_pm25"),
         (CONF_PM10, "set_pm10"),
+        (CONF_PM1, "set_pm1"),
         (CONF_TEMPERATURE, "set_temperature"),
         (CONF_HUMIDITY, "set_humidity"),
         (CONF_RSSI, "set_rssi"),

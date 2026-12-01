@@ -80,6 +80,7 @@ class Nc28Skin : public Component {
   // config
   void set_pm25(sensor::Sensor *s) { pm25_ = s; }
   void set_pm10(sensor::Sensor *s) { pm10_ = s; }
+  void set_pm1(sensor::Sensor *s) { pm1_ = s; }
   void set_temperature(sensor::Sensor *s) { temp_ = s; }
   void set_humidity(sensor::Sensor *s) { hum_ = s; }
   void set_rssi(sensor::Sensor *s) { rssi_ = s; }
@@ -169,7 +170,7 @@ class Nc28Skin : public Component {
   bool http_registered_ = false;
   std::atomic<bool> lvgl_home_request_{false};   // simulator test hook
 
-  sensor::Sensor *pm25_{nullptr}, *pm10_{nullptr}, *temp_{nullptr}, *hum_{nullptr}, *rssi_{nullptr}, *apcd_{nullptr};
+  sensor::Sensor *pm25_{nullptr}, *pm10_{nullptr}, *pm1_{nullptr}, *temp_{nullptr}, *hum_{nullptr}, *rssi_{nullptr}, *apcd_{nullptr};
 #ifdef USE_TIME
   time::RealTimeClock *time_{nullptr};
 #endif

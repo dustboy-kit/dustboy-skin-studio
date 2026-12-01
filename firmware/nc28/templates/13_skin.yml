@@ -12,6 +12,7 @@ nc28_skin:
   device_name: "${myName}"
   pm25: pms_pm_2_5
   pm10: pms_pm_10_0
+  pm1: pms_pm_1_0
   temperature: bme_temp
   humidity: bme_humidity
   rssi: signal_wifi

@@ -29,6 +29,7 @@ static uint32_t deps_of_text(const char *t) {
   if (!t) return 0;
   if (strstr(t, "{pm25") || strstr(t, "{band")) d |= 1u << NC28_K_PM25;
   if (strstr(t, "{pm10")) d |= 1u << NC28_K_PM10;
+  if (strstr(t, "{pm1}")) d |= 1u << NC28_K_PM1;
   if (strstr(t, "{temp")) d |= 1u << NC28_K_TEMP;
   if (strstr(t, "{hum")) d |= 1u << NC28_K_HUM;
   if (strstr(t, "{rssi")) d |= 1u << NC28_K_RSSI;
@@ -43,6 +44,7 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "band", 4) || !strncmp(c, "pm25", 4)) return 1u << NC28_K_PM25;
   if (!strncmp(c, "wifi", 4)) return 1u << NC28_K_WIFI;
   if (!strncmp(c, "pm10", 4)) return 1u << NC28_K_PM10;
+  if (!strncmp(c, "pm1", 3)) return 1u << NC28_K_PM1;   /* after pm10 and pm25 */
   if (!strncmp(c, "temp", 4)) return 1u << NC28_K_TEMP;
   if (!strncmp(c, "hum", 3)) return 1u << NC28_K_HUM;
   if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
@@ -57,6 +59,7 @@ static int cond_true(const char *c) {
   else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
   else if (!strncmp(c, "pm25", 4)) { lhs = st->num[NC28_K_PM25]; k = 4; }
   else if (!strncmp(c, "pm10", 4)) { lhs = st->num[NC28_K_PM10]; k = 4; }
+  else if (!strncmp(c, "pm1", 3)) { lhs = st->num[NC28_K_PM1]; k = 3; }
   else if (!strncmp(c, "temp", 4)) { lhs = st->num[NC28_K_TEMP]; k = 4; }
   else if (!strncmp(c, "hour", 4)) { lhs = st->num[NC28_K_HOUR]; k = 4; }
   else if (!strncmp(c, "hum", 3)) { lhs = st->num[NC28_K_HUM]; k = 3; }
@@ -79,7 +82,7 @@ static int cond_true(const char *c) {
     case 3: return lhs <= rhs; case 4: return lhs > rhs; default: return lhs >= rhs; }
 }
 
-/* template: {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip} */
+/* template: {pm25} {pm10} {pm1} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip} */
 static void fmt_num(char *out, int cap, float v, int dec) {
   if (isnan(v)) { lv_snprintf(out, cap, "-"); return; }
   if (dec) { int t = (int) roundf(v * 10); lv_snprintf(out, cap, "%s%d.%d", t < 0 ? "-" : "", (t < 0 ? -t : t) / 10, (t < 0 ? -t : t) % 10); }
@@ -98,6 +101,7 @@ static void render_text(const char *t, char *out, int cap) {
     int b = cur_band();
     if (!strcmp(key, "pm25")) fmt_num(buf, 64, v[NC28_K_PM25], 0);
     else if (!strcmp(key, "pm10")) fmt_num(buf, 64, v[NC28_K_PM10], 0);
+    else if (!strcmp(key, "pm1")) fmt_num(buf, 64, v[NC28_K_PM1], 0);
     else if (!strcmp(key, "temp")) fmt_num(buf, 64, v[NC28_K_TEMP], 0);
     else if (!strcmp(key, "temp.1")) fmt_num(buf, 64, v[NC28_K_TEMP], 1);
     else if (!strcmp(key, "hum")) fmt_num(buf, 64, v[NC28_K_HUM], 0);
