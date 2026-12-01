@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.1.0",
+ "version": "1.1.1",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -210,28 +210,32 @@
     },
     {
      "type": "text",
-     "x": 211,
+     "x": 208,
      "y": 171,
      "font": "kanit400.ttf",
      "size": 20,
      "text": "{temp}",
      "color": "#FFFFFF",
-     "id": "temp"
+     "id": "temp",
+     "w": 40,
+     "text_align": "center"
     },
     {
      "type": "text",
-     "x": 283,
+     "x": 280,
      "y": 171,
      "font": "kanit400.ttf",
      "size": 20,
      "text": "{hum}",
      "color": "#FFFFFF",
-     "id": "hum"
+     "id": "hum",
+     "w": 40,
+     "text_align": "center"
     },
     {
      "type": "text",
      "x": 185,
-     "y": 10,
+     "y": 6,
      "font": "kanit400.ttf",
      "size": 12,
      "text": "{clock}",
@@ -262,7 +266,7 @@
     {
      "type": "text",
      "x": 264,
-     "y": 10,
+     "y": 6,
      "font": "kanit400.ttf",
      "size": 12,
      "text": "{device}",
