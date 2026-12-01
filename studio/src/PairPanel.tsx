@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Link } from "./usePeerLink";
 import { I, Icon } from "./ui";
+import { RELAY } from "./lib/peer.js";
 
 const MCP_LINE = "claude mcp add nc28 -- node <your checkout>/tools/nc28-peer.mjs";
 
@@ -14,7 +15,8 @@ function Copy({ text, label }: { text: string; label: string }) {
 
 export default function PairPanel({ open, onClose, link }: { open: boolean; onClose: () => void; link: Link }) {
   if (!open) return null;
-  const ask = link.code ? `Pair with the NC28 Skin Studio, code ${link.code}, then ` : "";
+  const custom = link.relay !== RELAY;   // the agent must use the same relay: say it in the request
+  const ask = link.code ? `Pair with the NC28 Skin Studio, code ${link.code}${custom ? `, relay ${link.relay}` : ""}, then ` : "";
   return <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <div role="dialog" aria-label="pair an AI agent" className="max-h-[86vh] w-[min(580px,94vw)] overflow-y-auto rounded-[10px] border border-line bg-panel p-4 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.8)]">
       <div className="mb-1 flex items-baseline justify-between">
@@ -51,7 +53,7 @@ export default function PairPanel({ open, onClose, link }: { open: boolean; onCl
         </div>
       </>}
       <div className="flex items-center gap-3 text-[11.5px] text-faint">
-        <span className="min-w-0 flex-1 truncate" title={link.relay}>relay: {link.relay.replace(/^wss:\/\//, "")}</span>
+        <span className="min-w-0 flex-1 truncate" title={link.relay}>relay: {link.relay.replace(/^(wss|https?):\/\//, "")}{custom ? " (yours)" : ""}</span>
         {link.code && <button onClick={link.stop} className="rounded-md border border-line bg-raise px-2.5 py-1 text-[12.5px] text-ink hover:border-bad hover:text-bad">Stop</button>}
       </div>
     </div>

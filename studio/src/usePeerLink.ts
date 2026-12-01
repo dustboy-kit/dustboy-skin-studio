@@ -22,10 +22,12 @@ const pathsIn = (r: unknown): Path[] => {
   return Array.isArray(r.touched) ? r.touched.filter(isPath) : [];
 };
 
-/** ?relay=wss://… (remembered) picks another relay: a copy of the relay worker on your own account */
+/** ?relay=wss://… or ?relay=http(s)://… (remembered; ?relay=default forgets it) picks another relay: a copy of the
+ * relay worker, or the relic5 hub (/signal/<room>, relic5 pairing.py) */
 function relayUrl(): string {
   const q = new URLSearchParams(location.search).get("relay");
-  if (q && /^wss:\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(q)) localStorage.setItem("nc28.relay", q);
+  if (q && /^(wss|https?):\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(q)) localStorage.setItem("nc28.relay", q);   // wss:// worker, or http(s):// e.g. relic5
+  if (q === "default") localStorage.removeItem("nc28.relay");
   return localStorage.getItem("nc28.relay") || RELAY;
 }
 /** what an action did, in one line for the log (long values cut) */

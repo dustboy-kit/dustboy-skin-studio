@@ -8,6 +8,7 @@
 //   room  sha256("nc28-room:" + code), first 32 hex chars, on the relay
 //   key   AES-GCM from sha256("nc28-key:" + code): the relay only ever carries ciphertext
 //
+// The relay is a WebSocket (wss://, the Cloudflare worker) or plain HTTP (http(s)://, e.g. the relic5 hub).
 // The page makes the offer, the machine answers (whole SDP, no trickle). After that nothing goes through
 // the relay: calls and results go peer to peer, DTLS-encrypted by WebRTC.
 
@@ -58,7 +59,28 @@ function gathered(pc, ms = 4000) {
   });
 }
 
+// A relay over plain HTTP (long poll), e.g. the relic5 hub's /signal/<room> (relic5 pairing.py): the same room and
+// the same ciphertext, for a server that has no websockets. It looks like the WebSocket the rest of this file uses.
+async function httpRelay(url, room) {
+  const base = `${url.replace(/\/$/, '')}/signal/${room}`, me = makeCode().replace(/-/g, '').toLowerCase();
+  try { await fetch(`${base}?after=999999999&wait=0`); } catch { throw new Error(`cannot reach the pairing relay ${url}`); }
+  const ws = { onmessage: null, onclose: null, open: true };
+  ws.send = (data) => { fetch(`${base}?from=${me}`, { method: 'POST', body: data, headers: { 'content-type': 'text/plain' } }).catch(() => {}); };
+  ws.close = () => { ws.open = false; };
+  (async () => {
+    let after = 0;
+    while (ws.open) {
+      try {
+        const j = await (await fetch(`${base}?after=${after}&not=${me}&wait=25`)).json();
+        for (const m of j.msgs ?? []) { after = Math.max(after, m.seq); if (ws.open) ws.onmessage?.({ data: m.data }); }
+      } catch { if (ws.open) await new Promise((r) => setTimeout(r, 1500)); }
+    }
+  })();
+  return ws;
+}
+
 function relaySocket(url, room, WS) {
+  if (/^https?:\/\//.test(url)) return httpRelay(url, room);
   return new Promise((resolve, reject) => {
     const ws = new WS(`${url}/room/${room}`);
     ws.onopen = () => resolve(ws);

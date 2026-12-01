@@ -21,14 +21,14 @@ const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
 // ---- the link ------------------------------------------------------------------------------------------
 let page = null, pairing = null, pageInfo = null;
 const waiters = [];
-async function pairWith(code) {
+async function pairWith(code, relay = RELAY) {
   const c = normCode(code);
   if (c.length !== 12) throw new Error('the pairing code has 12 letters and digits, like 7KQ2-M9XD-PL4C (the Studio page shows it under Pair AI)');
   if (!globalThis.WebSocket) throw new Error(`nc28-peer needs Node 22 or newer (WebSocket built in); this is Node ${process.version}`);
   pairing?.close();
   const RTC = await rtc(log);
   pairing = { code: c, ...(await answer(c, {
-    RTC, relay: RELAY, name: NAME, onStatus: (s) => log(s),
+    RTC, relay, name: NAME, onStatus: (s) => log(s),
     onPeer: (p) => {
       page?.close();
       page = p;
@@ -56,7 +56,7 @@ const target = { description: 'a widget id, or its path like [0, 3] (page 0, wid
 const pg = { description: 'a page index or id' };
 // [tool, page action, timeout s, description, input schema]
 const TOOLS = [
-  ['studio_pair', null, 0, 'Pair with the NC28 Skin Studio page. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you.', obj({ code: s }, ['code'])],
+  ['studio_pair', null, 0, 'Pair with the NC28 Skin Studio page. The person presses "Pair AI" there, makes a code (like 7KQ2-M9XD-PL4C) and gives it to you. relay: only when the person names one (the Studio shows it, e.g. the relic5 hub http://…:8795).', obj({ code: s, relay: s }, ['code'])],
   ['studio_status', null, 0, 'Paired or not, and what the page reported.', obj()],
   ['design_view', 'view', 30, 'Look at the design: its pages with every widget (path, type, id, position, text, colours, "when" rules), palette, bands, the simulated sensors, fonts and images loaded, the ready-made designs, and a picture of the live preview (320x240).', obj()],
   ['design_snapshot', 'snapshot', 30, 'FAST: the page on screen as text, one line per widget: @ref, type#id, the text as drawn, font/size, colour, [x,y wxh] from the engine\'s own layout, hidden, tap=, when(rules, * = holds now). Matches the picture; a few hundred tokens. picture: true adds the image.', obj({ page: pg, picture: { type: 'boolean' } })],
@@ -112,7 +112,8 @@ function withPicture(result) {
 
 async function runTool(name, a) {
   if (name === 'studio_pair') {
-    await pairWith(a.code);
+    if (a.relay !== undefined && !/^(wss|https?):\/\/[\w.-]+(:\d+)?(\/[\w./-]*)?$/.test(String(a.relay))) throw new Error('relay: a wss:// or http(s):// URL');
+    await pairWith(a.code, a.relay ? String(a.relay) : RELAY);
     return text((await waitPage(30000)) ? `Paired with the Studio page (${NAME}). design_view shows the design; the person sees every change.` : 'Joined the code, but the page has not connected yet: is the Studio still showing that code?');
   }
   if (name === 'studio_status') return text({ machine: NAME, paired: !!page?.open, code: pairing?.code ?? null, page: pageInfo });
