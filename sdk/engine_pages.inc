@@ -9,7 +9,12 @@ static void anim_tick(lv_timer_t *t) {
     bind_t *b = &binds[a->bind];
     if (b->page != page_shown || !a->period || !due(now, a->due)) continue;
     a->due = now + a->period;
-    if (a->kind == ANIM_BLINK) {
+    if (a->kind == ANIM_BLINK && a->hold) {   /* "fade": 1 -> opacity breathes 255 .. 40 .. 255 every 2 x blink_ms */
+      a->due = now + ANIM_TICK_MS;
+      uint32_t ph = now % (2u * a->period);
+      uint32_t k = ph < a->period ? a->period - ph : ph - a->period;   /* period at full, 0 at the dimmest */
+      lv_obj_set_style_opa(b->o, (lv_opa_t) (40 + 215 * k / a->period), 0);
+    } else if (a->kind == ANIM_BLINK) {
       a->on = !a->on;
       lv_obj_set_style_opa(b->o, a->on ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     } else if (a->shown < a->len) {
@@ -90,6 +95,7 @@ static void apply(bind_t *b) {
   const char *txt = jstr(n, "text", NULL);
   int hidden = (int) jnum(n, "hidden", 0, 0, 1);
   float blink = jnum(n, "blink_ms", 0, 0, 5000);
+  int fade = (int) jnum(n, "fade", 0, 0, 1);
   JFOR(c, jget(n, "when")) {
     if (!cond_true(jstr(c, "if", NULL))) continue;
     x = jnum(c, "x", x, -2000, 2000); y = jnum(c, "y", y, -2000, 2000);
@@ -99,12 +105,14 @@ static void apply(bind_t *b) {
     txt = jstr(c, "text", txt);
     hidden = (int) jnum(c, "hidden", hidden, 0, 1);
     blink = jnum(c, "blink_ms", blink, 0, 5000);
+    fade = (int) jnum(c, "fade", fade, 0, 1);
   }
   if (b->blink >= 0) {
     anim_t *a = &anims[b->blink];
     uint16_t p = blink <= 0 ? 0 : blink < 150 ? 150 : (uint16_t) blink;
-    if (p != a->period) {
+    if (p != a->period || fade != a->hold) {
       a->period = p;
+      a->hold = (uint16_t) fade;
       a->due = lv_tick_get() + p;
       a->on = 1;
       lv_obj_set_style_opa(o, LV_OPA_COVER, 0);
