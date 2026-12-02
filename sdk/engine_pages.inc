@@ -118,6 +118,12 @@ static void apply(bind_t *b) {
       lv_obj_set_style_opa(o, LV_OPA_COVER, 0);
     }
   }
+  int sl = jget(n, "slide");   /* x follows a sensor value along a scale (a pointer on a colour bar) */
+  if (sl >= 0) {
+    int k = slide_key(jstr(sl, "by", "pm25"));
+    float sx;
+    if (k >= 0 && st && !isnan(st->num[k]) && slide_x(jget(sl, "x"), st->num[k], &sx)) x = sx;
+  }
   if (w >= 0) lv_obj_set_width(o, (int32_t) w);
   if (h >= 0) lv_obj_set_height(o, (int32_t) h);
   lv_align_t al = align_of(jstr(n, "align", NULL));
@@ -204,6 +210,7 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     b->deps = deps_of_text(jstr(n, "text", NULL));
     if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    if (jget(n, "slide") >= 0) { int k = slide_key(jstr(jget(n, "slide"), "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }
     JFOR(c, jget(n, "when")) { b->deps |= deps_of_cond(jstr(c, "if", NULL)) | deps_of_text(jstr(c, "text", NULL)); }
     build(o, jget(n, "children"), depth + 1);
   }

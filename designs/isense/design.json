@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.2.3",
+ "version": "1.2.4",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -163,26 +163,39 @@
      "id": "mark",
      "when": [
       {
-       "if": "band==2",
-       "x": 95
-      },
-      {
-       "if": "band==3",
-       "x": 150
-      },
-      {
-       "if": "band==4",
-       "x": 210
-      },
-      {
-       "if": "band==5",
-       "x": 270
-      },
-      {
        "if": "nodata",
        "hidden": 1
       }
-     ]
+     ],
+     "slide": {
+      "by": "pm25",
+      "x": [
+       [
+        0,
+        14
+       ],
+       [
+        15,
+        62.5
+       ],
+       [
+        25,
+        121
+       ],
+       [
+        37.5,
+        179
+       ],
+       [
+        75,
+        237.5
+       ],
+       [
+        150,
+        295
+       ]
+      ]
+     }
     },
     {
      "type": "text",

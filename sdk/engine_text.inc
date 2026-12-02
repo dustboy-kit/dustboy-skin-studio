@@ -8,6 +8,28 @@ static int cur_band(void) {
   return 4;
 }
 
+/* "slide": {"by": "pm25", "x": [[value, x], ...]}: the sensor key it follows, -1 if not one */
+static int slide_key(const char *by) {
+  static const struct { const char *n; int k; } m[] = {
+    { "pm25", NC28_K_PM25 }, { "pm10", NC28_K_PM10 }, { "pm1", NC28_K_PM1 }, { "temp", NC28_K_TEMP }, { "hum", NC28_K_HUM } };
+  for (unsigned i = 0; by && i < sizeof(m) / sizeof(m[0]); i++) if (!strcmp(by, m[i].n)) return m[i].k;
+  return -1;
+}
+/* x for value v from the stops (ascending values), straight lines between them, held at both ends */
+static int slide_x(int stops, float v, float *x) {
+  float pv = 0, px = 0; int n = 0;
+  JFOR(p, stops) {
+    int a = jt[p].type == J_ARR ? jt[p].child : -1, b = a >= 0 ? jt[a].next : -1;
+    if (a < 0 || b < 0 || jt[a].type != J_NUM || jt[b].type != J_NUM) continue;
+    float sv = (float) jt[a].num, sx = (float) jt[b].num;
+    if (!n && v <= sv) { *x = sx; return 1; }
+    if (n && v <= sv) { *x = sv > pv ? px + (sx - px) * (v - pv) / (sv - pv) : sx; return 1; }
+    pv = sv; px = sx; n++;
+  }
+  if (n) *x = px;
+  return n > 0;
+}
+
 /* "#RRGGBB", "band" (current band), "band1".."band5", "$name" (design palette) */
 static int color_of(const char *s, uint32_t *out) {
   if (!s) return 0;
