@@ -21,6 +21,7 @@ static lv_align_t align_of(const char *a) {
  * Things that move, all driven by ONE engine timer (ANIM_TICK_MS). A design only sets numbers; every
  * speed, size and count is capped here, so no design can keep the board busy:
  *   "blink_ms"   any widget, also inside "when": shown / hidden every blink_ms (150..5000)
+ *   "slide"      {"by": "pm25", "x": [[0, 14], [15, 62.5], ...]}: x follows the value between the stops
  *   "fade": 1    with blink_ms: fades out and back in smoothly instead (a breath every 2 x blink_ms)
  *   "typing_ms"  a text: appears one letter at a time each time its page is shown (20..1000 per letter)
  *   "typing_repeat_ms"  with typing_ms: once typed, wait this long, then type it again (300..60000)

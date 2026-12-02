@@ -42,6 +42,8 @@ int main(int argc, char **argv) {
   if (argc < 4) { fprintf(stderr, "usage: %s <skin.wasm> <state> <out.ppm> [page]\n", argv[0]); return 1; }
   const preset_t *p = NULL;
   for (unsigned i = 0; i < sizeof(P) / sizeof(P[0]); i++) if (!strcmp(P[i].id, argv[2])) p = &P[i];
+  static preset_t custom;   /* "pm=14.5": the home preset with that PM2.5 (checks value-driven widgets) */
+  if (!p && !strncmp(argv[2], "pm=", 3)) { custom = P[0]; custom.pm25 = (float) atof(argv[2] + 3); p = &custom; }
   if (!p) { fprintf(stderr, "unknown state\n"); return 1; }
   FILE *f = fopen(argv[1], "rb");
   if (!f) { perror(argv[1]); return 1; }
