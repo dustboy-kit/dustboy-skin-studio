@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.2.5",
+ "version": "1.2.6",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -251,7 +251,7 @@
      "y": 6,
      "font": "kanit400.ttf",
      "size": 12,
-     "text": "{clock}",
+     "text": "{time}",
      "color": "#FFFFFF",
      "id": "clock",
      "when": [
@@ -316,6 +316,25 @@
       {
        "if": "wifi!=1",
        "bg": "#FF1500"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "id": "countdown",
+     "x": 194,
+     "y": 36,
+     "w": 74,
+     "text_align": "right",
+     "font": "kanit500.ttf",
+     "size": 16,
+     "text": "{countdown}",
+     "color": "#FFFFFF",
+     "when": [
+      {
+       "if": "wifi==2",
+       "blink_ms": 500,
+       "fade": 1
       }
      ]
     },

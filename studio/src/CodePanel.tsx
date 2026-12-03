@@ -59,7 +59,7 @@ const WORDS: { label: string; type: string; info: string }[] = [
   ...["band", "band1", "band2", "band3", "band4", "band5"].map((k) => ({ label: k, type: "constant", info: "colour that follows PM2.5 (band) or one band's colour" })),
   ...["settings", "home", "page:"].map((k) => ({ label: k, type: "enum", info: "on_click" })),
   ...["band>=4", "pm25>=75", "wifi==0", "nodata", "hour>=20", "temp>=35"].map((k) => ({ label: k, type: "keyword", info: "a condition for when/if" })),
-  ...["{pm25}", "{pm10}", "{temp}", "{temp.1}", "{hum}", "{band_th}", "{band_en}", "{clock}", "{device}", "{ip}", "{rssi}", "{version}"].map((k) => ({ label: k, type: "variable", info: "a value the board fills in" })),
+  ...["{pm25}", "{pm10}", "{temp}", "{temp.1}", "{hum}", "{band_th}", "{band_en}", "{clock}", "{time}", "{countdown}", "{device}", "{ip}", "{rssi}", "{version}"].map((k) => ({ label: k, type: "variable", info: "a value the board fills in" })),
 ];
 
 // the selected widget's lines
