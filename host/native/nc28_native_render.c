@@ -44,6 +44,8 @@ int main(int argc, char **argv) {
   for (unsigned i = 0; i < sizeof(P) / sizeof(P[0]); i++) if (!strcmp(P[i].id, argv[2])) p = &P[i];
   static preset_t custom;   /* "pm=14.5": the home preset with that PM2.5 (checks value-driven widgets) */
   if (!p && !strncmp(argv[2], "pm=", 3)) { custom = P[0]; custom.pm25 = (float) atof(argv[2] + 3); p = &custom; }
+  float ble = NAN;   /* "ble=0|1|2": the home preset with that BLE broadcast state */
+  if (!p && !strncmp(argv[2], "ble=", 4)) { custom = P[0]; ble = (float) atof(argv[2] + 4); p = &custom; }
   if (!p) { fprintf(stderr, "unknown state\n"); return 1; }
   FILE *f = fopen(argv[1], "rb");
   if (!f) { perror(argv[1]); return 1; }
@@ -71,6 +73,7 @@ int main(int argc, char **argv) {
   nc28n_set_num(NC28_K_TEMP, p->temp); nc28n_set_num(NC28_K_HUM, p->hum);
   nc28n_set_num(NC28_K_WIFI, p->wifi); nc28n_set_num(NC28_K_AP_COUNTDOWN, p->cd);
   nc28n_set_num(NC28_K_RSSI, p->rssi);
+  nc28n_set_num(NC28_K_BLE, ble);
   if (p->dev) { nc28n_set_str(NC28_S_DEVICE, p->dev); nc28n_set_str(NC28_S_VERSION, "v26.11.28-web"); }
   nc28n_set_num(NC28_K_HOUR, p->hour); nc28n_set_num(NC28_K_MINUTE, p->minute);
   nc28n_event(p->wake ? NC28_EV_WAKE : NC28_EV_HOME);

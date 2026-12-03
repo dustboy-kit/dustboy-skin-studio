@@ -3,13 +3,13 @@
 import { checkSkin, LIMITS } from "./skinfile";
 import SkinWorker from "./skin.worker.ts?worker";
 
-export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10 } as const;
+export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11 } as const;
 import { simPm1 } from "./sim";
 export { simPm1 };
 export const S = { DEVICE: 0, VERSION: 1, IP: 2 } as const;
 export const EV = { HOME: 1, WAKE: 2 } as const;
 
-export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; countdown: number; clock: string; device: string; nodata: boolean };
+export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; ble?: 0 | 1 | 2; countdown: number; clock: string; device: string; nodata: boolean };
 import type { Frame, FromWorker } from "./messages";
 export type { Frame };
 export type Ready = { info: Record<string, string>; initMs: number; assets: { name: string; size: number }[] };
@@ -19,7 +19,7 @@ export function simValues(s: SimState): [number, number][] {
   const now = new Date();
   return [
     [K.PM25, s.nodata ? NaN : s.pm25], [K.PM10, s.nodata ? NaN : s.pm10], [K.PM1, s.nodata ? NaN : simPm1(s.pm25)], [K.TEMP, s.nodata ? NaN : s.temp], [K.HUM, s.nodata ? NaN : s.hum],
-    [K.WIFI, s.wifi], [K.AP_COUNTDOWN, s.countdown], [K.RSSI, -55],
+    [K.WIFI, s.wifi], [K.BLE, s.ble ?? 1], [K.AP_COUNTDOWN, s.countdown], [K.RSSI, -55],
     [K.HOUR, m ? +m[1] : now.getHours()], [K.MINUTE, m ? +m[2] : now.getMinutes()],
   ];
 }

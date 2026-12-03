@@ -74,6 +74,7 @@ enum {
   NC28_K_HOUR = 8,        /* 0..23, -1 = clock not set */
   NC28_K_MINUTE = 9,      /* 0..59 */
   NC28_K_PM1 = 10,        /* µg/m³ (PM1.0) */
+  NC28_K_BLE = 11,        /* BLE broadcast: 0 off, 1 on, 2 a frame just went out */
   NC28_K_NUM_MAX = 16
 };
 
