@@ -56,6 +56,8 @@ static uint32_t deps_of_text(const char *t) {
   if (strstr(t, "{hum")) d |= 1u << NC28_K_HUM;
   if (strstr(t, "{rssi")) d |= 1u << NC28_K_RSSI;
   if (strstr(t, "{clock")) d |= (1u << NC28_K_WIFI) | (1u << NC28_K_AP_COUNTDOWN) | (1u << NC28_K_HOUR) | (1u << NC28_K_MINUTE);
+  if (strstr(t, "{time}")) d |= (1u << NC28_K_HOUR) | (1u << NC28_K_MINUTE);
+  if (strstr(t, "{countdown}")) d |= (1u << NC28_K_WIFI) | (1u << NC28_K_AP_COUNTDOWN);
   if (strstr(t, "{device")) d |= 1u << (16 + NC28_S_DEVICE);
   if (strstr(t, "{version")) d |= 1u << (16 + NC28_S_VERSION);
   if (strstr(t, "{ip")) d |= 1u << (16 + NC28_S_IP);
@@ -104,7 +106,9 @@ static int cond_true(const char *c) {
     case 3: return lhs <= rhs; case 4: return lhs > rhs; default: return lhs >= rhs; }
 }
 
-/* template: {pm25} {pm10} {pm1} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip} */
+/* template: {pm25} {pm10} {pm1} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}
+   {clock}: the time online, the Wi-Fi countdown ("42s") offline, "AP" in AP mode.
+   {time}: always the time (--:-- before it is set). {countdown}: "42s" / "AP" offline, empty online. */
 static void fmt_num(char *out, int cap, float v, int dec) {
   if (isnan(v)) { lv_snprintf(out, cap, "-"); return; }
   if (dec) { int t = (int) roundf(v * 10); lv_snprintf(out, cap, "%s%d.%d", t < 0 ? "-" : "", (t < 0 ? -t : t) / 10, (t < 0 ? -t : t) % 10); }
@@ -141,6 +145,15 @@ static void render_text(const char *t, char *out, int cap) {
       else if (wifi == 0) lv_snprintf(buf, 64, "%ds", isnan(v[NC28_K_AP_COUNTDOWN]) ? 0 : (int) v[NC28_K_AP_COUNTDOWN]);
       else if (h < 0 || h > 23 || m < 0 || m > 59) lv_snprintf(buf, 64, "--:--");
       else lv_snprintf(buf, 64, "%02d:%02d", h, m);
+    } else if (!strcmp(key, "time")) {
+      int h = isnan(v[NC28_K_HOUR]) ? -1 : (int) v[NC28_K_HOUR], m = isnan(v[NC28_K_MINUTE]) ? 0 : (int) v[NC28_K_MINUTE];
+      if (h < 0 || h > 23 || m < 0 || m > 59) lv_snprintf(buf, 64, "--:--");
+      else lv_snprintf(buf, 64, "%02d:%02d", h, m);
+    } else if (!strcmp(key, "countdown")) {
+      int wifi = isnan(v[NC28_K_WIFI]) ? 1 : (int) v[NC28_K_WIFI];
+      if (wifi == 2) lv_snprintf(buf, 64, "AP");
+      else if (wifi == 0) lv_snprintf(buf, 64, "%ds", isnan(v[NC28_K_AP_COUNTDOWN]) ? 0 : (int) v[NC28_K_AP_COUNTDOWN]);
+      else buf[0] = 0;
     } else { out[n++] = *t++; continue; }   /* unknown: keep the brace literally */
     for (const char *s = buf; *s && n < cap - 1; s++) out[n++] = *s;
     t = e + 1;
