@@ -2,7 +2,7 @@
 // Only what the engine understands can be picked, so a rule cannot have a typo. "JSON" shows the raw list
 // for anything unusual; keys the builder does not know are kept as they are.
 import { useEffect, useState } from "react";
-import { SUBJECTS, OPS, WIFI_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
+import { SUBJECTS, OPS, WIFI_VALUES, BLE_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
 import { field, Num, Txt, ColorField, BAND_NAMES, I, Icon } from "./ui";
 
 import type { Rule, Widget, Design } from "./lib/model";
@@ -64,6 +64,8 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
             {BAND_NAMES.map((n, k) => <option key={k} value={k + 1}>{k + 1} · {n}</option>)}</select>
           : c.subj === "wifi" ? <select aria-label="wifi" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
             {WIFI_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
+          : c.subj === "ble" ? <select aria-label="ble" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
+            {BLE_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
           : <Num v={c.val} on={(n) => setCond(i, { ...c, val: n ?? 0 })} />}
         </div>}
         {!c && <p className="pl-[22px] text-[11px] text-bad">The board does not know this condition; this rule never applies.</p>}

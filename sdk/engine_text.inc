@@ -67,6 +67,7 @@ static uint32_t deps_of_cond(const char *c) {
   if (!c) return 0;
   if (!strncmp(c, "band", 4) || !strncmp(c, "pm25", 4)) return 1u << NC28_K_PM25;
   if (!strncmp(c, "wifi", 4)) return 1u << NC28_K_WIFI;
+  if (!strncmp(c, "ble", 3)) return 1u << NC28_K_BLE;
   if (!strncmp(c, "pm10", 4)) return 1u << NC28_K_PM10;
   if (!strncmp(c, "pm1", 3)) return 1u << NC28_K_PM1;   /* after pm10 and pm25 */
   if (!strncmp(c, "temp", 4)) return 1u << NC28_K_TEMP;
@@ -74,13 +75,14 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
   return 0;
 }
-/* "band==2", "wifi!=1", "pm25>=75", "nodata" */
+/* "band==2", "wifi!=1", "ble>=1", "pm25>=75", "nodata" */
 static int cond_true(const char *c) {
   if (!c) return 0;
   if (!strcmp(c, "nodata")) return isnan(st->num[NC28_K_PM25]);
   float lhs; int k = 0;
   if (!strncmp(c, "band", 4)) { lhs = (float) (cur_band() + 1); k = 4; }   /* bands are 1..5, 0 = no data */
   else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
+  else if (!strncmp(c, "ble", 3)) { lhs = isnan(st->num[NC28_K_BLE]) ? 0 : st->num[NC28_K_BLE]; k = 3; }
   else if (!strncmp(c, "pm25", 4)) { lhs = st->num[NC28_K_PM25]; k = 4; }
   else if (!strncmp(c, "pm10", 4)) { lhs = st->num[NC28_K_PM10]; k = 4; }
   else if (!strncmp(c, "pm1", 3)) { lhs = st->num[NC28_K_PM1]; k = 3; }

@@ -22,7 +22,7 @@ const RANGE: Record<string, [number, number]> = {
   typing_repeat_ms: [0, 60000], speed: [2, 20], density: [0, 1], trail: [2, 16], timeout_ms: [0, 600000], abi: [1, 1],
 };
 const ALIGN = ["top-left", "top-mid", "top-right", "left-mid", "center", "right-mid", "bottom-left", "bottom-mid", "bottom-right"];
-const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "device", "ip", "rssi", "version"];
+const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version"];
 const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 32, text: 32768 };
 
 function near(word: string, options: string[]): string | null {   // a typo of a known name? (edit distance <= 2)
@@ -110,7 +110,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
         const rp = [...path, "when", i];
         if (!isObj(r)) { err(rp, "a rule must be a map (if: …)"); return; }
         if (typeof r.if !== "string") err(rp, "a rule needs if: (band>=4, pm25>=75, wifi==0, nodata…)");
-        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi with == != < <= > >=, or nodata)`);
+        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble with == != < <= > >=, or nodata)`);
         if (typeof r.blink_ms === "number" && r.blink_ms > 0 && !(typeof w.blink_ms === "number" && w.blink_ms > 0)) counts.moving++;
         for (const [k, v] of Object.entries(r)) {
           if (!RULE_KEYS.includes(k)) { unknownKey(rp, k, RULE_KEYS, "a rule"); continue; }
