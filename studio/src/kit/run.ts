@@ -64,13 +64,14 @@ export function compile(cpp: string, device: string): Compiled {
   return (buf, S, t) => fn(buf, FONTS, OLED.TA, S, t);
 }
 
-/** Draw one frame. `pageStartS` picks the page: the cycle second the page starts at. */
-export function renderKit(run: Compiled, s: KitState, pageStartS: number, cycleS: number): Uint8Array {
+/** Draw one frame. `pageStartS` picks the page: the cycle second the page starts at (may be fractional);
+ *  `offMs` is how far into the page (the Timeline plays with it). */
+export function renderKit(run: Compiled, s: KitState, pageStartS: number, cycleS: number, offMs = 50): Uint8Array {
   const buf = new OLED.Buf(KIT_W, KIT_H);
   buf.clear();
   // A boot time far past warm-up, aligned to the cycle so the wanted page is on screen.
-  const base = Math.ceil(600 / cycleS) * cycleS;
-  let t = (base + pageStartS) * 1000 + 250;
+  const cyc = Math.max(100, Math.round(cycleS * 1000));
+  let t = Math.ceil(600000 / cyc) * cyc + Math.round(pageStartS * 1000) + offMs;
   if (s.phase === "splash") t = 1500;
   if (s.phase === "warmup") t = 12000;
   const S = {

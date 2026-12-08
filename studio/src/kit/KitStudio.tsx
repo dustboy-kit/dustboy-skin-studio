@@ -3,11 +3,14 @@
 import { Footer } from "../Version";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { BoardSwitch, GalleryButton, ResetButton, START } from "../BoardSwitch";
-import { KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, makeWidget, type Align, type KitDesign, type KitType, type KitWidget, type Src, type When } from "./model";
+import { KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, makeWidget, pageMs, type Align, type KitDesign, type KitType, type KitWidget, type Src, type When } from "./model";
 import { KIT_TEMPLATES, starterKit } from "./templates";
 import { segGeom, glyphProblems, kitLambda, kitPackageYaml, pageStarts } from "./codegen";
 import { ENGINE_SELFTEST, FONTS, GLYPHS, OLED, compile, renderKit, type KitState } from "./run";
 import { KIT_ACTIONS, type KitPort } from "./kitActions";
+import Timeline, { paint, stateFor } from "./Timeline";
+import SpriteEditor from "./SpriteEditor";
+import { hasBluetooth, kitWasm, sendToKit } from "./kitWasm";
 import { usePeerLink } from "../usePeerLink";
 import PairPanel from "../PairPanel";
 import type { Port } from "../lib/aiActions";
@@ -20,6 +23,7 @@ const ADD: { t: KitType; label: string }[] = [
   { t: "text", label: "Text" }, { t: "value", label: "Number" }, { t: "big", label: "Big number" }, { t: "bigclock", label: "Big clock" },
   { t: "bar", label: "Bar" }, { t: "rect", label: "Box" }, { t: "line", label: "Line" }, { t: "circle", label: "Circle" },
   { t: "clock", label: "Clock" }, { t: "wifi", label: "Wi-Fi icon" }, { t: "mqtt", label: "Online dot" }, { t: "status", label: "Top bar" },
+  { t: "sprite", label: "Sprite" },
 ];
 const TYPE_LABEL = Object.fromEntries(ADD.map((a) => [a.t, a.label])) as Record<KitType, string>;
 const PRESETS: { label: string; s: Partial<KitState> }[] = [
@@ -61,6 +65,7 @@ function bounds(w: KitWidget): { x: number; y: number; w: number; h: number } | 
     case "wifi": return { x: w.x, y: w.y, w: 10, h: 10 };
     case "mqtt": return { x: w.x - 3, y: w.y - 3, w: 7, h: 7 };
     case "status": return { x: 0, y: 0, w: 128, h: 12 };
+    case "sprite": return { x: w.x, y: w.y, w: w.w, h: w.h };
   }
 }
 
@@ -73,15 +78,15 @@ function N({ v, on, min, max }: { v: number; on: (n: number) => void; min?: numb
 function Sel<T extends string>({ v, on, opts }: { v: T; on: (x: T) => void; opts: [T, string][] }) {
   return <select className={field} value={v} onChange={(e) => on(e.target.value as T)}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
 }
-function Btn({ children, onClick, primary, title, disabled }: { children: React.ReactNode; onClick?: () => void; primary?: boolean; title?: string; disabled?: boolean }) {
+function Btn({ children, onClick, primary, title, disabled }: { children: React.ReactNode; onClick?: (e?: React.MouseEvent) => void; primary?: boolean; title?: string; disabled?: boolean }) {
   return <button title={title} disabled={disabled} onClick={onClick} className={`inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 transition-colors disabled:opacity-40 ${primary ? "border-transparent bg-ok font-medium text-well hover:brightness-110" : "border-line bg-raise text-ink hover:border-line-strong"}`}>{children}</button>;
 }
 function Section({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) {
   return <section className="border-b border-line px-3 py-3"><div className="mb-2 flex items-center justify-between"><h2 className="text-[12px] font-medium text-mute">{title}</h2>{right}</div><div className="space-y-2">{children}</div></section>;
 }
-function save(name: string, text: string, type = "text/plain") {
+function save(name: string, text: string | Uint8Array, type = "text/plain") {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.href = URL.createObjectURL(new Blob([text as BlobPart], { type }));
   a.download = name;
   a.click();
 }
@@ -98,7 +103,11 @@ export default function KitStudio() {
   });
   const setBase = (d: KitDesign, name: string) => setBaseRaw({ json: JSON.stringify(d), name });
   useEffect(() => { try { localStorage.setItem("dustboy.kit.base", JSON.stringify(base)); } catch { /* full */ } }, [base]);
-  const [pi, setPi] = useState(0);
+  const [pi, setPiRaw] = useState(0);
+  const [playMs, setPlayMs] = useState<number | null>(null);
+  const [bt, setBt] = useState("");
+  // picking a page that its "show when" leaves out right now: pretend the values that show it
+  const setPi = (i: number) => { setPiRaw(i); setPlayMs(null); setSt((s) => stateFor(now.current.design.pages[i]?.when, s)); };
   const [sel, setSel] = useState<number | null>(null);
   const [st, setSt] = useState<KitState>({ pm1: 6, pm25: 12, pm10: 18, wifi: true, mqtt: true, hh: 9, mm: 41, device: "DBK-001", phase: "running", wifiDownS: 42 });
   const [tab, setTab] = useState<"yaml" | "lambda">("yaml");
@@ -112,20 +121,17 @@ export default function KitStudio() {
   const problems = useMemo(() => glyphProblems(design, GLYPHS), [design]);
   const run = useMemo(() => { try { return { fn: compile(lambda, st.device), err: "" }; } catch (e) { return { fn: null, err: String(e) }; } }, [lambda, st.device]);
 
-  // draw
+  // draw: the page being edited, or the running cycle while the Timeline plays
   useEffect(() => {
-    const c = canvas.current; if (!c || !run.fn) return;
-    const { starts, total } = pageStarts(design);
-    let px: Uint8Array;
-    try { px = renderKit(run.fn, st, starts[pi] ?? 0, total); } catch { return; }
-    const ctx = c.getContext("2d")!;
-    const img = ctx.createImageData(KIT_W, KIT_H);
-    for (let i = 0; i < px.length; i++) {
-      const on = px[i] ? 1 : 0;
-      img.data[i * 4] = on ? 190 : 8; img.data[i * 4 + 1] = on ? 232 : 12; img.data[i * 4 + 2] = on ? 255 : 18; img.data[i * 4 + 3] = 255;
-    }
-    ctx.putImageData(img, 0, 0);
-  }, [run, st, design, pi]);
+    if (!run.fn) return;
+    const { starts, total } = pageStarts(design, st);
+    try { paint(canvas.current, playMs != null ? renderKit(run.fn, st, 0, total, playMs) : renderKit(run.fn, st, starts[pi] ?? 0, total)); } catch { /* shown in the header */ }
+  }, [run, st, design, pi, playMs]);
+
+  const send = async (what: "design" | "CLEAR") => {
+    try { setBt("pick your Kit…"); setBt(await sendToKit(what === "CLEAR" ? "CLEAR" : kitWasm(design), "dbk", setBt)); }
+    catch (e) { setBt(`not sent: ${(e as Error).message}`); }
+  };
 
   // the AI link: the same room and code as the other views; the agent works on this view's own state
   const now = useRef({ design, pi, st, yaml, problems, err: run.err }); now.current = { design, pi, st, yaml, problems, err: run.err };
@@ -214,7 +220,10 @@ export default function KitStudio() {
             {KIT_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
           <Btn onClick={() => save(`${design.name || "kit"}.kit.json`, JSON.stringify(design, null, 1), "application/json")}>Save design</Btn>
-          <Btn primary disabled={!!run.err} title="packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor" onClick={() => save("oled.yaml", yaml, "text/yaml")}>Download oled.yaml</Btn>
+          {bt && <span className="max-w-64 truncate text-[12px] text-mute" title={bt}>{bt}</span>}
+          <Btn disabled={!!run.err} title="The design as a .kit.wasm: a Kit with the screen engine takes it over Bluetooth or Wi-Fi (POST /kit), no flashing" onClick={() => save(`${design.name || "kit"}.kit.wasm`, kitWasm(design), "application/wasm")}>.kit.wasm</Btn>
+          {hasBluetooth() && <Btn primary disabled={!!run.err} title="Send this screen to a Kit over Bluetooth (Kit firmware with the screen engine). Shift-click: back to the Kit's built-in screen" onClick={(e) => send(e?.shiftKey ? "CLEAR" : "design")}>Send to Kit</Btn>}
+          <Btn disabled={!!run.err} title="packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor" onClick={() => save("oled.yaml", yaml, "text/yaml")}>Download oled.yaml</Btn>
         </div>
       </header>
 
@@ -223,10 +232,10 @@ export default function KitStudio() {
           <Section title="Pages" right={<button className="text-mute hover:text-ink" title="add a page" onClick={() => { edit((d) => { d.pages.push({ id: `p${Date.now().toString(36)}`, title: `Page ${d.pages.length + 1}`, seconds: 5, widgets: [makeWidget("status")] }); }); setPi(design.pages.length); setSel(null); }}>+ Page</button>}>
             {design.pages.map((p, i) => (
               <button key={p.id} onClick={() => { setPi(i); setSel(null); }} className={`flex w-full items-center justify-between rounded-md px-2 py-1 text-left ${i === pi ? "bg-raise text-ink" : "text-mute hover:bg-raise/60"}`}>
-                <span className="truncate">{p.title || `Page ${i + 1}`}</span><span className="num text-faint">{p.seconds}s</span>
+                <span className="truncate">{p.title || `Page ${i + 1}`}</span><span className="num text-faint">{p.when && p.when !== "always" ? "◐ " : ""}{(pageMs(p) / 1000).toFixed(1)}s</span>
               </button>
             ))}
-            <p className="text-[11px] text-faint">The Kit has no touch screen: pages take turns, each for its seconds.</p>
+            <p className="text-[11px] text-faint">The Kit has no touch screen: pages take turns, each for its time (the strip under the screen).</p>
           </Section>
           <Section title="On this page">
             {page.widgets.map((wd, i) => (
@@ -243,7 +252,7 @@ export default function KitStudio() {
           </Section>
         </aside>
 
-        <main className="grid min-h-0 grid-rows-[1fr_auto_200px] bg-ground">
+        <main className="grid min-h-0 grid-rows-[1fr_auto_auto_180px] bg-ground">
           <div className="grid place-items-center p-6">
             <div>
               <div className="rounded-lg bg-black p-3 shadow-lg ring-1 ring-line">
@@ -259,6 +268,7 @@ export default function KitStudio() {
           <div className="flex flex-wrap justify-center gap-1.5 px-4 pb-3">
             {PRESETS.map((p) => <button key={p.label} onClick={() => setSt((s) => ({ ...s, ...p.s }))} className="rounded-full border border-line bg-panel px-3 py-1 text-[12px] hover:border-line-strong">{p.label}</button>)}
           </div>
+          <Timeline design={design} st={st} run={run.fn} pi={pi} onPick={(i) => { setPi(i); setSel(null); }} playMs={playMs} setPlayMs={setPlayMs} />
           <div className="min-h-0 border-t border-line bg-panel">
             <div className="flex items-center gap-3 border-b border-line px-3 py-1.5 text-[12px]">
               <button className={tab === "yaml" ? "text-ink" : "text-mute"} onClick={() => setTab("yaml")}>oled.yaml</button>
@@ -273,7 +283,10 @@ export default function KitStudio() {
         <aside className="min-h-0 overflow-y-auto border-l border-line bg-panel">
           <Section title={`Page · ${page.title}`}>
             <Row label="title"><input className={field} value={page.title} onChange={(e) => edit((d) => { d.pages[pi].title = e.target.value; })} /></Row>
-            <Row label="seconds"><N v={page.seconds} min={1} max={600} on={(n) => edit((d) => { d.pages[pi].seconds = Math.max(1, Math.min(600, n)); })} /></Row>
+            <Row label="seconds"><input className={`${field} num`} type="number" step={0.1} min={0.1} max={600} value={pageMs(page) / 1000}
+              onChange={(e) => edit((d) => { const ms = Math.max(100, Math.min(600000, Math.round((+e.target.value || 0) * 10) * 100)); d.pages[pi].ms = ms; d.pages[pi].seconds = Math.max(1, Math.round(ms / 1000)); })} /></Row>
+            <Row label="show when"><Sel<When> v={page.when ?? "always"} on={(v) => { edit((d) => { d.pages[pi].when = v; }); setSt((s) => stateFor(v, s)); }} opts={Object.entries(WHEN_LABEL) as [When, string][]} /></Row>
+            <p className="text-[11px] text-faint">0.1 s steps: a page can be one frame of an animation. "show when" makes a page play only for that air or Wi-Fi.</p>
             {design.pages.length > 1 && <Btn onClick={() => { edit((d) => { d.pages.splice(pi, 1); }); setPi(0); setSel(null); }}>Delete page</Btn>}
           </Section>
           {w && sel != null && (
@@ -295,6 +308,7 @@ export default function KitStudio() {
               {(w.type === "rect" || w.type === "circle") && <Row label="filled"><input type="checkbox" checked={w.fill} onChange={(e) => setW(sel, { fill: e.target.checked })} /></Row>}
               {w.type === "circle" && <Row label="radius"><N v={w.r} min={1} max={32} on={(v) => setW(sel, { r: v })} /></Row>}
               {w.type === "line" && <div className="grid grid-cols-2 gap-2"><Row label="x2"><N v={w.x2} on={(v) => setW(sel, { x2: v })} /></Row><Row label="y2"><N v={w.y2} on={(v) => setW(sel, { y2: v })} /></Row></div>}
+              {w.type === "sprite" && <SpriteEditor w={w} set={(p) => setW(sel, p)} />}
               {w.type === "status" && <p className="text-[11px] text-faint">The firmware's own top bar: clock (or the Wi-Fi hotspot countdown), online dot, Wi-Fi icon and device name.</p>}
               <p className="text-[11px] text-faint">Drag on the screen or use the arrow keys to move.</p>
             </Section>

@@ -29,9 +29,13 @@ export type KitWidget = Base & (
   | { type: "wifi"; x: number; y: number }
   | { type: "mqtt"; x: number; y: number }
   | { type: "status" }                                                   // the firmware's own top bar
+  | { type: "sprite"; x: number; y: number; w: number; h: number; frame_ms: number; frames: string[] } // 1-bit frames, see sprite.ts
 );
 export type KitType = KitWidget["type"];
-export type KitPage = { id: string; title: string; seconds: number; widgets: KitWidget[] };
+/** A page is on screen for `ms` (100 ms steps; `seconds` is kept for kits with the v1 engine).
+ *  `when` leaves a page out of the cycle unless it holds: one set of pages for good air, another for bad. */
+export type KitPage = { id: string; title: string; seconds: number; ms?: number; when?: When; widgets: KitWidget[] };
+export const pageMs = (p: KitPage) => Math.max(100, Math.min(600000, Math.round((p.ms ?? p.seconds * 1000) / 100) * 100));
 export type KitDesign = { kind: "dustboy-kit-oled"; version: 1; name: string; pages: KitPage[] };
 
 export const SRC_LABEL: Record<Src, string> = { pm1: "PM1", pm25: "PM2.5", pm10: "PM10" };
@@ -43,6 +47,9 @@ export const WHEN_CPP: Record<When, string> = {
   always: "", good: "band == 0", fair: "band == 1", bad: "band == 2",
   wifi: "id(wifi_component).is_connected()", nowifi: "!id(wifi_component).is_connected()",
 };
+
+/** One sprite frame: rows of ceil(w/8) bytes, bit 7 = leftmost pixel, base64. */
+export const blankFrame = (w: number, h: number) => btoa(String.fromCharCode(...new Uint8Array(Math.ceil(w / 8) * h)));
 
 let n = 0;
 export const newId = () => `w${Date.now().toString(36)}${(n++).toString(36)}`;
@@ -62,5 +69,6 @@ export function makeWidget(type: KitType): KitWidget {
     case "wifi": return { ...b, type, x: 74, y: 0 };
     case "mqtt": return { ...b, type, x: 68, y: 5 };
     case "status": return { ...b, type };
+    case "sprite": return { ...b, type, x: 0, y: 0, w: 32, h: 32, frame_ms: 300, frames: [blankFrame(32, 32)] };
   }
 }

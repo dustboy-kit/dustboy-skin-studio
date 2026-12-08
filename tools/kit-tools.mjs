@@ -34,8 +34,8 @@ async function load() {
   if (typeof nodeModule.registerHooks !== 'function' || !process.features?.typescript || typeof zlib.crc32 !== 'function')
     throw new Error(`the kit tools need Node 22.18+ or 23.6+ (TypeScript type stripping, module.registerHooks); this is Node ${process.version}. The NC28 tools still work.`);
   hooks();
-  const [model, templates, codegen, run] = await Promise.all(['model.ts', 'templates.ts', 'codegen.ts', 'run.ts'].map((f) => import(new URL(f, KIT).href)));
-  kit = { ...model, ...templates, ...codegen, ...run };
+  const [model, templates, codegen, run, wasm] = await Promise.all(['model.ts', 'templates.ts', 'codegen.ts', 'run.ts', 'kitWasm.ts'].map((f) => import(new URL(f, KIT).href)));
+  kit = { ...model, ...templates, ...codegen, ...run, ...wasm };
   return kit;
 }
 
@@ -85,16 +85,25 @@ export async function kitTool(name, a) {
     }
     return { yaml, problems };
   }
+  if (name === 'kit_wasm') {
+    const w = Buffer.from(k.kitWasm(d)), problems = k.glyphProblems(d, k.GLYPHS);
+    if (!a.out) return { bytes: w.length, base64: w.toString('base64'), problems };
+    const out = String(a.out);
+    if (!/\.kit\.wasm$/.test(out)) throw new Error('out: a file ending in .kit.wasm');
+    writeFileSync(out, w);
+    return { wrote: out, bytes: w.length, problems, next: 'send it with no flashing: Studio "Send to Kit" (Bluetooth), curl -X POST -H "Content-Type: application/octet-stream" --data-binary @file http://<kit>/kit, or a BLE script (service d8b70020-5b1e-4c3a-9f2e-00d0b0000001)' };
+  }
   if (name === 'kit_preview') {
     const pm25 = Number.isFinite(a.pm25) ? a.pm25 : AIR[a.air] ?? AIR.good;
     const st = {
       pm1: a.pm1 ?? Math.round(pm25 * 0.7), pm25, pm10: a.pm10 ?? Math.round(pm25 * 1.3), wifi: a.wifi ?? true, mqtt: true,
       hh: 12, mm: 33, device: String(a.device ?? 'DBK-81'), phase: 'running', wifiDownS: 30,
     };
-    const { starts, total } = k.pageStarts(d), page = Math.max(0, Math.min(starts.length - 1, Number(a.page ?? 0)));
-    const px = k.renderKit(k.compile(k.kitLambda(d), st.device), st, starts[page] ?? 0, total);
+    const { starts, total } = k.pageStarts(d, st), page = Math.max(0, Math.min(starts.length - 1, Number(a.page ?? 0)));
+    const fn = k.compile(k.kitLambda(d), st.device);
+    const px = Number.isFinite(a.time_ms) ? k.renderKit(fn, st, 0, total, Math.max(0, a.time_ms)) : k.renderKit(fn, st, starts[page] ?? 0, total);
     const scale = Math.max(1, Math.min(8, Number(a.scale ?? 4)));
-    return { info: { name: d.name, page, pages: d.pages.map((p) => `${p.title} (${p.seconds} s)`), pm25, problems: k.glyphProblems(d, k.GLYPHS) }, png: png(px, k.KIT_W, k.KIT_H, scale) };
+    return { info: { name: d.name, page, pages: d.pages.map((p) => `${p.title} (${k.pageMs(p) / 1000} s${p.when && p.when !== 'always' ? `, when ${p.when}` : ''})`), cycle_s: total, pm25, problems: k.glyphProblems(d, k.GLYPHS) }, png: png(px, k.KIT_W, k.KIT_H, scale) };
   }
   throw new Error(`unknown kit tool ${name}`);
 }

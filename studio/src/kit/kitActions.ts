@@ -2,7 +2,8 @@
 // get, set, start_from, goto, sim), plus yaml and check. Every change goes through the Kit view's own state, so
 // the person watches it happen. The Kit has no .skin.wasm: its screen ends as packages/oled.yaml and a flash.
 import { KIT_TEMPLATES } from "./templates";
-import type { KitDesign } from "./model";
+import { blankFrame, makeWidget, type KitDesign, type KitWidget } from "./model";
+import { applyOp, decode, encode, type Op } from "./sprite";
 import type { KitState } from "./run";
 
 export type KitPort = {
@@ -59,5 +60,35 @@ export const KIT_ACTIONS: Record<string, (a: Args, p: KitPort) => Promise<unknow
     return { sensors: p.state(), png: p.shot() };
   },
   async yaml(_a, p) { return { yaml: p.yaml(), problems: p.problems(), next: "save over packages/oled.yaml in dustboy-kit/esp32c3-pm25-monitor, then esphome run dbk.yaml" }; },
+  // Draw into a sprite op by op, so the person watches it appear: ops [["ellipse",cx,cy,rx,ry,fill],["line",x0,y0,x1,y1],
+  // ["poly",x0,y0,x1,y1,...],["rect",x,y,w,h,fill],["circle",cx,cy,r,fill],["px",x,y,on],["clear"],["copy",frame],["shift",dx,dy]]
+  // (a trailing false erases). widget: id or index of a sprite on the page (made if none: x,y,w,h); frame: index or "new".
+  async sprite(a, p) {
+    const d = structuredClone(p.design()), pi = pageOf(p, a.page);
+    const pg = d.pages[pi];
+    let wi = typeof a.widget === "number" ? a.widget : pg.widgets.findIndex((w) => w.type === "sprite" && (a.widget === undefined || w.id === a.widget));
+    if (wi < 0 || !pg.widgets[wi]) {
+      const nw = makeWidget("sprite") as Extract<KitWidget, { type: "sprite" }>;
+      Object.assign(nw, { x: Number(a.x ?? 0), y: Number(a.y ?? 0), w: Number(a.w ?? 32), h: Number(a.h ?? 32) });
+      if (typeof a.widget === "string") nw.id = a.widget;
+      nw.frames = [blankFrame(nw.w, nw.h)];
+      pg.widgets.push(nw); wi = pg.widgets.length - 1;
+    }
+    const sp = pg.widgets[wi] as Extract<KitWidget, { type: "sprite" }>;
+    if (sp.type !== "sprite") throw new Error(`widget ${wi} is a ${sp.type}, not a sprite`);
+    if (typeof a.frame_ms === "number") sp.frame_ms = a.frame_ms;
+    let fi = a.frame === "new" ? sp.frames.length : Number(a.frame ?? 0);
+    if (fi >= sp.frames.length) { sp.frames.push(blankFrame(sp.w, sp.h)); fi = sp.frames.length - 1; }
+    p.setPage(pi);
+    const step = Math.max(0, Math.min(1000, Number(a.step_ms ?? 80)));
+    for (const op of (a.ops as Op[]) ?? []) {
+      const f = applyOp(decode(sp.frames[fi], sp.w, sp.h), sp.w, sp.h, op, sp.frames);
+      sp.frames[fi] = encode(f);
+      p.setDesign(structuredClone(d));
+      if (step) await new Promise((r) => setTimeout(r, step));
+    }
+    await settle();
+    return { widget: sp.id, index: wi, frame: fi, frames: sp.frames.length, size: [sp.w, sp.h], png: p.shot() };
+  },
   async check(_a, p) { const problems = p.problems(), error = p.error(); return { ok: !error && !problems.length, lines: [error ? `code error: ${error}` : "the lambda compiles and draws", ...problems] }; },
 };

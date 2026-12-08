@@ -161,7 +161,7 @@ A duplicated tab copies that code too, so both tabs would offer it: press Stop i
 
 ### DustBoy Kit screens from the agent (no pairing)
 
-The same MCP server has four `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code
+The same MCP server has five `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code
 (`studio/src/kit`) in Node, so the picture and the `oled.yaml` are the ones the Kit mode makes. They need
 Node 22.18+ or 23.6+ (TypeScript type stripping, `module.registerHooks`) and load only when called, so the
 NC28 tools keep working on Node 22. `kit_yaml out` writes only a file named `oled.yaml` or a `.yaml` that
@@ -171,12 +171,27 @@ already exists.
 |---|---|
 | `kit_templates` | the ready-made Kit screens (smiley face, traffic light, ...) |
 | `kit_design` | a template as design JSON, to edit |
-| `kit_preview` | a picture of a design or template, air `good` / `fair` / `bad` or a PM2.5 value, and any characters a font lacks |
+| `kit_preview` | a picture of a design or template, air `good` / `fair` / `bad` or a PM2.5 value, `time_ms` for a moment of the cycle, and any characters a font lacks |
 | `kit_yaml` | the `packages/oled.yaml`; with `out` it writes the file into a kit checkout |
+| `kit_wasm` | the design as a `.kit.wasm`, for a Kit with the screen engine (no flashing) |
 
-The Kit has no `.skin.wasm`: its screen is ESPHome code, so a new screen is a new firmware. After
-`kit_yaml`, flash `dbk.yaml` from the kit checkout (`esphome run dbk.yaml`, or Wi-Fi OTA with
-`esphome upload dbk.yaml --device <kit IP>`). `node tools/kit-tools-test.mjs` checks every template.
+Two ways to put a screen on a Kit:
+
+- **`.kit.wasm`, no flashing.** A Kit whose firmware has the screen engine (`kit_engine`, proposed for
+  esp32c3-pm25-monitor) takes the design as a file. Like the NC28's `.skin.wasm` it is a valid WebAssembly
+  module used only as a container: one data segment holds `DBKKIT01`, the JSON length and CRC-32, and the
+  design JSON. The Kit checks it, keeps it across reboots and draws it natively. Send it with **Send to Kit**
+  in the Kit editor (Chrome or Edge, Web Bluetooth; shift-click goes back to the built-in screen), or
+  `curl -X POST -H 'Content-Type: application/octet-stream' --data-binary @x.kit.wasm http://<kit>/kit`.
+- **`oled.yaml`, a new firmware.** After `kit_yaml`, flash `dbk.yaml` from the kit checkout
+  (`esphome run dbk.yaml`, or Wi-Fi OTA with `esphome upload dbk.yaml --device <kit IP>`).
+
+Pages play left to right, each for its time in 0.1 s steps (the strip under the screen; Play runs it in real
+time). A page with a "show when" plays only while that holds, so good air and bad air can have their own pages.
+The Sprite widget is 1-bit frames drawn pixel by pixel (onion skin, mirror, from an image) at its ms per frame;
+a design that moves faster than once a second redraws every 100 ms. A paired agent draws sprites live, op by op
+(`studio_call` action `sprite`: ellipse, circle, rect, line, poly, px, copy, shift, clear), so the person watches. `node tools/kit-tools-test.mjs` checks every
+template.
 
 ## How it works
 
