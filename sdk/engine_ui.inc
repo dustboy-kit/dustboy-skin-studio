@@ -139,8 +139,8 @@ void ui_update(const nc28_state_t *s, uint32_t changed) {
   if (near_page >= 0 && (changed & (1u << NC28_K_PEER))) {
     float v = s->num[NC28_K_PEER];
     int close = !isnan(v) && v >= 2;
-    if (close && !near_on) { near_on = 1; go_page(near_page); }
-    else if (!close && near_on) { near_on = 0; show_page(0); }
+    if (close && !near_on) { near_on = 1; near_scene = 1; go_page(near_page); }
+    else if (!close && near_on) { near_on = 0; near_scene = 0; show_page(0); }
   }
 }
 
@@ -193,7 +193,7 @@ void engine_reset(uint8_t *new_bundle) {
   bundle = new_bundle;
   err[0] = 0; crc_checked = 0; asset_n = 0; design_src = NULL; design_len = 0;
   root = -1; parsed = 0; jn_count = 0; js_len = 0;
-  bind_n = widget_n = page_n = 0; wake_page = -1; near_page = -1; near_on = 0; page_shown = 0;
+  bind_n = widget_n = page_n = 0; wake_page = -1; near_page = -1; near_on = 0; near_scene = 0; page_shown = 0;
   dw_card = dw_hi = dw_pm = NULL;
   memcpy(band_color, band_color0, sizeof(band_color));
   memcpy(band_lim, band_lim0, sizeof(band_lim));

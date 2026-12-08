@@ -93,6 +93,7 @@ static void go_page(int i) {
 static void on_click(lv_event_t *e) {
   int node = (int) (intptr_t) lv_event_get_user_data(e);
   const char *a = jstr(node, "on_click", "");
+  if (*a) near_scene = 0;   /* the person chose a page: the fusion scene is over even while the peer stays close */
   if (!strcmp(a, "settings")) skin_emit(NC28_ACT_SETTINGS);
   else if (!strcmp(a, "home")) show_page(0);
   else if (!strncmp(a, "page:", 5)) { int i = page_index(a + 5); if (i >= 0) go_page(i); }

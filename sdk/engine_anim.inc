@@ -4,7 +4,8 @@ typedef struct { lv_obj_t *o; int node; uint32_t deps; uint8_t is_text; uint8_t 
 BIG(bind_t, binds, W_MAX);
 static int bind_n, widget_n;
 static lv_obj_t *pages[PAGE_MAX];
-static int page_node[PAGE_MAX], page_n, wake_page = -1, near_page = -1, near_on;   /* near: show_on "near", the fusion page; near_on: its scene is playing */
+static int page_node[PAGE_MAX], page_n, wake_page = -1, near_page = -1, near_on, near_scene;   /* near: show_on "near", the fusion page; near_on: the peer is close;
+                                                                                   near_scene: the near page or its "next" chain is on screen (a tap ends it) */
 static lv_timer_t *page_timer;
 
 static lv_align_t align_of(const char *a) {
