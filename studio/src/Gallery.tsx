@@ -211,7 +211,10 @@ export default function Gallery() {
       if (a.board === "kit") { const t = KIT_TEMPLATES.find((x) => x.id === name); if (!t) throw new Error(`kit name: ${KIT_TEMPLATES.map((x) => x.id).join(", ")}`); return { board: "kit", name, air: n.air, png: kitPng(t.make(), n.kitState, Number(a.page ?? 0)) }; }
       const u = n.thumbs[name]?.[Number(a.page ?? 0)] ?? null;
       if (!u) throw new Error(n.thumbs[name] ? "that page has no picture yet" : `nc28 name: ${n.list.map((x) => x.name).join(", ")} (pictures appear as the gallery draws them)`);
-      return { board: "nc28", name, air: n.air, png: u.startsWith("data:") ? u : null, url: u.startsWith("data:") ? undefined : u };
+      if (u.startsWith("data:")) return { board: "nc28", name, air: n.air, png: u };
+      const b = await (await fetch(u)).blob();   // a blob: or file URL: hand the agent the picture itself
+      const png = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
+      return { board: "nc28", name, air: n.air, png };
     },
   }), []);
   const link = usePeerLink(null as unknown as Port, () => {}, actions as never, "dustboy-skin-studio-gallery");

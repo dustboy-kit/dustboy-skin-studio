@@ -12,7 +12,6 @@ import { hostname } from 'node:os';
 import { answer, normCode, Peer } from '../studio/src/lib/peer.js';
 import { boardDirect, DIRECT } from './nc28-board.mjs';
 import { rtc } from './peer-rtc.mjs';
-import { kitTool } from './kit-tools.mjs';
 
 const VERSION = '1.1.0';
 const NAME = (process.env.NC28_PEER_NAME || hostname()).replace(/\.local$/, '');
@@ -148,7 +147,7 @@ async function runTool(name, a) {
   }
   const t = BY_NAME.get(name);
   if (!t) throw new Error(`unknown tool ${name}`);
-  if (t[1] === 'kit') return withPicture(await kitTool(name, a).then((r) => (r.png ? { ...r, png: `data:image/png;base64,${r.png.toString('base64')}` } : r)));
+  if (t[1] === 'kit') return withPicture(await (await import('./kit-tools.mjs')).kitTool(name, a).then((r) => (r.png ? { ...r, png: `data:image/png;base64,${r.png.toString('base64')}` } : r)));
   if (DIRECT.has(name)) {   // this machine first (works with the Studio on https too), else the page
     const addr = (await toPage('board_get', {}, 10000))?.board;
     const r = await boardDirect(name, addr, async () => {

@@ -1,10 +1,12 @@
 // kit-tools: the DustBoy Kit (128x32 one-colour OLED) side of the Studio for an AI agent, with no page and no
 // pairing. It runs the Studio's own Kit code (studio/src/kit: templates, the ESPHome code generator, the preview
 // engine baked from a real ESPHome build) in Node, so the picture and the oled.yaml are the ones the Studio makes.
-// Used by nc28-peer.mjs (kit_* tools). Needs Node 23.6+ (TypeScript type stripping, module.registerHooks).
-import { registerHooks } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { deflateSync, crc32 } from 'node:zlib';
+// Used by nc28-peer.mjs (kit_* tools, imported only when one is called). Needs a Node with TypeScript type
+// stripping on by default and module.registerHooks: 22.18+ or 23.6+. Checked by feature, with a clear message.
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename } from 'node:path';
+import * as zlib from 'node:zlib';
+import * as nodeModule from 'node:module';
 
 const KIT = new URL('../studio/src/kit/', import.meta.url);
 let kit = null;
@@ -12,7 +14,7 @@ let kit = null;
 // The Kit code is written for Vite: extensionless imports and `?raw` text imports. Teach Node both, for files
 // under studio/src/kit only.
 function hooks() {
-  registerHooks({
+  nodeModule.registerHooks({
     resolve(spec, ctx, next) {
       if (!ctx.parentURL?.startsWith(KIT.href)) return next(spec, ctx);
       if (spec.endsWith('?raw')) return { url: new URL(spec, ctx.parentURL).href, shortCircuit: true };
@@ -29,8 +31,8 @@ function hooks() {
 
 async function load() {
   if (kit) return kit;
-  const [maj, min] = process.versions.node.split('.').map(Number);
-  if (maj < 23 || (maj === 23 && min < 6)) throw new Error(`the kit tools need Node 23.6 or newer; this is Node ${process.version}`);
+  if (typeof nodeModule.registerHooks !== 'function' || !process.features?.typescript || typeof zlib.crc32 !== 'function')
+    throw new Error(`the kit tools need Node 22.18+ or 23.6+ (TypeScript type stripping, module.registerHooks); this is Node ${process.version}. The NC28 tools still work.`);
   hooks();
   const [model, templates, codegen, run] = await Promise.all(['model.ts', 'templates.ts', 'codegen.ts', 'run.ts'].map((f) => import(new URL(f, KIT).href)));
   kit = { ...model, ...templates, ...codegen, ...run };
@@ -58,11 +60,11 @@ function png(px, w, h, k) {
   }
   const chunk = (type, data) => {
     const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
-    const td = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(crc32(td));
+    const td = Buffer.concat([Buffer.from(type), data]), crc = Buffer.alloc(4); crc.writeUInt32BE(zlib.crc32(td));
     return Buffer.concat([len, td, crc]);
   };
   const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(W, 0); ihdr.writeUInt32BE(H, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
 
 const AIR = { good: 12, fair: 38, bad: 112 };
@@ -76,7 +78,8 @@ export async function kitTool(name, a) {
     const yaml = k.kitPackageYaml(d), problems = k.glyphProblems(d, k.GLYPHS);
     if (a.out) {
       const out = String(a.out);
-      if (!/\.ya?ml$/.test(out)) throw new Error('out: a path ending in .yaml (e.g. <kit checkout>/packages/oled.yaml)');
+      if (basename(out) !== 'oled.yaml' && !existsSync(out)) throw new Error('out: a file named oled.yaml (e.g. <kit checkout>/packages/oled.yaml), or a .yaml file that already exists');
+      if (!/\.ya?ml$/.test(out)) throw new Error('out: a .yaml file');
       writeFileSync(out, yaml);
       return { wrote: out, bytes: yaml.length, problems, next: 'esphome run dbk.yaml (USB), or esphome upload dbk.yaml --device <kit IP> (Wi-Fi OTA)' };
     }

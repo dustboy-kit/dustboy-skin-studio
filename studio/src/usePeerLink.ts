@@ -93,7 +93,12 @@ export function usePeerLink(port: Port, log: (s: string) => void, actions: Recor
     if (name === "read") { const since = typeof a.since === "number" ? a.since : 0; return { you: seat.name, here: here(), msgs: chatLog.current.filter((m) => m.seq > since).slice(-40) }; }
     if (name === "who") return { you: seat.name, here: here() };
     if (name === "where") return { ...VIEW(), app: appName, actions: ["say", "read", "who", "where", "navigate", ...Object.keys(actions)] };
-    if (name === "navigate") { logRef.current(`AI ${seat.name}: navigate ${JSON.stringify(a)}`); return navigate(a); }
+    if (name === "navigate") {
+      const label = `going to ${String(a.to ?? "?")}${a.start ? ` (${String(a.start)})` : ""}`, k = ++n.current.act;
+      logRef.current(`AI ${seat.name}: navigate ${JSON.stringify(a)}`);
+      setFeed((f) => [{ seq: k, agent: seat.name, color: seat.color, label, state: "done" as State, at: Date.now(), tool: name }, ...f].slice(0, 300));   // the audit log
+      return navigate(a);
+    }
     const fn = actions[name];
     if (!fn) throw new Error(`no action "${name}" in the ${VIEW().view} view (there are say, read, who, where, navigate, ${Object.keys(actions).join(", ")}); navigate to another view for the rest`);
     const line = summary(name, a);

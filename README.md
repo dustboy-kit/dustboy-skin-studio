@@ -139,6 +139,7 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 
 Every view has **Pair AI**: the Gallery, the NC28 editor and the Kit editor. The pairing code is kept for the
 browser tab, so when the page moves to another view the agents join again by themselves (about 1 s).
+A duplicated tab copies that code too, so both tabs would offer it: press Stop in one of them.
 
 | Tool | What it does |
 |---|---|
@@ -150,8 +151,10 @@ browser tab, so when the page moves to another view the agents join again by the
 ### DustBoy Kit screens from the agent (no pairing)
 
 The same MCP server has four `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code
-(`studio/src/kit`) in Node, so the picture and the `oled.yaml` are the ones the Kit mode makes. Node 23.6
-or newer (TypeScript type stripping).
+(`studio/src/kit`) in Node, so the picture and the `oled.yaml` are the ones the Kit mode makes. They need
+Node 22.18+ or 23.6+ (TypeScript type stripping, `module.registerHooks`) and load only when called, so the
+NC28 tools keep working on Node 22. `kit_yaml out` writes only a file named `oled.yaml` or a `.yaml` that
+already exists.
 
 | Tool | What it does |
 |---|---|
