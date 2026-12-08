@@ -7,6 +7,10 @@ import { KIT_H, KIT_W, SRC_LABEL, WHEN_LABEL, makeWidget, type Align, type KitDe
 import { KIT_TEMPLATES, starterKit } from "./templates";
 import { segGeom, glyphProblems, kitLambda, kitPackageYaml, pageStarts } from "./codegen";
 import { ENGINE_SELFTEST, FONTS, GLYPHS, OLED, compile, renderKit, type KitState } from "./run";
+import { KIT_ACTIONS, type KitPort } from "./kitActions";
+import { usePeerLink } from "../usePeerLink";
+import PairPanel from "../PairPanel";
+import type { Port } from "../lib/aiActions";
 
 const SCALE = 6;
 const STORE = "dustboy.kit.design";
@@ -123,6 +127,24 @@ export default function KitStudio() {
     ctx.putImageData(img, 0, 0);
   }, [run, st, design, pi]);
 
+  // the AI link: the same room and code as the other views; the agent works on this view's own state
+  const now = useRef({ design, pi, st, yaml, problems, err: run.err }); now.current = { design, pi, st, yaml, problems, err: run.err };
+  const port = useMemo<KitPort>(() => ({
+    design: () => now.current.design, setDesign: (d, name) => { setDesign(d); if (name) setBase(d, name); setSel(null); },
+    page: () => Math.min(now.current.pi, now.current.design.pages.length - 1), setPage: (i) => { setPi(i); setSel(null); },
+    state: () => now.current.st, setState: (p) => setSt((s) => ({ ...s, ...p })),
+    shot: () => {
+      const c = canvas.current; if (!c) return null;
+      const k = 4, o = document.createElement("canvas"); o.width = KIT_W * k; o.height = KIT_H * k;
+      const x = o.getContext("2d")!; x.imageSmoothingEnabled = false; x.drawImage(c, 0, 0, o.width, o.height);
+      return o.toDataURL("image/png");
+    },
+    yaml: () => now.current.yaml, problems: () => now.current.problems, error: () => now.current.err,
+  }), []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const link = usePeerLink(port as unknown as Port, () => {}, KIT_ACTIONS as never, "dustboy-kit-studio");
+  const [pairOpen, setPairOpen] = useState(false);
+  useEffect(() => { if (link.agent) setPairOpen(false); }, [link.agent]);
+
   const edit = (fn: (d: KitDesign) => void) => setDesign((d) => { const n = structuredClone(d); fn(n); return n; });
   const setW = (i: number, patch: Partial<KitWidget>) => edit((d) => { Object.assign(d.pages[pi].widgets[i], patch); });
   const w = sel != null ? page.widgets[sel] : null;
@@ -171,6 +193,7 @@ export default function KitStudio() {
 
   return (
     <div className="grid h-full grid-rows-[48px_1fr_22px]">
+      <PairPanel open={pairOpen} onClose={() => setPairOpen(false)} link={link} />
       <header className="flex items-center gap-3 border-b border-line bg-panel px-3">
         <GalleryButton />
         <ResetButton dirty={JSON.stringify(design) !== base.json} name={base.name}
@@ -182,6 +205,7 @@ export default function KitStudio() {
           {run.err ? `code error: ${run.err}` : problems.length ? `${problems.length} glyph warning${problems.length > 1 ? "s" : ""}` : `preview = firmware code · engine ${ENGINE_SELFTEST.pass}/${ENGINE_SELFTEST.total}`}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-2">
+          <Btn onClick={() => setPairOpen(true)} title="Let an AI agent (Claude Code, Codex, any MCP client) work on this screen while you watch">{link.code ? `AI · ${link.agents.length} paired` : "Pair AI"}</Btn>
           <label className="inline-flex h-7 cursor-pointer items-center rounded-md border border-line bg-raise px-2.5 hover:border-line-strong">Open
             <input type="file" className="hidden" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if (f) openFile(f); e.target.value = ""; }} />
           </label>

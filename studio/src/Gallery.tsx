@@ -9,6 +9,18 @@ import { KIT_TEMPLATES } from "./kit/templates";
 import { kitLambda, pageStarts } from "./kit/codegen";
 import { compile, renderKit, type KitState } from "./kit/run";
 import { bundleOf, frameURL, engineModule } from "./lib/thumbs";
+import { usePeerLink } from "./usePeerLink";
+import PairPanel from "./PairPanel";
+import type { Port } from "./lib/aiActions";
+
+/** a Kit template drawn as a PNG (4x), for an agent's screenshot */
+function kitPng(d: KitDesign, st: KitState, page = 0): string {
+  const { starts, total } = pageStarts(d), px = renderKit(compile(kitLambda(d), st.device), st, starts[page] ?? 0, total);
+  const k = 4, c = document.createElement("canvas"); c.width = KIT_W * k; c.height = KIT_H * k;
+  const x = c.getContext("2d")!;
+  for (let i = 0; i < px.length; i++) { x.fillStyle = px[i] ? "rgb(190,232,255)" : "rgb(8,12,18)"; x.fillRect((i % KIT_W) * k, Math.floor(i / KIT_W) * k, k, k); }
+  return c.toDataURL("image/png");
+}
 
 const ROOT = new URL("../../", location.href);
 type Entry = { name: string; title: string; desc: string; tags: string[]; pages: number };
@@ -185,8 +197,30 @@ export default function Gallery() {
   }, []);
   const kitState = useMemo<KitState>(() => { const c = nowClock(); return { ...BASE_KIT, hh: c.hh, mm: c.mm, ...AIR.find((a) => a.id === air)!.kit }; }, [air]);
 
+  // the AI link (same room and code as the Studio views): look at the gallery, change the air, open a design
+  const now = useRef({ list, air, kitState, thumbs }); now.current = { list, air, kitState, thumbs };
+  const actions = useMemo(() => ({
+    async view() {
+      const n = now.current;
+      return { air: n.air, airs: AIR.map((a) => a.id), nc28: n.list.map(({ name, title, desc, pages }) => ({ name, title, desc, pages })),
+        kit: KIT_TEMPLATES.map(({ id, label, desc, tags }) => ({ name: id, title: label, desc, tags })), next: "open {board, name} to start from one (navigate), screenshot {board, name} to look" };
+    },
+    async sim(a: Record<string, unknown>) { const v = String(a.air ?? a.preset ?? ""); if (!AIR.some((x) => x.id === v)) throw new Error(`air: ${AIR.map((x) => x.id).join(", ")}`); setAir(v as Air); return { air: v }; },
+    async screenshot(a: Record<string, unknown>) {
+      const n = now.current, name = String(a.name ?? "");
+      if (a.board === "kit") { const t = KIT_TEMPLATES.find((x) => x.id === name); if (!t) throw new Error(`kit name: ${KIT_TEMPLATES.map((x) => x.id).join(", ")}`); return { board: "kit", name, air: n.air, png: kitPng(t.make(), n.kitState, Number(a.page ?? 0)) }; }
+      const u = n.thumbs[name]?.[Number(a.page ?? 0)] ?? null;
+      if (!u) throw new Error(n.thumbs[name] ? "that page has no picture yet" : `nc28 name: ${n.list.map((x) => x.name).join(", ")} (pictures appear as the gallery draws them)`);
+      return { board: "nc28", name, air: n.air, png: u.startsWith("data:") ? u : null, url: u.startsWith("data:") ? undefined : u };
+    },
+  }), []);
+  const link = usePeerLink(null as unknown as Port, () => {}, actions as never, "dustboy-skin-studio-gallery");
+  const [pairOpen, setPairOpen] = useState(false);
+  useEffect(() => { if (link.agent) setPairOpen(false); }, [link.agent]);
+
   return (
     <div className="min-h-full">
+      <PairPanel open={pairOpen} onClose={() => setPairOpen(false)} link={link} />
       <header className="sticky top-0 z-10 border-b border-line bg-panel/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
           <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
@@ -197,6 +231,7 @@ export default function Gallery() {
               {AIR.map((a) => <button key={a.id} role="radio" aria-checked={air === a.id} onClick={() => setAir(a.id)}
                 className={`h-6 rounded px-2.5 text-[12px] ${air === a.id ? "bg-raise text-ink ring-1 ring-line-strong" : "text-mute hover:text-ink"}`}>{a.label}</button>)}
             </div>
+            <button onClick={() => setPairOpen(true)} className="ml-2 inline-flex h-7 items-center rounded-md border border-line bg-raise px-3 text-[12px] hover:border-line-strong">{link.code ? `AI · ${link.agents.length} paired` : "Pair AI"}</button>
             <a href="?" className="ml-2 inline-flex h-7 items-center rounded-md border border-line bg-raise px-3 text-[12px] hover:border-line-strong">Open the Studio</a>
           </div>
         </div>

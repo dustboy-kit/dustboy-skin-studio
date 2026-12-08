@@ -135,6 +135,18 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
   ways and a 200 KB result in pieces.
 
+### The link follows you across the Studio
+
+Every view has **Pair AI**: the Gallery, the NC28 editor and the Kit editor. The pairing code is kept for the
+browser tab, so when the page moves to another view the agents join again by themselves (about 1 s).
+
+| Tool | What it does |
+|---|---|
+| `studio_where` | which view is open (`gallery`, `nc28`, `kit`), its address, and the actions it takes |
+| `studio_navigate` | go to `gallery`, `nc28` or `kit` (`start`: a ready-made design to open); returns the new view |
+| `design_view` / `design_screenshot` / `design_get` / `design_set` / `start_from` / `page_goto` / `sim_set` | the same tools in every view: in the Kit editor they work on the Kit design (picture = the OLED at 4×); in the Gallery `design_view` lists both boards' designs and `design_screenshot {board, name}` draws a card |
+| `kit_live_yaml` | the `oled.yaml` of the design open in the Kit editor |
+
 ### DustBoy Kit screens from the agent (no pairing)
 
 The same MCP server has four `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code

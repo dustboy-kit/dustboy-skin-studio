@@ -14,7 +14,7 @@ export type Link = {
   code: string | null; status: string; relay: string; acts: string[];
   agents: Agent[]; agent: string | null;            // agent: the first one (the top bar's "AI paired")
   focus: Focus[]; feed: FeedItem[]; chat: ChatMsg[];
-  say: (text: string) => void; start: () => void; stop: () => void;
+  say: (text: string) => void; start: (keep?: string) => void; stop: () => void;
 };
 type Seat = Agent & { peer: Peer };
 
@@ -31,7 +31,27 @@ function summary(name: string, a: Record<string, unknown>): string {
   return `${name} ${s === "{}" ? "" : s.length > 110 ? `${s.slice(0, 110)}…` : s}`.trim();
 }
 
-export function usePeerLink(port: Port, log: (s: string) => void): Link {
+// The pairing code lives in sessionStorage for this tab, so moving between the Gallery, the NC28 and the Kit
+// views (each a page load) keeps the agents: the page offers the same code again and they rejoin.
+const PAIR = "nc28.pair.code";
+type AnyAction = (a: Record<string, unknown>, p: never) => Promise<unknown>;
+export const VIEW = (): { view: "gallery" | "nc28" | "kit"; url: string } => {
+  const q = new URLSearchParams(location.search);
+  return { view: q.get("view") === "gallery" ? "gallery" : (q.get("board") ?? localStorage.getItem("dustboy.board")) === "kit" ? "kit" : "nc28", url: location.pathname + location.search };
+};
+/** go to another view of the Studio (a page load; the link comes back with the same code) */
+function navigate(a: Record<string, unknown>) {
+  const to = String(a.to ?? ""), u = new URL(location.href);
+  for (const k of ["view", "board", "start"]) u.searchParams.delete(k);
+  if (to === "gallery") u.searchParams.set("view", "gallery");
+  else if (to === "nc28" || to === "kit") { u.searchParams.set("board", to); localStorage.setItem("dustboy.board", to); if (typeof a.start === "string" && a.start) u.searchParams.set("start", a.start); }
+  else throw new Error('to: "gallery", "nc28" or "kit" (start: a ready-made design to open there)');
+  setTimeout(() => { location.href = u.toString(); }, 250);   // answer first, then leave
+  return { going: u.pathname + u.search, note: "the page reloads; the link comes back with the same code" };
+}
+
+/** port + actions: the view's own state and what an agent may do there (NC28 by default) */
+export function usePeerLink(port: Port, log: (s: string) => void, actions: Record<string, AnyAction> = ACTIONS as unknown as Record<string, AnyAction>, appName = "nc28-skin-studio"): Link {
   const [code, setCode] = useState<string | null>(null);
   const [status, setStatus] = useState("");
   const [agents, setAgents] = useState<Agent[]>([]);
@@ -72,27 +92,31 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
     if (name === "say") { const m = post(seat.name, seat.color, String(a.text ?? ""), seat.id); logRef.current(`${seat.name}: ${m.text}`); return { seq: m.seq }; }
     if (name === "read") { const since = typeof a.since === "number" ? a.since : 0; return { you: seat.name, here: here(), msgs: chatLog.current.filter((m) => m.seq > since).slice(-40) }; }
     if (name === "who") return { you: seat.name, here: here() };
-    const fn = ACTIONS[name];
-    if (!fn) throw new Error(`no action "${name}" (there are say, read, who, ${Object.keys(ACTIONS).join(", ")})`);
+    if (name === "where") return { ...VIEW(), app: appName, actions: ["say", "read", "who", "where", "navigate", ...Object.keys(actions)] };
+    if (name === "navigate") { logRef.current(`AI ${seat.name}: navigate ${JSON.stringify(a)}`); return navigate(a); }
+    const fn = actions[name];
+    if (!fn) throw new Error(`no action "${name}" in the ${VIEW().view} view (there are say, read, who, where, navigate, ${Object.keys(actions).join(", ")}); navigate to another view for the rest`);
     const line = summary(name, a);
     setActs((l) => [`${new Date().toLocaleTimeString()}  ${seat.name}: ${line}`, ...l].slice(0, 40));
     logRef.current(`AI ${seat.name}: ${line}`);
     const k = ++n.current.act, t0 = performance.now(), label = aiLabel(name, a);
-    setAgentFocus(seat.name, { seq: k, agent: seat.name, color: seat.color, paths: aiTargets(name, a, port), label, state: "working" });
+    let targets: ReturnType<typeof aiTargets> = [];
+    try { if (actions === (ACTIONS as unknown)) targets = aiTargets(name, a, port); } catch { /* not an NC28 design */ }
+    setAgentFocus(seat.name, { seq: k, agent: seat.name, color: seat.color, paths: targets, label, state: "working" });
     setFeed((f) => [{ seq: k, agent: seat.name, color: seat.color, label, state: "working" as State, at: Date.now(), tool: name }, ...f].slice(0, 300));   // the audit log
     const end = (state: State, paths: ReturnType<typeof pathsIn>) => {
       const cur = focusNow.current[seat.name];
       if (cur && cur.seq === k) setAgentFocus(seat.name, { ...cur, state, paths: paths.length ? paths : cur.paths });
       setFeed((f) => f.map((x) => (x.seq === k ? { ...x, state, ms: Math.round(performance.now() - t0) } : x)));
     };
-    try { const r = await fn(a, port); end(isObj(r) && r.ok === false ? "error" : "done", pathsIn(r)); return r; }
+    try { const r = await fn(a, port as never); end(isObj(r) && r.ok === false ? "error" : "done", pathsIn(r)); return r; }
     catch (e) { end("error", []); throw e; }
   };
 
   const seat = (peer: Peer) => {
     const id = ++n.current.seat, s: Seat = { id, name: `agent ${id}`, color: colorFor(id), peer };
     seats.current.set(id, s); publish();
-    peer.handle("hello", () => ({ app: "nc28-skin-studio", design: port.design()?.name ?? null, you: s.name, here: here() }));
+    peer.handle("hello", () => { let design: string | null = null; try { design = (port?.design?.() as { name?: string } | null)?.name ?? null; } catch { /* none */ } return { app: appName, ...VIEW(), design, you: s.name, here: here() }; });
     peer.handle("action", (args) => act(s, args));
     peer.call("hello", {}).then((i) => {
       const taken = [...seats.current.values()].filter((x) => x.id !== id).map((x) => x.name);
@@ -130,16 +154,22 @@ export function usePeerLink(port: Port, log: (s: string) => void): Link {
   const stop = () => {
     run.current?.ctl.abort(); run.current = null;
     for (const s of [...seats.current.values()]) s.peer.close();
+    sessionStorage.removeItem(PAIR);
     seats.current.clear(); publish(); setCode(null); setStatus(""); focusNow.current = {}; setFocus({});
   };
-  const start = () => {
+  const start = (keep?: string) => {
     stop();
-    const c = makeCode(), ctl = new AbortController();
+    const c = keep ?? makeCode(), ctl = new AbortController();
+    sessionStorage.setItem(PAIR, c);
     run.current = { ctl };
     chatLog.current = []; setChat([]); setCode(c); setActs([]); setFeed([]);
     serve(c, ctl);
   };
   const say = (text: string) => { if (text.trim()) post(YOU.name, YOU.color, text.trim()); };
-  useEffect(() => () => { run.current?.ctl.abort(); for (const s of seats.current.values()) s.peer.close(); }, []);
+  useEffect(() => {
+    const c = sessionStorage.getItem(PAIR);   // came here from another view while paired: open the room again
+    if (c && !run.current) start(c);
+    return () => { run.current?.ctl.abort(); run.current = null; for (const s of seats.current.values()) s.peer.close(); seats.current.clear(); };
+  }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return { code, status, relay, acts, agents, agent: agents[0]?.name ?? null, focus: Object.values(focus), feed, chat, say, start, stop };
 }
