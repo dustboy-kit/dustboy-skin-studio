@@ -1,7 +1,8 @@
 // DustBoy Kit: glyph checks and the ESPHome code generator (one C++ display lambda; run.ts previews the same text).
 import FONTS_YAML from "./vendor/fonts.yaml?raw";
 import BASE_YAML from "./vendor/oled-base.yaml?raw";
-import { KIT_H, KIT_W, SRC_CPP, WHEN_CPP, type Align, type KitDesign, type KitWidget } from "./model";
+import { KIT_H, KIT_W, SRC_CPP, WHEN_CPP, pageMs, type Align, type KitDesign, type KitPage, type KitWidget } from "./model";
+import { runs } from "./sprite";
 
 // ---- glyph coverage: a character outside a font is a hollow box on the OLED, with no error
 export type GlyphSets = Record<string, Set<string>>;
@@ -169,7 +170,29 @@ function widgetCpp(w: KitWidget): string[] {
     case "mqtt":
       return [`if (id(mqtt_connected)) it.filled_circle(${int(w.x)}, ${int(w.y)}, 3); else it.circle(${int(w.x)}, ${int(w.y)}, 3);`];
     case "status": return STATUS_CPP.split("\n");
+    case "sprite": return spriteCpp(w);
   }
+}
+
+// A sprite: one block per frame, each lit run of pixels one filled_rectangle (no arrays: the preview runs this too).
+function spriteCpp(w: Extract<KitWidget, { type: "sprite" }>): string[] {
+  const sw = int(w.w, 1, 128), sh = int(w.h, 1, 32), x = int(w.x), y = int(w.y), n = Math.max(1, Math.min(16, w.frames.length));
+  const ms = int(w.frame_ms, 50, 60000);
+  const L = ["{"];
+  if (n > 1) L.push(`  const uint32_t fr = ((millis() - millis() % ${ms}UL) / ${ms}UL) % ${n}UL;`);
+  w.frames.slice(0, n).forEach((f, k) => {
+    const r = runs(f, sw, sh);
+    if (!r.length) return;
+    L.push(n > 1 ? `  if (fr == ${k}) {` : "  {");
+    for (const [rx, ry, len] of r) L.push(`    it.filled_rectangle(${x + rx}, ${y + ry}, ${len}, 1);`);
+    L.push("  }");
+  });
+  L.push("}");
+  return L;
+}
+/** True when the design moves faster than once a second: the display then redraws every 100 ms. */
+export function needsFast(d: KitDesign): boolean {
+  return d.pages.some((p) => pageMs(p) % 1000 !== 0 || p.widgets.some((w) => w.type === "sprite" && w.frames.length > 1));
 }
 
 const ind = (lines: string[], s: string) => lines.map((l) => (l ? s + l : l));
@@ -198,14 +221,14 @@ export function kitLambda(d: KitDesign): string {
     "const float pm25_now = id(pms_pm25).state;",
     "const int band = pm25_now <= ${good_limit} ? 0 : (pm25_now <= ${fair_limit} ? 1 : 2);",
   );
-  const pages = d.pages.length ? d.pages : [{ id: "p", title: "", seconds: 5, widgets: [] }];
-  const secs = pages.map((p) => int(p.seconds, 1, 600));
-  const total = secs.reduce((a, b) => a + b, 0);
-  if (pages.length > 1) {
-    L.push(`const uint32_t up_s = (millis() - millis() % 1000UL) / 1000UL;`, `const uint32_t cycle = up_s % ${total}UL;`, "int page = 0;");
-    let acc = 0;
-    for (let i = 1; i < pages.length; i++) { acc += secs[i - 1]; L.push(`if (cycle >= ${acc}) page = ${i};`); }
-  } else L.push("const int page = 0;");
+  const pages: KitPage[] = d.pages.length ? d.pages : [{ id: "p", title: "", seconds: 5, widgets: [] }];
+  // Pages take turns for their ms; a page whose "when" does not hold is left out of the turn.
+  L.push("const uint32_t t_ms = millis();");
+  pages.forEach((p, i) => L.push(`const bool ok${i} = ${WHEN_CPP[p.when ?? "always"] || "true"};`));
+  L.push(`const uint32_t total = ${pages.map((p, i) => `(ok${i} ? ${pageMs(p)}UL : 0UL)`).join(" + ")};`, "int page = -1;", "if (total > 0) {",
+    "  const uint32_t cyc = t_ms % total;", "  uint32_t acc = 0;");
+  pages.forEach((p, i) => L.push(`  if (ok${i}) { if (cyc >= acc) page = ${i}; acc += ${pageMs(p)}UL; }`));
+  L.push("}");
   pages.forEach((p, i) => {
     L.push(`if (page == ${i}) {  // ${p.title.replace(/[\r\n]/g, " ")}`);
     for (const w of p.widgets) {
@@ -220,13 +243,15 @@ export function kitLambda(d: KitDesign): string {
   return L.join("\n");
 }
 
-/** Start second of each page inside the cycle (the preview uses it to show one page). */
-export function pageStarts(d: KitDesign): { starts: number[]; total: number } {
-  const secs = d.pages.map((p) => int(p.seconds, 1, 600));
-  const starts: number[] = [];
+/** Where each page starts in the cycle (seconds, may be fractional) for a state; a page left out by
+ *  its "when" starts at 0. The preview uses it to show one page. */
+export function pageStarts(d: KitDesign, s?: { pm25?: number; wifi?: boolean }): { starts: number[]; total: number; on: boolean[] } {
+  const pm = s?.pm25 ?? 12, wifi = s?.wifi ?? true, band = pm <= 25 ? 0 : pm <= 50 ? 1 : 2;
+  const ok = (p: KitPage) => { const w = p.when ?? "always"; return w === "always" || (w === "good" && band === 0) || (w === "fair" && band === 1) || (w === "bad" && band === 2) || (w === "wifi" && wifi) || (w === "nowifi" && !wifi); };
+  const starts: number[] = [], on: boolean[] = [];
   let acc = 0;
-  for (const s of secs) { starts.push(acc); acc += s; }
-  return { starts, total: Math.max(1, acc) };
+  for (const p of d.pages) { const o = ok(p); on.push(o); starts.push(o ? acc / 1000 : 0); if (o) acc += pageMs(p); }
+  return { starts, total: Math.max(0.1, acc / 1000), on };
 }
 
 /** A drop-in replacement for packages/oled.yaml in dustboy-kit/esp32c3-pm25-monitor. */
@@ -247,7 +272,7 @@ export function kitPackageYaml(d: KitDesign): string {
     "    i2c_id: oled_bus",
     "    model: SSD1306 128x32",
     "    address: 0x3C",
-    "    update_interval: 1s",
+    `    update_interval: ${needsFast(d) ? "100ms" : "1s"}`,
     "    lambda: |-",
     lambda,
     "",
