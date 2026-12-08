@@ -52,3 +52,37 @@ export async function fromImage(file: Blob, w: number, h: number, threshold = 12
   for (let i = 0; i < w * h; i++) if (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11 >= threshold) setPx(f, w, i % w, (i / w) | 0, true);
   return encode(f);
 }
+
+// ---- drawing ops for agents (Kit view action "sprite"): each op paints into one frame
+export type Op = (string | number | boolean)[];
+export function applyOp(f: Uint8Array, w: number, h: number, op: Op, frames?: string[]): Uint8Array {
+  const [k, ...a] = op, n = a.map((v) => (typeof v === "number" ? Math.round(v) : v));
+  const put = (x: number, y: number, on: boolean) => { if (x >= 0 && y >= 0 && x < w && y < h) setPx(f, w, x, y, on); };
+  const on = (i: number) => n[i] === undefined ? true : !!n[i];
+  const line = (x0: number, y0: number, x1: number, y1: number, v: boolean) => {
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let e = dx + dy;
+    for (;;) { put(x0, y0, v); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+  };
+  const ellipse = (cx: number, cy: number, rx: number, ry: number, fill: boolean, v: boolean) => {
+    for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) {
+      const d = (x * x) / ((rx + 0.5) ** 2) + (y * y) / ((ry + 0.5) ** 2);
+      const dIn = (x * x) / (Math.max(0.5, rx - 0.5) ** 2) + (y * y) / (Math.max(0.5, ry - 0.5) ** 2);
+      if (d <= 1 && (fill || dIn > 1)) put(cx + x, cy + y, v);
+    }
+  };
+  const N = n as number[];
+  switch (k) {
+    case "clear": f.fill(0); break;
+    case "px": put(N[0], N[1], on(2)); break;
+    case "line": line(N[0], N[1], N[2], N[3], on(4)); break;
+    case "poly": for (let i = 0; i + 3 < N.length; i += 2) line(N[i], N[i + 1], N[i + 2], N[i + 3], true); break;
+    case "rect": for (let y = N[1]; y < N[1] + N[3]; y++) for (let x = N[0]; x < N[0] + N[2]; x++) if (n[4] || y === N[1] || y === N[1] + N[3] - 1 || x === N[0] || x === N[0] + N[2] - 1) put(x, y, on(5)); break;
+    case "circle": ellipse(N[0], N[1], N[2], N[2], !!n[3], on(4)); break;
+    case "ellipse": ellipse(N[0], N[1], N[2], N[3], !!n[4], on(5)); break;
+    case "copy": if (frames && frames[N[0]]) f.set(decode(frames[N[0]], w, h)); break;
+    case "shift": { const s = f.slice(); f.fill(0); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (getPx(s, w, x, y)) put(x + N[0], y + N[1], true); break; }
+    default: throw new Error(`op ${String(k)}: one of clear, px, line, poly, rect, circle, ellipse, copy, shift`);
+  }
+  return f;
+}

@@ -189,7 +189,8 @@ Two ways to put a screen on a Kit:
 Pages play left to right, each for its time in 0.1 s steps (the strip under the screen; Play runs it in real
 time). A page with a "show when" plays only while that holds, so good air and bad air can have their own pages.
 The Sprite widget is 1-bit frames drawn pixel by pixel (onion skin, mirror, from an image) at its ms per frame;
-a design that moves faster than once a second redraws every 100 ms. `node tools/kit-tools-test.mjs` checks every
+a design that moves faster than once a second redraws every 100 ms. A paired agent draws sprites live, op by op
+(`studio_call` action `sprite`: ellipse, circle, rect, line, poly, px, copy, shift, clear), so the person watches. `node tools/kit-tools-test.mjs` checks every
 template.
 
 ## How it works
