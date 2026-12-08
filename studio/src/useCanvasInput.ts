@@ -8,7 +8,7 @@ import { flatten, getW, W, H, type Path } from "./lib/designTree";
 export type Rect = { path: Path; x1: number; y1: number; x2: number; y2: number };
 
 export function useCanvasInput(s: {
-  design: Design | null; geom: number[] | null; sel: Path | null; setSel: (p: Path | null) => void; mode: "select" | "touch";
+  design: Design | null; geom: number[] | null; sel: Path | null; setSel: (p: Path | null) => void; mode: "select" | "touch" | "pan";
   canvas: RefObject<HTMLCanvasElement | null>; host: RefObject<SkinHost>;
   update: (path: Path, patch: Record<string, unknown>) => void; removeSel: () => void; undo: () => void; redo: () => void;
 }) {
@@ -28,6 +28,7 @@ export function useCanvasInput(s: {
   const onDown = (e: React.PointerEvent) => {
     const p = toScreen(e);
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    if (mode === "pan") return;   // the Hand tool pans the view (usePan)
     if (mode === "touch") { host.current.touch(p.x, p.y, true); return; }
     // deepest (last in order) widget under the pointer
     const hit = [...rects].reverse().find((r) => p.x >= r.x1 && p.x <= r.x2 && p.y >= r.y1 && p.y <= r.y2);

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SimState } from "./lib/host";
 import { closeness, MAX_DIST, movePeer, PEER_DEFAULT, rssiAt } from "./lib/fusion";
 import TwinBoard from "./TwinBoard";
+import { fuseSound, humLevel, partSound, setSoundOn, soundOn, wake, zap } from "./lib/fusionSound";
 import type { Engine } from "./usePreview";
 
 const K = 80, OFF = 12;                                    // gap px = K * sqrt(metres) - OFF: near is roomy, far stays on screen
@@ -33,12 +34,36 @@ export default function FusionLink({ engine, bundle, sim, setSim, zoom }: {
   const [tick, setTick] = useState(0);
   const [burst, setBurst] = useState(0);
   const last = useRef(p.state);
+  const [sound, setSound] = useState(soundOn);
+  const anim = useRef(0);   // the auto transition running (requestAnimationFrame id)
   const gap = Math.round(gapOf(p.dist));
   const pct = p.on ? closeness(rssiAt(p.dist), p) : 0, fused = p.on && p.state === 2;
-  useEffect(() => { if (fused && last.current !== 2) setBurst(Date.now()); last.current = p.state; }, [p.state, fused]);
+  useEffect(() => {
+    if (fused && last.current !== 2) { setBurst(Date.now()); fuseSound(); }
+    if (!fused && last.current === 2 && p.on) partSound();
+    last.current = p.state;
+  }, [p.state, fused]);
+  useEffect(() => { humLevel(p.on && sound ? Math.max(1, pct) : 0); }, [pct, p.on, sound]);
+  useEffect(() => () => humLevel(0), []);
+  useEffect(() => { if (pct >= 45 && tick % 3 === 0) zap(pct / 100); }, [tick]);
   useEffect(() => { if (!p.on || pct < 45) return; const t = setInterval(() => setTick((k) => k + 1), 110); return () => clearInterval(t); }, [p.on, pct >= 45]);
 
   const move = (g: number) => setSim((s) => ({ ...s, peer: movePeer(s.peer ?? PEER_DEFAULT, { on: true, dist: distOf(Math.max(0, Math.min(MAX_GAP, g))) }) }));
+  /** glide B to a gap: Fuse winds up (a short pull back) then rushes in; Separate pops apart past the mark and settles */
+  const glide = (to: number, kind: "fuse" | "part") => {
+    cancelAnimationFrame(anim.current); wake();
+    const g0 = gap, t0 = performance.now(), dur = kind === "fuse" ? 1500 : 900;
+    const path = (t: number) => kind === "fuse"
+      ? (t < 0.25 ? g0 + 26 * Math.sin((t / 0.25) * Math.PI / 2) : g0 + 26 - (g0 + 26 - to) * ((t - 0.25) / 0.75) ** 2.2)   // wind up, then accelerate in
+      : to + (g0 - to) * Math.exp(-6 * t) * Math.cos(9 * t);                                                              // spring out and settle
+    const step = (now: number) => {
+      const t = Math.min(1, (now - t0) / dur);
+      move(t >= 1 ? to : path(t));
+      if (t < 1) anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  };
+  const btn = "pointer-events-auto rounded-full border px-3 py-1 text-[12px] font-medium backdrop-blur";
   const H = 160, speed = Math.max(0.25, 1.6 - pct / 70), width = 2 + pct / 14;
   return <>
     <style>{CSS}</style>
@@ -46,11 +71,16 @@ export default function FusionLink({ engine, bundle, sim, setSim, zoom }: {
     <div className={`absolute right-full top-1/2 z-10 -translate-y-1/2 touch-none select-none rounded-[12px] ${held ? "cursor-grabbing" : "cursor-grab"}`}
       style={{ marginRight: gap, transition: held ? "none" : "margin-right 160ms ease-out", animation: fused ? "fl-pulse 1.2s ease-in-out infinite" : undefined }}
       title="Grab board B and push it into board A"
-      onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setHeld({ x: e.clientX, gap }); if (!p.on) move(gap); }}
+      onPointerDown={(e) => { cancelAnimationFrame(anim.current); wake(); (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setHeld({ x: e.clientX, gap }); if (!p.on) move(gap); }}
       onPointerMove={(e) => { if (held) move(held.gap - (e.clientX - held.x)); }}
       onPointerUp={() => { if (held && gap < 14) move(0); setHeld(null); }}>
       <TwinBoard engine={engine} bundle={bundle} sim={sim} zoom={zoom} />
-      {!p.on && <div className="pointer-events-none absolute inset-x-0 -top-7 text-center text-[12px] text-mute">✋ grab board B and push it into board A</div>}
+      <div data-no-pan className="absolute inset-x-0 -top-10 flex items-center justify-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
+        <button className={`${btn} ${fused ? "border-[#FFD54A] text-[#FFD54A]" : "border-[#FFD54A]/70 bg-[#FFD54A]/10 text-[#FFE58A] hover:bg-[#FFD54A]/20"}`} onClick={() => glide(0, "fuse")} title="Board B rushes into board A">⚡ Fuse</button>
+        <button className={`${btn} border-line bg-panel/80 text-mute hover:text-ink`} onClick={() => glide(gapOf(4.8), "part")} title="Board B springs back across the room">↔ Separate</button>
+        <button className={`${btn} border-line bg-panel/80 ${sound ? "text-ink" : "text-faint"}`} onClick={() => { const v = !sound; setSoundOn(v); setSound(v); if (v) wake(); }} title="Fusion sounds">{sound ? "🔊" : "🔇"}</button>
+      </div>
+      {!p.on && <div className="pointer-events-none absolute inset-x-0 -bottom-6 text-center text-[12px] text-mute">✋ grab board B and push it into board A</div>}
     </div>
     {/* the power line in the gap */}
     {p.on && gap > 1 && <svg className="pointer-events-none absolute right-full top-1/2 z-0 -translate-y-1/2 overflow-visible" width={gap} height={H} viewBox={`0 0 ${gap} ${H}`}>

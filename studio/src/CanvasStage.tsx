@@ -7,7 +7,8 @@ import DragGhost from "./DragGhost";
 import { PRESETS, W, H, samePath } from "./lib/designTree";
 import { I, Icon, Btn } from "./ui";
 import type { Studio } from "./useStudio";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { usePan } from "./usePan";
 import { AiBar, AiChat, AiPresence, type AiShow } from "./AiPresence";
 import type { Agent, ChatMsg, FeedItem, Focus } from "./lib/team";
 
@@ -17,11 +18,13 @@ export function EditRow({ s }: { s: Studio }) {
   const { mode, setMode, zoom, setZoom, undo, redo, canUndo, canRedo, layout, setLayout } = s;
   return <div className="flex items-center gap-2 border-b border-line px-3 py-2">
     <div className="inline-flex rounded-md border border-line p-0.5">
-      {(["select", "touch"] as const).map((m) => <button key={m} onClick={() => setMode(m)} className={`inline-flex h-6 items-center gap-1.5 rounded px-2 ${mode === m ? "bg-raise text-ink" : "text-mute hover:text-ink"}`}>
-        <Icon d={m === "select" ? I.cursor : I.hand} className="size-3.5" />{m === "select" ? "Select" : "Touch"}</button>)}
+      {(["select", "pan", "touch"] as const).map((m) => <button key={m} onClick={() => setMode(m)} title={m === "select" ? "Select (V)" : m === "pan" ? "Hand: drag to pan (H). Any tool: right-drag or Space-drag pans" : "Touch: the mouse is a finger"}
+        className={`inline-flex h-6 items-center gap-1.5 rounded px-2 ${mode === m ? "bg-raise text-ink" : "text-mute hover:text-ink"}`}>
+        {m === "touch" ? <span aria-hidden className="text-[13px] leading-none">☝</span> : <Icon d={m === "select" ? I.cursor : I.hand} className="size-3.5" />}{m === "select" ? "Select" : m === "pan" ? "Hand" : "Touch"}</button>)}
     </div>
     <div className="inline-flex rounded-md border border-line p-0.5">
       {[1, 2, 3].map((z) => <button key={z} onClick={() => setZoom(z)} className={`num h-6 rounded px-2 ${zoom === z ? "bg-raise text-ink" : "text-mute hover:text-ink"}`}>{z}×</button>)}
+      {![1, 2, 3].includes(zoom) && <span className="num px-1.5 text-[12px] text-ink" title="Cmd/Ctrl + scroll zooms">{Math.round(zoom * 100)}%</span>}
     </div>
     <div className="inline-flex gap-0.5">
       <Btn kind="quiet" title="Undo (Ctrl/⌘ Z)" onClick={undo} disabled={!canUndo}><Icon d={I.undo} /></Btn>
@@ -33,7 +36,7 @@ export function EditRow({ s }: { s: Studio }) {
         className={`inline-flex h-6 items-center gap-1.5 rounded px-2 ${layout === l ? "bg-raise text-ok" : "text-mute hover:text-ink"}`}>
         {l === "code" && <Icon d={I.code} className="size-3.5" />}{l === "visual" ? "Visual" : l === "split" ? "Split" : "Code"}</button>)}
     </div>
-    <span className="truncate text-[12px] text-faint">{mode === "select" ? "Click a widget to edit it, drag to move, arrows nudge (Shift = 8 px)." : "Mouse is a finger: tap buttons as on the board."}</span>
+    <span className="truncate text-[12px] text-faint">{mode === "select" ? "Click a widget to edit it, drag to move, arrows nudge (Shift = 8 px). Right-drag or Space-drag pans." : mode === "pan" ? "Drag to pan the view, double-click empty space to centre it. Nothing on the design changes." : "Mouse is a finger: tap buttons as on the board."}</span>
   </div>;
 }
 
@@ -44,8 +47,19 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
   const selRect = rects.find((r) => samePath(r.path, sel));
   const [aiShow, setAiShowRaw] = useState<AiShow>(() => { const v = localStorage.getItem("nc28.aiShow"); return v === "cursor" || v === "off" ? v : "all"; });
   const setAiShow = (v: AiShow) => { setAiShowRaw(v); localStorage.setItem("nc28.aiShow", v); };
-  return <div className={`relative min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-auto p-6 ${layout === "code" ? "hidden" : "flex"}`}>
+  const { pan, setPan, handlers, cursor, root } = usePan(mode === "pan", zoom, s.setZoom);
+  useEffect(() => {   // V select, H hand (not while typing)
+    const k = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.metaKey || e.ctrlKey || e.altKey || (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))) return;
+      if (e.key === "v" || e.key === "V") s.setMode("select"); else if (e.key === "h" || e.key === "H") s.setMode("pan");
+    };
+    window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k);
+  }, []);
+  return <div ref={root} {...handlers} style={{ cursor }} className={`relative min-h-0 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden p-6 ${layout === "code" ? "hidden" : "flex"}`}>
+    {(pan.x || pan.y) ? <button data-no-pan onClick={() => setPan({ x: 0, y: 0 })} className="absolute bottom-3 right-3 z-20 rounded-full border border-line bg-panel/90 px-2.5 py-1 text-[11px] text-mute hover:text-ink">centre the view</button> : null}
     {ai && <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center"><AiBar agents={ai.agents} feed={ai.feed} show={aiShow} setShow={setAiShow} onOpen={ai.open} /></div>}
+    <div className="flex flex-col items-center" style={{ transform: `translate(${pan.x}px, ${pan.y}px)` }}>
     <div className="relative rounded-[10px] bg-well p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.7)]">
       <div className="relative" style={{ width: W * zoom, height: H * zoom }}>
         <canvas ref={canvas} data-ai-stage width={W} height={H} className="block size-full [image-rendering:pixelated]"
@@ -71,6 +85,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
       })}
       <button onClick={() => setSim({ ...sim, nodata: !sim.nodata })} className={`h-7 rounded-full border px-2.5 ${sim.nodata ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:text-ink"}`}>No data</button>
       <button onClick={() => { host.current.event(EV.WAKE); const w = design.pages.findIndex((p) => p.show_on === "wake"); if (w >= 0) setPage(w); }} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-mute hover:text-ink"><Icon d={I.wave} className="size-3.5" />Wake word</button>
+    </div>
     </div>
   </div>;
 }

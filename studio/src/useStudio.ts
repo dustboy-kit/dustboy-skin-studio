@@ -22,7 +22,7 @@ export function useStudio() {
   const [assets, setAssets] = useState<Asset[]>([]);
   const [page, setPage] = useState(0);
   const [sel, setSel] = useState<Path | null>(null);
-  const [mode, setMode] = useState<"select" | "touch">("select");
+  const [mode, setMode] = useState<"select" | "touch" | "pan">("select");
   const [zoom, setZoom] = useState(2);
   const [sim, setSim] = useState<SimState>({ pm25: 33, pm10: 46, temp: 31, hum: 65, wifi: 1, countdown: 42, clock: "23:18", device: "NC-901", nodata: false });
   const [log, setLog] = useState<string[]>([]);
