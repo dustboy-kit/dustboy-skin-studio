@@ -135,6 +135,38 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
   ways and a 200 KB result in pieces.
 
+### The link follows you across the Studio
+
+Every view has **Pair AI**: the Gallery, the NC28 editor and the Kit editor. The pairing code is kept for the
+browser tab, so when the page moves to another view the agents join again by themselves (about 1 s).
+A duplicated tab copies that code too, so both tabs would offer it: press Stop in one of them.
+
+| Tool | What it does |
+|---|---|
+| `studio_where` | which view is open (`gallery`, `nc28`, `kit`), its address, and the actions it takes |
+| `studio_navigate` | go to `gallery`, `nc28` or `kit` (`start`: a ready-made design to open); returns the new view |
+| `design_view` / `design_screenshot` / `design_get` / `design_set` / `start_from` / `page_goto` / `sim_set` | the same tools in every view: in the Kit editor they work on the Kit design (picture = the OLED at 4×); in the Gallery `design_view` lists both boards' designs and `design_screenshot {board, name}` draws a card |
+| `kit_live_yaml` | the `oled.yaml` of the design open in the Kit editor |
+
+### DustBoy Kit screens from the agent (no pairing)
+
+The same MCP server has four `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code
+(`studio/src/kit`) in Node, so the picture and the `oled.yaml` are the ones the Kit mode makes. They need
+Node 22.18+ or 23.6+ (TypeScript type stripping, `module.registerHooks`) and load only when called, so the
+NC28 tools keep working on Node 22. `kit_yaml out` writes only a file named `oled.yaml` or a `.yaml` that
+already exists.
+
+| Tool | What it does |
+|---|---|
+| `kit_templates` | the ready-made Kit screens (smiley face, traffic light, ...) |
+| `kit_design` | a template as design JSON, to edit |
+| `kit_preview` | a picture of a design or template, air `good` / `fair` / `bad` or a PM2.5 value, and any characters a font lacks |
+| `kit_yaml` | the `packages/oled.yaml`; with `out` it writes the file into a kit checkout |
+
+The Kit has no `.skin.wasm`: its screen is ESPHome code, so a new screen is a new firmware. After
+`kit_yaml`, flash `dbk.yaml` from the kit checkout (`esphome run dbk.yaml`, or Wi-Fi OTA with
+`esphome upload dbk.yaml --device <kit IP>`). `node tools/kit-tools-test.mjs` checks every template.
+
 ## How it works
 
 A **skin** is one `.skin.wasm`: LVGL + UI code + every image and font, packed. It imports

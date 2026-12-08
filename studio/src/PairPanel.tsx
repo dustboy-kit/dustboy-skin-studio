@@ -25,7 +25,7 @@ export default function PairPanel({ open, onClose, link }: { open: boolean; onCl
       </div>
       <p className="mb-3 text-[12px] text-faint">Agents on your computers (Claude Code, Codex, any MCP client) edit this design while you watch, together: up to 4 join with the same code, each in its own colour, and they talk in the room's chat (you can too). They look at the preview, set the sensors, run the board's checks and send the skin to the board. Each connects to this page directly over WebRTC; the pairing goes through DustBoy's own relay, which only ever sees ciphertext.</p>
 
-      {!link.code ? <button onClick={link.start} className="mb-3 inline-flex items-center gap-2 rounded-md bg-ok px-3 py-1.5 font-medium text-ground hover:brightness-110">
+      {!link.code ? <button onClick={() => link.start()} className="mb-3 inline-flex items-center gap-2 rounded-md bg-ok px-3 py-1.5 font-medium text-ground hover:brightness-110">
         <Icon d={I.wave} className="size-4" />Make a pairing code</button>
       : <div className="mb-3 rounded-md border border-line bg-well p-3">
           <div className="flex items-center gap-3">
