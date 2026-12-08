@@ -167,3 +167,33 @@ def prime_fusion_neon():
     return {"abi": 1, "name": "prime-fusion-neon", "version": "1.0.0", "author": "dustboy-ble",
             "title": "Prime Fusion Neon: two rings, one power line, one",
             "screen": {"w": 320, "h": 240}, "palette": {}, "pages": [main, fuse, one]}
+
+
+DANCE_MS, DANCE_N = 340, 10   # ten frames, 3.4 s: run in, three mirrored dance poses, paws meet, flash, PRIME
+
+
+def prime_fusion_dance():
+    """An original cat fusion dance (frames drawn with Codex image_gen): the boards come close, the two cats run in,
+    dance three mirrored poses, touch paws, flash, and the golden PRIME cat jumps out. A flip-book of ten 144x144
+    frames that starts at frame 1 whenever the page comes up."""
+    pm = {"type": "box", "id": "pm", "x": -8, "y": 8, "w": 64, "h": 24, "align": "top-right", "bg": "band", "radius": 12,
+          "children": [_t("{pm25}", 0, 15, "#172326", align="center")]}
+    img = lambda n, **kw: {"type": "image", "src": f"dance{n:02d}.png", "x": 0, "y": -14, "align": "center", **kw}
+    main = {"id": "main", "title": "TWO (waiting)", "bg": NAVY, "widgets": [
+        img(3), _t("PRIME FUSION", 12, 15, WHITE, align="top-left", x=130), pm,
+        *_energy(206, 112, 96),
+        _t("TWO  {peer_pct}%", -6, 20, BLUE, align="bottom-mid", when=[{"if": "peer==0", "text": "ONE + ?"}]),
+    ]}
+    dance = {"id": "dance", "title": "FUSION DANCE (3.4 s)", "bg": NAVY, "show_on": "near", "timeout_ms": DANCE_MS * DANCE_N, "next": "one",
+             "widgets": [img(k + 1, flip={"ms": DANCE_MS, "n": DANCE_N, "i": k}) for k in range(DANCE_N)] + [
+                 _t("FU-", -6, 22, BLUE, align="bottom-left", x=40, flip={"ms": DANCE_MS * 3, "n": 4, "i": 0}),
+                 _t("SION", -6, 22, PINK, align="bottom-mid", flip={"ms": DANCE_MS * 3, "n": 4, "i": 1}),
+                 _t("ONE!", -6, 22, GOLD, align="bottom-right", x=-40, flip={"ms": DANCE_MS * 3, "n": 4, "i": 2})]}
+    one = {"id": "one", "title": "ONE (fused)", "bg": NAVY, "widgets": [
+        img(11), _t("ONE", -6, 24, GOLD, align="bottom-mid"),
+        *[{"type": "box", "x": x, "y": y, "w": 6, "h": 6, "radius": 3, "bg": GOLD, "blink_ms": 300 + 90 * i}
+          for i, (x, y) in enumerate([(40, 60), (276, 70), (52, 170), (266, 160)])],
+    ]}
+    return {"abi": 1, "name": "prime-fusion-dance", "version": "1.0.0", "author": "dustboy-ble",
+            "title": "Prime Fusion Dance: run in, dance, touch paws, ONE",
+            "screen": {"w": 320, "h": 240}, "palette": {}, "pages": [main, dance, one]}

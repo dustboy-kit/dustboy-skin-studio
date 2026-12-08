@@ -40,6 +40,14 @@ export function EditRow({ s }: { s: Studio }) {
   </div>;
 }
 
+/** the near page as a flip-book: its length and frame count, for the dance sound */
+function danceOf(d: Design): { ms: number; n: number } | undefined {
+  const p = d.pages.find((x) => x.show_on === "near");
+  if (!p || typeof p.timeout_ms !== "number") return undefined;
+  const n = Math.max(0, ...p.widgets.map((w) => (w.flip as { n?: number } | undefined)?.n ?? 0));
+  return n >= 4 ? { ms: p.timeout_ms, n } : undefined;
+}
+
 export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?: AiSeat }) {
   const { layout, zoom, canvas, onDown, onMove, onUp, mode, rects, sel, page, sim, setSim, host, setPage } = s;
   const twin = design.pages.some((p) => p.show_on === "near") || !!sim.peer?.on;   // fusion: show the second board
@@ -71,7 +79,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
         {ai && aiShow !== "off" && <AiPresence focus={ai.focus} chat={ai.chat} rects={rects} zoom={zoom} />}
         <DragGhost />
       </div>
-      {twin && <FusionLink engine={s.engine} bundle={s.bundle} sim={sim} setSim={setSim} zoom={Math.min(zoom, 1)} />}
+      {twin && <FusionLink engine={s.engine} bundle={s.bundle} sim={sim} setSim={setSim} zoom={Math.min(zoom, 1)} dance={danceOf(design)} />}
       {ai && <div className="absolute left-full top-1/2 z-30 ml-5 -translate-y-1/2"><AiChat agents={ai.agents} chat={ai.chat} feed={ai.feed} onSay={ai.say} /></div>}
       <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
     </div>

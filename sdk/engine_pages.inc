@@ -1,6 +1,7 @@
 /* engine_pages.inc: part of engine_core.c (pages and taps, applying values to widgets, building a page from the design). Not compiled on its own:
  * engine_core.c includes it at this place, so the engine is still one C file. */
 static int page_shown;
+static uint32_t page_t0;   /* when the page on screen came up: flip-books count from here, so frame 0 shows first */
 static void anim_tick(lv_timer_t *t) {
   (void) t;
   uint32_t now = lv_tick_get();
@@ -10,8 +11,9 @@ static void anim_tick(lv_timer_t *t) {
     if (b->page != page_shown || !a->period || !due(now, a->due)) continue;
     a->due = now + a->period;
     if (a->kind == ANIM_FLIP) {   /* period = ms a slot, hold = slots, len = this widget's slot */
-      a->due = now + a->period - now % a->period;
-      lv_obj_set_style_opa(b->o, (now / a->period) % a->hold == a->len ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+      uint32_t e = now - page_t0;
+      a->due = now + a->period - e % a->period;
+      lv_obj_set_style_opa(b->o, (e / a->period) % a->hold == a->len ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     } else if (a->kind == ANIM_BLINK && a->hold) {   /* "fade": 1 -> opacity breathes 255 .. 40 .. 255 every 2 x blink_ms */
       a->due = now + ANIM_TICK_MS;
       uint32_t ph = now % (2u * a->period);
@@ -46,13 +48,14 @@ static int anim_add(int bind, int kind) {
 /* a page comes on screen: its texts start typing again, its blinks start shown */
 static void anim_page(int i) {
   uint32_t now = lv_tick_get();
+  page_t0 = now;
   for (int k = 0; k < anim_n; k++) {
     anim_t *a = &anims[k];
     bind_t *b = &binds[a->bind];
     if (b->page != i) continue;
     a->due = now + a->period;
     if (a->kind == ANIM_TYPING) { a->shown = 0; typing_show(a, b->o); }
-    else if (a->kind == ANIM_FLIP) { a->due = now; lv_obj_set_style_opa(b->o, (now / a->period) % a->hold == a->len ? LV_OPA_COVER : LV_OPA_TRANSP, 0); }
+    else if (a->kind == ANIM_FLIP) { a->due = now + a->period; lv_obj_set_style_opa(b->o, a->len == 0 ? LV_OPA_COVER : LV_OPA_TRANSP, 0); }
     else { a->on = 1; lv_obj_set_style_opa(b->o, LV_OPA_COVER, 0); }
   }
 }

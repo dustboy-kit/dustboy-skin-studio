@@ -74,3 +74,32 @@ export function partSound() {
   const f = c.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 1800;
   o.connect(f); f.connect(env(c, 0.07, 0.01, 0.45, t)); o.start(t); o.stop(t + 0.55);
 }
+
+/** a dance in `ms` split into `n` frames (the design's near page): a step sound on each dance frame, a riser
+ * while the paws meet, the boom on the flash frame and the chord when the PRIME cat comes out. */
+export function danceSound(ms: number, n = 10) {
+  const c = ready(); if (!c) return;
+  const t0 = c.currentTime, slot = ms / 1000 / n;
+  const flash = Math.round(n * 0.7), meet = flash - 2;
+  for (let k = 0; k < meet; k++) {   // the steps: a soft whoosh and a tick, alternating pitch like two dancers
+    const at = t0 + k * slot, w = noise(c, 0.16), f = c.createBiquadFilter();
+    f.type = "bandpass"; f.frequency.value = k % 2 ? 900 : 1400; f.Q.value = 1.2;
+    w.connect(f); f.connect(env(c, 0.07, 0.02, 0.14, at)); w.start(at);
+    const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = k % 2 ? 392 : 523.25;
+    o.connect(env(c, 0.05, 0.005, 0.12, at)); o.start(at); o.stop(at + 0.2);
+  }
+  const r0 = t0 + meet * slot, r1 = t0 + flash * slot;   // the riser while the paws meet
+  const ri = c.createOscillator(); ri.type = "sawtooth"; ri.frequency.setValueAtTime(150, r0); ri.frequency.exponentialRampToValueAtTime(1600, r1);
+  const rf = c.createBiquadFilter(); rf.type = "lowpass"; rf.frequency.setValueAtTime(500, r0); rf.frequency.exponentialRampToValueAtTime(6000, r1);
+  const rg = c.createGain(); rg.gain.setValueAtTime(0.0001, r0); rg.gain.exponentialRampToValueAtTime(0.12, r1); rg.gain.exponentialRampToValueAtTime(0.0001, r1 + 0.08);
+  ri.connect(rf); rf.connect(rg); rg.connect(master!); ri.start(r0); ri.stop(r1 + 0.1);
+  const boom = c.createOscillator(); boom.type = "sine"; boom.frequency.setValueAtTime(130, r1); boom.frequency.exponentialRampToValueAtTime(38, r1 + 0.9);
+  boom.connect(env(c, 0.45, 0.01, 0.9, r1)); boom.start(r1); boom.stop(r1 + 1.2);
+  const cr = noise(c, 1.1), cf = c.createBiquadFilter(); cf.type = "highpass"; cf.frequency.value = 1200;
+  cr.connect(cf); cf.connect(env(c, 0.09, 0.005, 1, r1)); cr.start(r1);
+  const p = t0 + (n - 1) * slot;   // the PRIME cat: a bright chord
+  [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((hz, i) => {
+    const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = hz;
+    o.connect(env(c, 0.06, 0.01, 1.8, p + i * 0.04)); o.start(p + i * 0.04); o.stop(p + 2.2);
+  });
+}

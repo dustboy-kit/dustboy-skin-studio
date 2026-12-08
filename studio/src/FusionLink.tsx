@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SimState } from "./lib/host";
 import { closeness, MAX_DIST, movePeer, PEER_DEFAULT, rssiAt } from "./lib/fusion";
 import TwinBoard from "./TwinBoard";
-import { fuseSound, humLevel, partSound, setSoundOn, soundOn, wake, zap } from "./lib/fusionSound";
+import { danceSound, fuseSound, humLevel, partSound, setSoundOn, soundOn, wake, zap } from "./lib/fusionSound";
 import type { Engine } from "./usePreview";
 
 const K = 80, OFF = 12;                                    // gap px = K * sqrt(metres) - OFF: near is roomy, far stays on screen
@@ -25,8 +25,9 @@ function Bolt({ w, h, seed }: { w: number; h: number; seed: number }) {   // a j
   return <polyline points={pts.join(" ")} fill="none" stroke="#FFF6C8" strokeWidth={1.6} strokeLinejoin="round" style={{ filter: "drop-shadow(0 0 4px #FFD54A)" }} />;
 }
 
-export default function FusionLink({ engine, bundle, sim, setSim, zoom }: {
+export default function FusionLink({ engine, bundle, sim, setSim, zoom, dance }: {
   engine: React.RefObject<Engine | null>; bundle: Uint8Array | Error | null; sim: SimState;
+  dance?: { ms: number; n: number };   // the design's near page is a flip-book this long: the sound follows its frames
   setSim: (u: (s: SimState) => SimState) => void; zoom: number;
 }) {
   const p = sim.peer ?? PEER_DEFAULT;
@@ -39,7 +40,7 @@ export default function FusionLink({ engine, bundle, sim, setSim, zoom }: {
   const gap = Math.round(gapOf(p.dist));
   const pct = p.on ? closeness(rssiAt(p.dist), p) : 0, fused = p.on && p.state === 2;
   useEffect(() => {
-    if (fused && last.current !== 2) { setBurst(Date.now()); fuseSound(); }
+    if (fused && last.current !== 2) { setBurst(Date.now()); if (dance && dance.ms >= 1500) danceSound(dance.ms, dance.n); else fuseSound(); }
     if (!fused && last.current === 2 && p.on) partSound();
     last.current = p.state;
   }, [p.state, fused]);

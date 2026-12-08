@@ -53,7 +53,10 @@ export function useStudio() {
 
   const bundle = useMemo(() => {
     if (!design) return null;
-    try { return packBundle(designJson, assets); } catch (e) { return e as Error; }
+    // only the fonts and images the design uses go to the board: an asset left over from another design (or one
+    // added and never used) would take engine memory for nothing (a 1236 KB bundle for a 740 KB design, 2026-12-08)
+    const used = assetNames(design);
+    try { return packBundle(designJson, assets.filter((a) => used.has(a.name))); } catch (e) { return e as Error; }
   }, [designJson, assets]);
   const pv = usePreview({ bundle, sim, page, view, pages: design?.pages.length ?? 0, addLog });
   useEffect(() => { setSel(pendingSel.current); pendingSel.current = null; }, [page]);   // a pick on another page
@@ -89,9 +92,12 @@ export function useStudio() {
   const startFrom = async (name: string, ask = true) => {
     if (ask && !confirm(`Start from the "${name}" design? Your current design is replaced (Save design first to keep it).`)) return;
     const d: Design = await (await fetch(new URL(`designs/${name}/design.json`, ROOT))).json();
-    const have = new Set(assets.map((a) => a.name));   // fetch any font or image it uses that is not loaded yet
-    const extra = await loadAssets(name, [...assetNames(d)].filter((n) => !have.has(n)));
-    if (extra.length) setAssets((a) => [...a, ...extra]);
+    // the new design's own files, fresh (two designs may each have an image called frame1.png); fonts it does not
+    // ship come from classic. Files you added yourself and the design does not use stay in the list.
+    const names = [...assetNames(d)], got = await loadAssets(name, names), have = new Set(got.map((a) => a.name));
+    const fonts = await loadAssets("classic", names.filter((n) => !have.has(n)));
+    const mine = new Set([...got, ...fonts].map((a) => a.name));
+    setAssets((a) => [...a.filter((x) => !mine.has(x.name)), ...got, ...fonts]);
     setDesign(d); setBase(JSON.stringify(d), name); setPage(0); setSel(null); setView("edit"); addLog(`started from the ${name} design`);
   };
 
