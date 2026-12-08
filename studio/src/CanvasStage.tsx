@@ -2,7 +2,7 @@
 // and the sensor presets under it.
 import { EV, type SimState } from "./lib/host";
 import type { Design } from "./lib/model";
-import TwinBoard from "./TwinBoard";
+import FusionLink from "./FusionLink";
 import DragGhost from "./DragGhost";
 import { PRESETS, W, H, samePath } from "./lib/designTree";
 import { I, Icon, Btn } from "./ui";
@@ -57,7 +57,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
         {ai && aiShow !== "off" && <AiPresence focus={ai.focus} chat={ai.chat} rects={rects} zoom={zoom} />}
         <DragGhost />
       </div>
-      {twin && <div className="absolute right-full top-1/2 z-10 mr-5 -translate-y-1/2"><TwinBoard engine={s.engine} bundle={s.bundle} sim={sim} zoom={Math.min(zoom, 1.5)} /></div>}
+      {twin && <FusionLink engine={s.engine} bundle={s.bundle} sim={sim} setSim={setSim} zoom={Math.min(zoom, 1)} />}
       {ai && <div className="absolute left-full top-1/2 z-30 ml-5 -translate-y-1/2"><AiChat agents={ai.agents} chat={ai.chat} feed={ai.feed} onSay={ai.say} /></div>}
       <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
     </div>
