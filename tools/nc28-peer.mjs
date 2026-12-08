@@ -126,6 +126,9 @@ Taps: on_click "settings" (the board's settings), "home", or "page:<id>". Animat
 Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).
 DustBoy Kit (ESP32-C3, 128x32 one-colour OLED) is a different board: no .skin.wasm, no pairing. Its screen is ESPHome code, so a new screen means a new firmware. kit_templates, kit_design (JSON to edit), kit_preview (look at it: air good/fair/bad), kit_yaml with out = <kit checkout>/packages/oled.yaml, then the person (or you, with their go) flashes dbk.yaml with ESPHome. Kit widgets: text {x,y,font header|label,text,align,when}, value/big {src pm1|pm25|pm10}, line, rect, circle {r,fill}, status, wifi, bigclock; when: always|good|fair|bad|wifi|nowifi.`;
 
+// Lean mode lists only some tools; the text above names others, so say how to reach them.
+const LEAN_NOTE = `
+LEAN MODE: only studio_pair, studio_status, studio_where, studio_navigate, studio_call, design_screenshot, build_check, board_upload, kit_preview and kit_yaml exist here. Every other tool named above is reached through studio_call with its page action: design_snapshot -> studio_call {action: "snapshot"}, design_do -> {action: "do", args: {script}}, design_view -> "view", design_get / design_set -> "get" / "set", sim_set -> "sim", start_from -> "start_from", page_goto -> "goto", team_read / team_say / team_who -> "read" / "say" / "who", board_address -> "board_address", board_status -> "board_status", undo / redo -> "undo" / "redo", kit_live_yaml -> "yaml" (Kit view). studio_where lists the actions the open view takes.`;
 const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
 function withPicture(result) {
   const png = result?.png;
@@ -170,7 +173,7 @@ function mcp() {
   const send = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
   const handle = async ({ id, method, params }) => {
     const reply = (result) => id !== undefined && send({ jsonrpc: '2.0', id, result });
-    if (method === 'initialize') return reply({ protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'nc28-peer', version: VERSION }, instructions: INSTRUCTIONS });
+    if (method === 'initialize') return reply({ protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'nc28-peer', version: VERSION }, instructions: lean ? INSTRUCTIONS + LEAN_NOTE : INSTRUCTIONS });
     if (method === 'ping') return reply({});
     if (method === 'tools/list') return reply({ tools: LISTED.map(([name, , , description, inputSchema]) => ({ name, description, inputSchema })) });
     if (method === 'tools/call') {
