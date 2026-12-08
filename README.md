@@ -135,6 +135,17 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
   ways and a 200 KB result in pieces.
 
+### Lean mode (off by default)
+
+Every tool costs room in the agent's context. With `NC28_TOOLS=lean` (or `--lean`) the server lists 10 tools
+instead of all of them: `studio_pair`, `studio_status`, `studio_where`, `studio_navigate`, `studio_call` (any
+page action by name), `design_screenshot`, `build_check`, `board_upload` (the `.skin.wasm`), `kit_preview`,
+`kit_yaml`. Nothing else changes; leave it unset for the full set.
+
+```
+claude mcp add nc28 -e NC28_TOOLS=lean -- node "$PWD/tools/nc28-peer.mjs"
+```
+
 ### The link follows you across the Studio
 
 Every view has **Pair AI**: the Gallery, the NC28 editor and the Kit editor. The pairing code is kept for the

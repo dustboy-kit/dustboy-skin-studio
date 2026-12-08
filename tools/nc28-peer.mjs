@@ -13,7 +13,7 @@ import { answer, normCode, Peer } from '../studio/src/lib/peer.js';
 import { boardDirect, DIRECT } from './nc28-board.mjs';
 import { rtc } from './peer-rtc.mjs';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const NAME = (process.env.NC28_PEER_NAME || hostname()).replace(/\.local$/, '');
 const RELAY = process.env.NC28_RELAY || undefined;
 const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
@@ -104,9 +104,15 @@ const TOOLS = [
   ['kit_design', 'kit', 0, 'A Kit design (JSON) to start from: template id from kit_templates. Edit it and pass it back as design to kit_preview / kit_yaml.', obj({ template: s }, ['template'])],
   ['kit_preview', 'kit', 0, 'A picture of a Kit screen, drawn by the Kit\'s own engine (fonts baked from a real ESPHome build). design (JSON) or template; air good|fair|bad or pm25 (pm1, pm10); wifi false; page index; scale 1-8 (default 4). Also lists characters a font lacks (they would show as boxes).', obj({ design: o, template: s, air: s, pm25: n, pm1: n, pm10: n, wifi: { type: 'boolean' }, page: n, scale: n })],
   ['kit_yaml', 'kit', 0, 'The packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor from a design or template, the same file the Studio downloads. out: write it to that path (e.g. <kit checkout>/packages/oled.yaml), then flash with ESPHome (esphome run dbk.yaml, or Wi-Fi OTA).', obj({ design: o, template: s, out: s })],
-  ['studio_call', '*', 90, 'Any page action by name with its args (say, read, who, view, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, start_from, undo, redo, board_*, wakeword_*).', obj({ action: s, args: o }, ['action'])],
+  ['studio_call', '*', 90, 'Any page action by name with its args. Every view: say, read, who, where, navigate. NC28: view, snapshot, do, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, build, start_from, undo, redo, board_*, wakeword_*. Kit: view, snapshot, screenshot, get, set, start_from, goto, sim, yaml, check. Gallery: view, sim, screenshot. studio_where lists the ones the open view takes.', obj({ action: s, args: o }, ['action'])],
 ];
 const BY_NAME = new Map(TOOLS.map((t) => [t[0], t]));
+// NC28_TOOLS=lean (or --lean): a few tools instead of all of them, for agents that pay for every tool in their
+// context. studio_call reaches every page action by name; the rest are the ones worth a name of their own.
+// Off by default: the full set stays what an agent sees.
+const LEAN = new Set(['studio_pair', 'studio_status', 'studio_where', 'studio_navigate', 'studio_call', 'design_screenshot', 'build_check', 'board_upload', 'kit_preview', 'kit_yaml']);
+const lean = process.env.NC28_TOOLS === 'lean' || process.argv.includes('--lean');
+const LISTED = lean ? TOOLS.filter((t) => LEAN.has(t[0])) : TOOLS;
 
 const INSTRUCTIONS = `You design screens ("skins") for the NC28, a DustBoy PM2.5 monitor with a 320x240 touch screen, in the NC28 Skin Studio page the person has open.
 Pair first: studio_pair with the code they read you (and a name), then studio_where. The Studio has three views and the link follows the person across them: gallery (all ready-made designs, both boards), nc28 and kit (the DustBoy Kit's 128x32 OLED editor). studio_navigate moves between them; design_view, design_screenshot, design_get, design_set, start_from, page_goto and sim_set work in the Kit view too (Kit design JSON), and kit_live_yaml gives its oled.yaml. Several agents can share the room (up to 4, each in its own colour): team_read after pairing to see who is here and what was said, claim your part with team_say before editing, check team_read between steps, and leave widgets another agent is working on alone (team_who). Fast loop: design_snapshot (the page as text with @refs, matches the picture), then design_do with all your edits in one script; it returns the new snapshot. Ask for a picture (picture: true, design_screenshot) only when you need to see it. The person watches your cursor and every change live.
@@ -120,6 +126,9 @@ Taps: on_click "settings" (the board's settings), "home", or "page:<id>". Animat
 Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).
 DustBoy Kit (ESP32-C3, 128x32 one-colour OLED) is a different board: no .skin.wasm, no pairing. Its screen is ESPHome code, so a new screen means a new firmware. kit_templates, kit_design (JSON to edit), kit_preview (look at it: air good/fair/bad), kit_yaml with out = <kit checkout>/packages/oled.yaml, then the person (or you, with their go) flashes dbk.yaml with ESPHome. Kit widgets: text {x,y,font header|label,text,align,when}, value/big {src pm1|pm25|pm10}, line, rect, circle {r,fill}, status, wifi, bigclock; when: always|good|fair|bad|wifi|nowifi.`;
 
+// Lean mode lists only some tools; the text above names others, so say how to reach them.
+const LEAN_NOTE = `
+LEAN MODE: only studio_pair, studio_status, studio_where, studio_navigate, studio_call, design_screenshot, build_check, board_upload, kit_preview and kit_yaml exist here. Every other tool named above is reached through studio_call with its page action: design_snapshot -> studio_call {action: "snapshot"}, design_do -> {action: "do", args: {script}}, design_view -> "view", design_get / design_set -> "get" / "set", sim_set -> "sim", start_from -> "start_from", page_goto -> "goto", team_read / team_say / team_who -> "read" / "say" / "who", board_address -> "board_address", board_status -> "board_status", undo / redo -> "undo" / "redo", kit_live_yaml -> "yaml" (Kit view). studio_where lists the actions the open view takes.`;
 const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
 function withPicture(result) {
   const png = result?.png;
@@ -164,9 +173,9 @@ function mcp() {
   const send = (m) => process.stdout.write(`${JSON.stringify(m)}\n`);
   const handle = async ({ id, method, params }) => {
     const reply = (result) => id !== undefined && send({ jsonrpc: '2.0', id, result });
-    if (method === 'initialize') return reply({ protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'nc28-peer', version: VERSION }, instructions: INSTRUCTIONS });
+    if (method === 'initialize') return reply({ protocolVersion: params?.protocolVersion || '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'nc28-peer', version: VERSION }, instructions: lean ? INSTRUCTIONS + LEAN_NOTE : INSTRUCTIONS });
     if (method === 'ping') return reply({});
-    if (method === 'tools/list') return reply({ tools: TOOLS.map(([name, , , description, inputSchema]) => ({ name, description, inputSchema })) });
+    if (method === 'tools/list') return reply({ tools: LISTED.map(([name, , , description, inputSchema]) => ({ name, description, inputSchema })) });
     if (method === 'tools/call') {
       try { return reply(await runTool(params?.name, params?.arguments ?? {})); }
       catch (e) { return reply({ content: [{ type: 'text', text: String(e?.message ?? e) }], isError: true }); }
@@ -188,8 +197,8 @@ function mcp() {
 }
 
 if (process.argv.includes('--help') || process.argv.includes('-h')) {
-  console.log('nc28-peer: MCP server (stdio) for the NC28 Skin Studio.\n  claude mcp add nc28 -- node <checkout>/tools/nc28-peer.mjs\n  env: NC28_RELAY (another relay), NC28_PEER_NAME (the name the page shows)');
+  console.log('nc28-peer: MCP server (stdio) for the NC28 Skin Studio.\n  claude mcp add nc28 -- node <checkout>/tools/nc28-peer.mjs\n  env: NC28_RELAY (another relay), NC28_PEER_NAME (the name the page shows), NC28_TOOLS=lean or --lean (10 tools instead of all; off by default)');
   process.exit(0);
 }
-log(`nc28-peer ${VERSION} on ${NAME}`);
+log(`nc28-peer ${VERSION} on ${NAME}${lean ? ` (lean: ${LISTED.length} tools)` : ''}`);
 mcp();
