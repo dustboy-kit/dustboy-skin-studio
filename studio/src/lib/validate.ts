@@ -23,7 +23,7 @@ const RANGE: Record<string, [number, number]> = {
 };
 const ALIGN = ["top-left", "top-mid", "top-right", "left-mid", "center", "right-mid", "bottom-left", "bottom-mid", "bottom-right"];
 const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version", "peer", "peer_rssi", "peer_pct", "peer_pm25", "peer_band_th", "peer_band_en"];
-const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 32, text: 32768 };
+const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 64, text: 32768 };
 
 function near(word: string, options: string[]): string | null {   // a typo of a known name? (edit distance <= 2)
   let best: string | null = null, bestD = 3;

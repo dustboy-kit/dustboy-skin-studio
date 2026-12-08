@@ -4,15 +4,19 @@
 let ctx: AudioContext | null = null, master: GainNode | null = null;
 let hum: { a: OscillatorNode; b: OscillatorNode; f: BiquadFilterNode; g: GainNode } | null = null;
 
-export function soundOn(): boolean { return localStorage.getItem("nc28.fusionSound") !== "off"; }
-export function setSoundOn(on: boolean) { localStorage.setItem("nc28.fusionSound", on ? "on" : "off"); if (!on) humLevel(0); }
+export function soundOn(): boolean { return localStorage.getItem("nc28.fusionSound2") !== "off"; }   // "2": forget the off saved by the old toggle
+export function setSoundOn(on: boolean) { localStorage.setItem("nc28.fusionSound2", on ? "on" : "off"); if (!on) humLevel(0); }
 
 /** call from a click or pointerdown: makes (or wakes) the audio context */
 export function wake() {
   if (!soundOn()) return;
-  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 0.6; master.connect(ctx.destination); }
+  if (!ctx) { ctx = new AudioContext(); master = ctx.createGain(); master.gain.value = 1;
+    const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination); }   // loud but not clipping
   if (ctx.state === "suspended") void ctx.resume();
 }
+/** "running" once the browser let the sound start; anything else means a click is still needed */
+export const audioState = () => (ctx ? ctx.state : "none");
+(globalThis as Record<string, unknown>).__fusionAudio = () => ({ state: audioState(), on: soundOn() });   // for checking from devtools
 const ready = () => (ctx && master && ctx.state === "running" && soundOn() ? ctx : null);
 
 /** the hum: 0 = silent, 1..100 = closeness */
@@ -29,7 +33,7 @@ export function humLevel(pct: number) {
   hum.a.frequency.setTargetAtTime(55 + pct * 1.6, t, 0.08);
   hum.b.frequency.setTargetAtTime(110 + pct * 3.3, t, 0.08);
   hum.f.frequency.setTargetAtTime(220 + pct * 22, t, 0.08);
-  hum.g.gain.setTargetAtTime(on ? 0.025 + pct / 1400 : 0, t, 0.08);
+  hum.g.gain.setTargetAtTime(on ? 0.08 + pct / 400 : 0, t, 0.08);
 }
 
 function noise(c: AudioContext, sec: number) {
@@ -37,7 +41,9 @@ function noise(c: AudioContext, sec: number) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   const s = c.createBufferSource(); s.buffer = buf; return s;
 }
+const LOUD = 3.5;   // every one-shot, against the hum (Nat 2026-12-08: "too quiet")
 function env(c: AudioContext, peak: number, attack: number, decay: number, at = c.currentTime) {
+  peak = Math.min(0.95, peak * LOUD);
   const g = c.createGain(); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(peak, at + attack); g.gain.exponentialRampToValueAtTime(0.0001, at + attack + decay);
   g.connect(master!); return g;
 }

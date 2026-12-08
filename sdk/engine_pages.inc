@@ -41,7 +41,7 @@ static void anim_tick(lv_timer_t *t) {
   }
 }
 static int anim_add(int bind, int kind) {
-  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 32)", ""); return -1; }
+  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 64)", ""); return -1; }
   anims[anim_n] = (anim_t) { bind, (uint8_t) kind, 1, 0, 0, 0, 0, 0 };
   return anim_n++;
 }
@@ -219,8 +219,8 @@ static void build(lv_obj_t *parent, int arr, int depth) {
       int k = anim_add(bind_n - 1, ANIM_FLIP);
       if (k < 0) return;
       anims[k].period = (uint16_t) jnum(fl, "ms", 100, 50, 5000);
-      anims[k].hold = (uint16_t) jnum(fl, "n", 2, 2, 16);
-      anims[k].len = (uint16_t) jnum(fl, "i", 0, 0, 15);
+      anims[k].hold = (uint16_t) jnum(fl, "n", 2, 2, 64);   /* 16 until 2026-12-08: the two-screen cross needs 30 slots */
+      anims[k].len = (uint16_t) jnum(fl, "i", 0, 0, 63);
     }
     if (is_text && jget(n, "typing_ms") >= 0) {
       if ((b->typing = (int8_t) anim_add(bind_n - 1, ANIM_TYPING)) < 0) return;

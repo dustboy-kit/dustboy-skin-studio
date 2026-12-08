@@ -10,7 +10,7 @@ import type { Engine } from "./usePreview";
 export function twinSim(s: SimState): SimState {
   const p = s.peer ?? PEER_DEFAULT;
   return { ...s, pm25: p.pm25, pm10: Math.round(p.pm25 * 1.4), device: p.name, nodata: false,
-    peer: { ...p, name: s.device || "NC28", pm25: s.pm25 } };
+    peer: { ...p, name: s.device || "NC28", pm25: s.pm25, left: true } };   // B sits left of A on the canvas
 }
 
 export default function TwinBoard({ engine, bundle, sim, zoom }: {

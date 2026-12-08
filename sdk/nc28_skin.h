@@ -77,7 +77,9 @@ enum {
   NC28_K_BLE = 11,        /* BLE broadcast: 0 off, 1 on, 2 a frame just went out */
   /* fusion: another DustBoy heard over Bluetooth (the pinned kit, else the nearest). The firmware turns its
    * signal into a closeness with the two readings saved on the board (SAVE CLOSE / SAVE FAR). */
-  NC28_K_PEER = 12,       /* 0 none heard, 1 far, 2 close (fused): enter at far + 65% of the gap, leave at 35% */
+  NC28_K_PEER = 12,       /* 0 none heard, 1 far, 2 close (fused): enter at far + 65% of the gap, leave at 35%;
+                             3 close and this board is the LEFT one of the pair (the lower Bluetooth address), so
+                             a design can draw one scene across both screens ("peer==3" = left half) */
   NC28_K_PEER_RSSI = 13,  /* dBm, smoothed */
   NC28_K_PEER_PCT = 14,   /* closeness 0 (at the FAR reading) .. 100 (at the CLOSE reading) */
   NC28_K_PEER_PM25 = 15,  /* the peer's PM2.5, µg/m³ */

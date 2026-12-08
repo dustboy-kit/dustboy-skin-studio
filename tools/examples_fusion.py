@@ -137,7 +137,7 @@ def prime_fusion():
         _t("CREAM + ORANGE = PRIME", -6, 13, NAVY, font="kanit500.ttf", align="bottom-mid"),
     ]}
     return {"abi": 1, "name": "prime-fusion", "version": "1.0.0", "author": "dustboy-ble", "title": "Prime Fusion: two boards, two cats, one",
-            "screen": {"w": 320, "h": 240}, "palette": {}, "pages": [main, fuse, power, one]}
+            "screen": {"w": 320, "h": 240}, "sponsor_logos": 0, "palette": {}, "pages": [main, fuse, power, one]}
 
 
 def prime_fusion_neon():
@@ -166,7 +166,7 @@ def prime_fusion_neon():
     ]}
     return {"abi": 1, "name": "prime-fusion-neon", "version": "1.0.0", "author": "dustboy-ble",
             "title": "Prime Fusion Neon: two rings, one power line, one",
-            "screen": {"w": 320, "h": 240}, "palette": {}, "pages": [main, fuse, one]}
+            "screen": {"w": 320, "h": 240}, "sponsor_logos": 0, "palette": {}, "pages": [main, fuse, one]}
 
 
 DANCE_MS, DANCE_N = 340, 10   # ten frames, 3.4 s: run in, three mirrored dance poses, paws meet, flash, PRIME
@@ -196,4 +196,60 @@ def prime_fusion_dance():
     ]}
     return {"abi": 1, "name": "prime-fusion-dance", "version": "1.0.0", "author": "dustboy-ble",
             "title": "Prime Fusion Dance: run in, dance, touch paws, ONE",
-            "screen": {"w": 320, "h": 240}, "palette": {}, "pages": [main, dance, one]}
+            "screen": {"w": 320, "h": 240}, "sponsor_logos": 0, "palette": {}, "pages": [main, dance, one]}
+
+
+# ---- one scene across two screens: board A on the right reads peer 2, the left board reads peer 3 ----------------
+CROSS_MS = 110
+
+
+def _at(src, X, y, **kw):
+    """an image at stage x X (0..639 over both screens): the right board draws it at X - 320, the left one at X"""
+    return {"type": "image", "src": src, "x": X - 320, "y": y, "when": [{"if": "peer==3", "x": X}], **kw}
+
+
+def _cross_slots():
+    """the fusion, slot by slot (110 ms each): each cat on its own screen, both run left (cream leaves its screen,
+    orange crosses into it), both run back right and crash at the seam, a flash that spans both screens, the
+    PRIME cat walks over onto the right screen, then splits back into two cats, one on each screen"""
+    lerp = lambda a, b, k, n: round(a + (b - a) * k / max(1, n - 1))
+    S = []
+    S += [[("x-cream-idle.png", 124, 104), ("x-orange-idle.png", 446, 104)]] * 3                            # 0-2 each home
+    S += [[("x-cream-run-l.png", lerp(120, -80, k, 8), 118), ("x-orange-run.png", lerp(440, 124, k, 8), 118)] for k in range(8)]   # 3-10 run left
+    S += [[("x-orange-idle.png", 124, 104)]] * 2                                                            # 11-12 orange alone on the left screen
+    S += [[("x-cream-run.png", lerp(-80, 236, k, 8), 118), ("x-orange-run-r.png", lerp(124, 300, k, 8), 118)] for k in range(8)]   # 13-20 run back, crash at the seam
+    S += [[("x-flash.png", 260, 60)]] * 3                                                                   # 21-23 the flash over the seam
+    S += [[("x-prime.png", lerp(260, 386, k, 4), 56)] for k in range(4)]                                    # 24-27 PRIME walks onto the right screen
+    S += [[("x-flash.png", 386, 60)]]                                                                       # 28 split
+    S += [[("x-cream-run-l.png", 330, 118), ("x-orange-idle.png", 446, 104)]]                               # 29 cream heads home
+    return S
+
+
+def prime_fusion_cross():
+    """Two boards, one scene: the cream cat lives on the left board, the orange cat on the right. Bring them close and
+    they run, cross the seam between the screens, crash in the middle, flash, walk out as the PRIME cat, and split
+    back into two. Each board knows its side from peer (3 = left)."""
+    slots = _cross_slots()
+    n = len(slots)
+    # every image is its own flip frame (a box of children flipped by opacity left ghosts on the left board)
+    frames = [_at(src, X, y, flip={"ms": CROSS_MS, "n": n, "i": i}) for i, slot in enumerate(slots) for src, X, y in slot]
+    words = [   # FU- on the left screen, SION! on the right, from slot 21 (2.31 s) for 0.77 s: one widget each
+        _t("FU-", 196, 26, BLUE, align="top-left", x=-140, when=[{"if": "peer==3", "x": 180}], flip={"ms": CROSS_MS * 7, "n": 5, "i": 3}),
+        _t("SION!", 196, 26, PINK, align="top-left", x=4, when=[{"if": "peer==3", "x": 324}], flip={"ms": CROSS_MS * 7, "n": 5, "i": 3})]
+    cross = {"id": "cross", "title": f"FUSION across both screens ({n * CROSS_MS / 1000:.1f} s)", "bg": NAVY, "show_on": "near",
+             "timeout_ms": n * CROSS_MS, "next": "main", "widgets": frames + words}
+    mine = lambda img_l, img_r: [   # home: each board shows its own cat once they are paired, both cats while alone
+        {"type": "image", "src": img_l, "x": 124, "y": 104, "hidden": 1, "when": [{"if": "peer==3", "hidden": 0}]},
+        {"type": "image", "src": img_r, "x": 126, "y": 104, "hidden": 1, "when": [{"if": "peer==2", "hidden": 0}]},
+        {"type": "image", "src": img_l, "x": 70, "y": 104, "when": [{"if": "peer>=2", "hidden": 1}]},
+        {"type": "image", "src": img_r, "x": 180, "y": 104, "when": [{"if": "peer>=2", "hidden": 1}]}]
+    main = {"id": "main", "title": "home (one cat a board when paired)", "bg": NAVY, "widgets": [
+        *mine("x-cream-idle.png", "x-orange-idle.png"),
+        {"type": "box", "x": 0, "y": 182, "w": 320, "h": 2, "bg": FLOOR},
+        _t("{pm25}", 12, 22, "band", align="top-right", x=-12),
+        _t("TWO  {peer_pct}%", -8, 18, BLUE, align="bottom-mid",
+           when=[{"if": "peer==0", "text": "ถือบอร์ดเข้ามาใกล้กัน"}, {"if": "peer>=2", "text": "FUSION READY"}]),
+    ]}
+    return {"abi": 1, "name": "prime-fusion-cross", "version": "1.0.0", "author": "dustboy-ble",
+            "title": "Prime Fusion Cross: one scene over two screens", "screen": {"w": 320, "h": 240}, "sponsor_logos": 0,
+            "palette": {}, "pages": [main, cross]}

@@ -13,7 +13,8 @@ import json
 import os
 
 from examples_glance import traffic_light, face, desk_clock, tiles, meter
-from examples_fusion import fusion, prime_fusion, prime_fusion_neon, prime_fusion_dance
+from examples_fusion import fusion, prime_fusion, prime_fusion_neon, prime_fusion_dance, prime_fusion_cross
+from examples_duo import prime_fusion_duo
 from examples_apps import weather, classroom, menu, poster, terminal, matrix, matrix_full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +32,8 @@ EXAMPLES = {
     "poster": (poster, "One huge number on the colour of the air.", ["minimal"]),
     "terminal": (terminal, "A green phosphor terminal with scan lines.", ["retro"]),
     "matrix": (matrix, "Moving: digital rain on the right, typed text, a blinking cursor. The rain turns red in bad air.", ["animated", "retro"]),
+    "prime-fusion-duo": (prime_fusion_duo, "The fusion dance over two screens: a cat on each board, paws touch at the seam, one golden cat as wide as both screens, then two again.", ["fusion", "animated", "bluetooth"]),
+    "prime-fusion-cross": (prime_fusion_cross, "One scene over two screens: a cat on each board, they cross the seam, crash, flash, PRIME, and split back.", ["fusion", "animated", "bluetooth"]),
     "prime-fusion-dance": (prime_fusion_dance, "An original cat fusion dance: run in, three mirrored poses, paws meet, flash, the golden PRIME cat.", ["fusion", "animated", "bluetooth"]),
     "prime-fusion-neon": (prime_fusion_neon, "Prime Fusion as a solar power-flow screen: two neon rings, a marching power line, then ONE.", ["fusion", "animated", "bluetooth"]),
     "prime-fusion": (prime_fusion, "Two boards, two cats: they walk together as the boards come close, fuse, and become ONE.", ["fusion", "animated", "bluetooth"]),

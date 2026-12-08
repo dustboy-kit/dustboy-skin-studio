@@ -1,0 +1,766 @@
+{
+ "abi": 1,
+ "name": "prime-fusion-duo",
+ "version": "1.0.0",
+ "author": "dustboy-ble",
+ "title": "Prime Fusion Duo: the fusion dance over two screens",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "sponsor_logos": 0,
+ "palette": {},
+ "pages": [
+  {
+   "id": "main",
+   "title": "home: each board its own cat when paired, both when alone",
+   "bg": "#080F23",
+   "widgets": [
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": 48,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      },
+      {
+       "if": "peer==2",
+       "x": -112
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": -12,
+     "y": 12,
+     "align": "top-right",
+     "text": "{pm25}",
+     "font": "kanit600.ttf",
+     "size": 22,
+     "color": "band"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -8,
+     "align": "bottom-mid",
+     "text": "TWO  {peer_pct}%",
+     "font": "kanit600.ttf",
+     "size": 18,
+     "color": "#40A6FF",
+     "when": [
+      {
+       "if": "peer==0",
+       "text": "ถือบอร์ดเข้ามาใกล้กัน"
+      },
+      {
+       "if": "peer>=2",
+       "text": "FUSION READY"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dance",
+   "title": "fusion dance over both screens (4.6 s)",
+   "bg": "#080F23",
+   "show_on": "near",
+   "timeout_ms": 4560,
+   "next": "main",
+   "widgets": [
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 0
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 1
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 2
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 3
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 4
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 5
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 6
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 7
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo3.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 8
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo3.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 9
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo3.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 10
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo3.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 11
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo4.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 12
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo4.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 13
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo4.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 14
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo4.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 15
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo4.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 16
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo5.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 17
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo5.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 18
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo5.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 19
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 20
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 21
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 22
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 23
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 24
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 25
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 26
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 27
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant1.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 28
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 29
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 30
+     }
+    },
+    {
+     "type": "image",
+     "src": "giant2.png",
+     "x": -128,
+     "y": 56,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 192
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 31
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo5.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 32
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo5.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 33
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 34
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo2.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 35
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 36
+     }
+    },
+    {
+     "type": "image",
+     "src": "duo1.png",
+     "x": -112,
+     "y": 52,
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 208
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 38,
+      "i": 37
+     }
+    },
+    {
+     "type": "text",
+     "x": -140,
+     "y": 196,
+     "align": "top-left",
+     "text": "FU-",
+     "font": "kanit600.ttf",
+     "size": 26,
+     "color": "#40A6FF",
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 220
+      }
+     ],
+     "flip": {
+      "ms": 1440,
+      "n": 3,
+      "i": 1
+     }
+    },
+    {
+     "type": "text",
+     "x": 8,
+     "y": 196,
+     "align": "top-left",
+     "text": "SION!",
+     "font": "kanit600.ttf",
+     "size": 26,
+     "color": "#FC6BB7",
+     "when": [
+      {
+       "if": "peer==3",
+       "x": 328
+      }
+     ],
+     "flip": {
+      "ms": 1440,
+      "n": 3,
+      "i": 1
+     }
+    }
+   ]
+  }
+ ]
+}

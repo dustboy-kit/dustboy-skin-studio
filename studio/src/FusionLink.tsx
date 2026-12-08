@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import type { SimState } from "./lib/host";
 import { closeness, MAX_DIST, movePeer, PEER_DEFAULT, rssiAt } from "./lib/fusion";
 import TwinBoard from "./TwinBoard";
-import { danceSound, fuseSound, humLevel, partSound, setSoundOn, soundOn, wake, zap } from "./lib/fusionSound";
+import { audioState, danceSound, fuseSound, humLevel, partSound, setSoundOn, soundOn, wake, zap } from "./lib/fusionSound";
 import type { Engine } from "./usePreview";
 
 const K = 80, OFF = 12;                                    // gap px = K * sqrt(metres) - OFF: near is roomy, far stays on screen
@@ -46,6 +46,13 @@ export default function FusionLink({ engine, bundle, sim, setSim, zoom, dance }:
   }, [p.state, fused]);
   useEffect(() => { humLevel(p.on && sound ? Math.max(1, pct) : 0); }, [pct, p.on, sound]);
   useEffect(() => () => humLevel(0), []);
+  // browsers start audio only after a click or key in the page: any gesture on the page wakes it
+  const [heard, setHeard] = useState(audioState() === "running");
+  useEffect(() => {
+    const on = () => { wake(); setTimeout(() => setHeard(audioState() === "running"), 50); };
+    window.addEventListener("pointerdown", on, true); window.addEventListener("keydown", on, true);
+    return () => { window.removeEventListener("pointerdown", on, true); window.removeEventListener("keydown", on, true); };
+  }, []);
   useEffect(() => { if (pct >= 45 && tick % 3 === 0) zap(pct / 100); }, [tick]);
   useEffect(() => { if (!p.on || pct < 45) return; const t = setInterval(() => setTick((k) => k + 1), 110); return () => clearInterval(t); }, [p.on, pct >= 45]);
 
@@ -79,7 +86,10 @@ export default function FusionLink({ engine, bundle, sim, setSim, zoom, dance }:
       <div data-no-pan className="absolute inset-x-0 -top-10 flex items-center justify-center gap-1.5" onPointerDown={(e) => e.stopPropagation()}>
         <button className={`${btn} ${fused ? "border-[#FFD54A] text-[#FFD54A]" : "border-[#FFD54A]/70 bg-[#FFD54A]/10 text-[#FFE58A] hover:bg-[#FFD54A]/20"}`} onClick={() => glide(0, "fuse")} title="Board B rushes into board A">⚡ Fuse</button>
         <button className={`${btn} border-line bg-panel/80 text-mute hover:text-ink`} onClick={() => glide(gapOf(4.8), "part")} title="Board B springs back across the room">↔ Separate</button>
-        <button className={`${btn} border-line bg-panel/80 ${sound ? "text-ink" : "text-faint"}`} onClick={() => { const v = !sound; setSoundOn(v); setSound(v); if (v) wake(); }} title="Fusion sounds">{sound ? "🔊" : "🔇"}</button>
+        <button className={`${btn} ${sound && !heard ? "animate-pulse border-[#FFD54A] text-[#FFE58A]" : "border-line bg-panel/80"} ${sound ? "text-ink" : "text-faint"}`} onClick={() => {   // a click while it is silent turns the sound ON (it used to toggle it off, the first thing people tried)
+          if (sound && !heard) { wake(); setTimeout(() => setHeard(audioState() === "running"), 50); return; }
+          const v = !sound; setSoundOn(v); setSound(v); if (v) { wake(); setTimeout(() => setHeard(audioState() === "running"), 50); }
+        }} title="Fusion sounds">{!sound ? "🔇" : heard ? "🔊" : "🔊 click anywhere for sound"}</button>
       </div>
       {!p.on && <div className="pointer-events-none absolute inset-x-0 -bottom-6 text-center text-[12px] text-mute">✋ grab board B and push it into board A</div>}
     </div>

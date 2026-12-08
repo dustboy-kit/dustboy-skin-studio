@@ -28,7 +28,7 @@ export const OPS: { id: Op; label: string }[] = [
   { id: "<=", label: "≤" }, { id: ">", label: ">" }, { id: ">=", label: "≥" },
 ];
 export const WIFI_VALUES = [{ v: 1, label: "connected" }, { v: 0, label: "down" }, { v: 2, label: "hotspot" }];
-export const PEER_VALUES = [{ v: 2, label: "close (fused)" }, { v: 1, label: "far" }, { v: 0, label: "none heard" }];
+export const PEER_VALUES = [{ v: 3, label: "close, this is the left board" }, { v: 2, label: "close (fused)" }, { v: 1, label: "far" }, { v: 0, label: "none heard" }];
 export const BLE_VALUES = [{ v: 0, label: "off" }, { v: 1, label: "on" }, { v: 2, label: "frame sent" }];
 
 /** what a rule can change (the keys the engine reads inside "when") */

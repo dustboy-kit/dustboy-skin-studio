@@ -7,6 +7,7 @@
 
 export type PeerSim = {
   on: boolean;        // a peer is heard at all
+  left?: boolean;     // this board is the left one of the pair (the twin board B): close reads 3, not 2
   dist: number;       // metres, the simulator's only input; the board has no such number
   close: number;      // dBm saved with SAVE CLOSE
   far: number;        // dBm saved with SAVE FAR
@@ -72,10 +73,10 @@ export function movePeer(p: PeerSim, patch: Partial<PeerSim>): PeerSim {
 export function peerValues(p: PeerSim | undefined) {
   if (!p || !p.on) return { state: 0, rssi: NaN, pct: NaN, pm25: NaN, name: "" };
   const rssi = rssiAt(p.dist);
-  return { state: p.state, rssi, pct: closeness(rssi, p), pm25: p.pm25, name: p.name };
+  return { state: p.state === 2 && p.left ? 3 : p.state, rssi, pct: closeness(rssi, p), pm25: p.pm25, name: p.name };
 }
 
-export const PEER_LABEL = ["none heard", "far", "close · fused"] as const;
+export const PEER_LABEL = ["none heard", "far", "close · fused", "close · fused (left board)"] as const;
 
 /** Agents: sim peer=close|far|none|on|off|0|1|2, peer_dist (m), peer_rssi (dBm), peer_close / peer_far (the two saved
  *  readings), profile=apart|table|close|touch (where the two boards stand), save=close|far (SAVE CLOSE / SAVE FAR at the current signal), peer_name, peer_pm25. */

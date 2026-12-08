@@ -152,6 +152,28 @@
   "pages": 2
  },
  {
+  "name": "prime-fusion-duo",
+  "title": "Prime Fusion Duo",
+  "desc": "The fusion dance over two screens: a cat on each board, paws touch at the seam, one golden cat as wide as both screens, then two again.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 2
+ },
+ {
+  "name": "prime-fusion-cross",
+  "title": "Prime Fusion Cross",
+  "desc": "One scene over two screens: a cat on each board, they cross the seam, crash, flash, PRIME, and split back.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 2
+ },
+ {
   "name": "prime-fusion-dance",
   "title": "Prime Fusion Dance",
   "desc": "An original cat fusion dance: run in, three mirrored poses, paws meet, flash, the golden PRIME cat.",

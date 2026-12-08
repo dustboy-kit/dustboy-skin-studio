@@ -24,7 +24,7 @@ static lv_align_t align_of(const char *a) {
  *   "slide"      {"by": "pm25", "x": [[0, 14], [15, 62.5], ...]}: x follows the value between the stops
  *   "fade": 1    with blink_ms: fades out and back in smoothly instead (a breath every 2 x blink_ms)
  *   "typing_ms"  a text: appears one letter at a time each time its page is shown (20..1000 per letter)
- *   "flip"       {"ms": 100, "n": 8, "i": 3}: shown only in slot i of n slots, ms each (50..5000, n 2..16):
+ *   "flip"       {"ms": 100, "n": 8, "i": 3}: shown only in slot i of n slots, ms each (50..5000, n 2..64):
  *                n widgets on top of each other with i = 0..n-1 make a flip-book (a cat walking)
  *   "typing_repeat_ms"  with typing_ms: once typed, wait this long, then type it again (300..60000)
  *   type "rain"  falling letters (digital rain) inside the widget's box: "chars", "color" (band works),
@@ -32,7 +32,7 @@ static lv_align_t align_of(const char *a) {
  *                At most RAIN_MAX per design and RAIN_COLS x RAIN_ROWS letters each.
  * Only the page on screen moves; the rest of the design still redraws only when a value changes. */
 #define ANIM_TICK_MS 50
-#define ANIM_MAX 32
+#define ANIM_MAX 64   /* 32 until 2026-12-08: a two-screen fusion scene needs ~52 flip frames (+640 B of anims) */
 #define TYPE_CAP 192
 #define RAIN_MAX 4
 #define RAIN_COLS 48
