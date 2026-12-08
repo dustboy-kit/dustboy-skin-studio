@@ -2,7 +2,7 @@
 
 Drawn live over the MCP on 2026-12-08 (dustboy-ble, sim peer=far / close), saved here as data.
   home      a blue chip "BT 47%" while a peer is heard but still far (peer==1): how close it is
-  fusion    show_on "near": comes up by itself while the peer is close (peer==2), goes home when it leaves.
+  fusion    show_on "near": comes up by itself while the peer is close (peer>=2), goes home when it leaves.
             This board and the peer side by side, each on its own band colour, a breathing link between
             them, and a dot that slides with the closeness (slide by peer_pct).
 """
