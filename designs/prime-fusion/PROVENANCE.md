@@ -1,0 +1,32 @@
+# Fusion mascot artwork provenance
+
+## Recovered walking cats
+
+Relic session `aae16fbd-c204-41aa-971d-6b611f5de09a` recovered the two
+previous ESP32 mascot sources and their original licensing work.
+
+- `cream-cat-walk-source.png` is the Cat-5 walk strip from **Pet Cats Pack**
+  by LuizMelo, published under **CC0 1.0**:
+  <https://luizmelo.itch.io/pet-cat-pack>. It is the same source documented in
+  `esp32-oracle/lab/buddy/characters/cat-pet/PROVENANCE.md`.
+- `orange-cat-walk-source.png` is a derived eight-frame strip from **Orange Fat
+  Cat**, published under **CC0 1.0**:
+  <https://opengameart.org/content/orange-fat-cat>. It takes frames 1, 3, 5, 7,
+  9, 11, 13 and 15 from the recovered Walk sequence documented in
+  `esp32-oracle/lab/buddy/characters/cat-orange/PROVENANCE.md`.
+
+Both licenses were previously verified on 2026-05-31. The original sources are
+preserved here so `tools/generate_mascot_frames.py` can reproduce the embedded
+RGB565 run-length sprites without relying on another checkout.
+
+## Prime fusion cat
+
+`prime-cat-generated.png` was generated with OpenAI's built-in image tool on
+2026-09-26 from the user-approved cream/blue + orange/pink prime-fusion
+storyboard. The exact prompt is embedded in the PNG (`impeccable:prompt`) and
+also stored in `prime-cat-generated.prompt.txt`. It is original project artwork,
+not an existing anime character.
+
+The checked-in `fusion_mascot_frames.h` is a deterministic generated derivative
+of these three PNGs. ImageMagick is needed only to regenerate the header; it is
+not a firmware build dependency.

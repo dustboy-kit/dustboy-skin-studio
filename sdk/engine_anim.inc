@@ -4,7 +4,7 @@ typedef struct { lv_obj_t *o; int node; uint32_t deps; uint8_t is_text; uint8_t 
 BIG(bind_t, binds, W_MAX);
 static int bind_n, widget_n;
 static lv_obj_t *pages[PAGE_MAX];
-static int page_node[PAGE_MAX], page_n, wake_page = -1;
+static int page_node[PAGE_MAX], page_n, wake_page = -1, near_page = -1, near_on;   /* near: show_on "near", the fusion page; near_on: its scene is playing */
 static lv_timer_t *page_timer;
 
 static lv_align_t align_of(const char *a) {
@@ -24,6 +24,8 @@ static lv_align_t align_of(const char *a) {
  *   "slide"      {"by": "pm25", "x": [[0, 14], [15, 62.5], ...]}: x follows the value between the stops
  *   "fade": 1    with blink_ms: fades out and back in smoothly instead (a breath every 2 x blink_ms)
  *   "typing_ms"  a text: appears one letter at a time each time its page is shown (20..1000 per letter)
+ *   "flip"       {"ms": 100, "n": 8, "i": 3}: shown only in slot i of n slots, ms each (50..5000, n 2..16):
+ *                n widgets on top of each other with i = 0..n-1 make a flip-book (a cat walking)
  *   "typing_repeat_ms"  with typing_ms: once typed, wait this long, then type it again (300..60000)
  *   type "rain"  falling letters (digital rain) inside the widget's box: "chars", "color" (band works),
  *                "speed" rows a second (2..20), "density" 0..1, "trail" 2..16 letters.
@@ -37,7 +39,7 @@ static lv_align_t align_of(const char *a) {
 #define RAIN_ROWS 32
 #define RAIN_CHARS 48
 typedef struct { int bind; uint8_t kind, on; uint16_t period, hold; uint32_t due; uint16_t len, shown; } anim_t;
-enum { ANIM_BLINK = 1, ANIM_TYPING = 2 };
+enum { ANIM_BLINK = 1, ANIM_TYPING = 2, ANIM_FLIP = 3 };
 typedef struct {
   lv_obj_t *o; uint8_t page, trail, nchars, cw, ch, turn; uint16_t period; uint16_t density; uint32_t due;
   uint32_t chars[RAIN_CHARS];

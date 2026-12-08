@@ -1,0 +1,429 @@
+{
+ "abi": 1,
+ "name": "prime-fusion-neon",
+ "version": "1.0.0",
+ "author": "dustboy-ble",
+ "title": "Prime Fusion Neon: two rings, one power line, one",
+ "screen": {
+  "w": 320,
+  "h": 240
+ },
+ "palette": {},
+ "pages": [
+  {
+   "id": "main",
+   "title": "TWO (power flow)",
+   "bg": "#080F23",
+   "widgets": [
+    {
+     "type": "image",
+     "src": "neon-two.png",
+     "x": 0,
+     "y": 42
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 112,
+     "w": 38,
+     "h": 10,
+     "bg": "#080F23"
+    },
+    {
+     "type": "box",
+     "x": 170,
+     "y": 112,
+     "w": 38,
+     "h": 10,
+     "bg": "#080F23"
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 117,
+     "w": 96,
+     "h": 1,
+     "bg": "#1D304F",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 0
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 0,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      },
+      {
+       "type": "box",
+       "x": 27,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 1
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 9,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      },
+      {
+       "type": "box",
+       "x": 36,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 2
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 18,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      },
+      {
+       "type": "box",
+       "x": 45,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#40A6FF"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 0
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 88,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      },
+      {
+       "type": "box",
+       "x": 61,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 1
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 79,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      },
+      {
+       "type": "box",
+       "x": 52,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 112,
+     "y": 115,
+     "w": 96,
+     "h": 4,
+     "bg_opa": 0,
+     "border_w": 0,
+     "hidden": 1,
+     "when": [
+      {
+       "if": "peer_pct>=20",
+       "hidden": 0
+      }
+     ],
+     "flip": {
+      "ms": 120,
+      "n": 3,
+      "i": 2
+     },
+     "children": [
+      {
+       "type": "box",
+       "x": 70,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      },
+      {
+       "type": "box",
+       "x": 43,
+       "y": 0,
+       "w": 6,
+       "h": 4,
+       "radius": 2,
+       "bg": "#FC6BB7"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 130,
+     "y": 12,
+     "align": "top-left",
+     "text": "PRIME FUSION",
+     "font": "kanit600.ttf",
+     "size": 15,
+     "color": "#EDF6FF"
+    },
+    {
+     "type": "box",
+     "id": "pm",
+     "x": -8,
+     "y": 8,
+     "w": 64,
+     "h": 24,
+     "align": "top-right",
+     "bg": "band",
+     "radius": 12,
+     "children": [
+      {
+       "type": "text",
+       "x": 0,
+       "y": 0,
+       "align": "center",
+       "text": "{pm25}",
+       "font": "kanit600.ttf",
+       "size": 15,
+       "color": "#172326"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": 172,
+     "align": "top-mid",
+     "text": "TWO",
+     "font": "kanit600.ttf",
+     "size": 28,
+     "color": "#EDF6FF",
+     "when": [
+      {
+       "if": "peer==0",
+       "text": "ONE + ?"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -8,
+     "align": "bottom-mid",
+     "text": "POWER FLOW  {peer_pct}%",
+     "font": "kanit500.ttf",
+     "size": 13,
+     "color": "#40A6FF",
+     "when": [
+      {
+       "if": "peer==0",
+       "text": "ยังไม่เจอเพื่อน · ถือบอร์ดเข้ามาใกล้กัน"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fuse",
+   "title": "FUSE! (rings overlap)",
+   "bg": "#080F23",
+   "show_on": "near",
+   "timeout_ms": 1400,
+   "next": "one",
+   "widgets": [
+    {
+     "type": "image",
+     "src": "neon-fuse.png",
+     "x": 0,
+     "y": 22
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -4,
+     "align": "bottom-mid",
+     "text": "FUSE!",
+     "font": "kanit600.ttf",
+     "size": 28,
+     "color": "#FFCC40",
+     "blink_ms": 200
+    }
+   ]
+  },
+  {
+   "id": "one",
+   "title": "ONE (fused)",
+   "bg": "#080F23",
+   "widgets": [
+    {
+     "type": "image",
+     "src": "neon-one.png",
+     "x": 52,
+     "y": 18
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -22,
+     "align": "bottom-mid",
+     "text": "ONE",
+     "font": "kanit600.ttf",
+     "size": 26,
+     "color": "#FFCC40"
+    },
+    {
+     "type": "text",
+     "x": 0,
+     "y": -4,
+     "align": "bottom-mid",
+     "text": "CREAM + ORANGE = PRIME",
+     "font": "kanit500.ttf",
+     "size": 13,
+     "color": "#EDF6FF"
+    }
+   ]
+  }
+ ]
+}

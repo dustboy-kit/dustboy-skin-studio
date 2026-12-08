@@ -9,6 +9,7 @@
 //   - @3 image#face_b1 isense_face5.png hidden when(band==1)
 import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
+import { peerValues } from "./fusion";
 import { simPm1 } from "./sim";
 import { flatten, getW, type Path } from "./designTree";
 import { holdsNow, parseCond } from "./rules";
@@ -55,6 +56,15 @@ export function fillText(t: string, d: Design, s: SimState): string {
       case "device": return s.device;
       case "version": return "fw";
       case "ip": return "192.168.1.57";
+      case "peer": return peerValues(s.peer).name;
+      case "peer_rssi": { const v = peerValues(s.peer).rssi; return Number.isNaN(v) ? "-" : String(v); }
+      case "peer_pct": { const v = peerValues(s.peer).pct; return Number.isNaN(v) ? "-" : String(v); }
+      case "peer_pm25": { const v = peerValues(s.peer).pm25; return Number.isNaN(v) ? "-" : String(Math.round(v)); }
+      case "peer_band_th": case "peer_band_en": {
+        const v = peerValues(s.peer).pm25; if (Number.isNaN(v)) return "";
+        const lim = d.bands?.limits ?? [15, 25, 37.5, 75], i = lim.findIndex((l) => v <= l), pb = i < 0 ? 4 : i;
+        return k === "peer_band_th" ? (d.bands?.names_th ?? TH)[pb] ?? "" : (d.bands?.names_en ?? EN)[pb] ?? "";
+      }
       default: return m;
     }
   });

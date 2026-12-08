@@ -116,6 +116,7 @@ void ui_create(lv_obj_t *screen) {
     if (font) lv_obj_set_style_text_font(scr, skin_font(font, (int) jnum(p, "size", 14, 4, 200)), 0);
     pages[page_n] = scr; page_node[page_n] = p;
     if (!strcmp(jstr(p, "show_on", ""), "wake")) wake_page = page_n;
+    if (!strcmp(jstr(p, "show_on", ""), "near") && near_page < 0) near_page = page_n;
     page_n++;
     build(scr, jget(p, "widgets"), 0);
     if (err[0]) break;
@@ -133,6 +134,14 @@ void ui_create(lv_obj_t *screen) {
 void ui_update(const nc28_state_t *s, uint32_t changed) {
   st = s;
   for (int i = 0; i < bind_n; i++) if (binds[i].deps & changed) apply(&binds[i]);
+  /* fusion: another DustBoy came close (peer 2): its show_on "near" page comes up and stays while it is close */
+  /* its "next" pages (a timed scene) play on and the last one stays; the peer leaving goes home from any of them */
+  if (near_page >= 0 && (changed & (1u << NC28_K_PEER))) {
+    float v = s->num[NC28_K_PEER];
+    int close = !isnan(v) && v >= 2;
+    if (close && !near_on) { near_on = 1; go_page(near_page); }
+    else if (!close && near_on) { near_on = 0; show_page(0); }
+  }
 }
 
 void ui_event(int ev) {
@@ -184,7 +193,7 @@ void engine_reset(uint8_t *new_bundle) {
   bundle = new_bundle;
   err[0] = 0; crc_checked = 0; asset_n = 0; design_src = NULL; design_len = 0;
   root = -1; parsed = 0; jn_count = 0; js_len = 0;
-  bind_n = widget_n = page_n = 0; wake_page = -1; page_shown = 0;
+  bind_n = widget_n = page_n = 0; wake_page = -1; near_page = -1; near_on = 0; page_shown = 0;
   dw_card = dw_hi = dw_pm = NULL;
   memcpy(band_color, band_color0, sizeof(band_color));
   memcpy(band_lim, band_lim0, sizeof(band_lim));

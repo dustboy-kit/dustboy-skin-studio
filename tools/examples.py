@@ -13,6 +13,7 @@ import json
 import os
 
 from examples_glance import traffic_light, face, desk_clock, tiles, meter
+from examples_fusion import fusion, prime_fusion, prime_fusion_neon
 from examples_apps import weather, classroom, menu, poster, terminal, matrix, matrix_full
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -30,6 +31,9 @@ EXAMPLES = {
     "poster": (poster, "One huge number on the colour of the air.", ["minimal"]),
     "terminal": (terminal, "A green phosphor terminal with scan lines.", ["retro"]),
     "matrix": (matrix, "Moving: digital rain on the right, typed text, a blinking cursor. The rain turns red in bad air.", ["animated", "retro"]),
+    "prime-fusion-neon": (prime_fusion_neon, "Prime Fusion as a solar power-flow screen: two neon rings, a marching power line, then ONE.", ["fusion", "animated", "bluetooth"]),
+    "prime-fusion": (prime_fusion, "Two boards, two cats: they walk together as the boards come close, fuse, and become ONE.", ["fusion", "animated", "bluetooth"]),
+    "fusion": (fusion, "Two DustBoys side by side: the fusion page comes up when another board comes close.", ["fusion", "bluetooth"]),
     "matrix-full": (matrix_full, "Matrix with the rain over the whole screen, flowing around the text.", ["animated", "retro"]),
 }
 EXISTING = {

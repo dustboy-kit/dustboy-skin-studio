@@ -2,6 +2,8 @@
 // and the sensor presets under it.
 import { EV, type SimState } from "./lib/host";
 import type { Design } from "./lib/model";
+import TwinBoard from "./TwinBoard";
+import DragGhost from "./DragGhost";
 import { PRESETS, W, H, samePath } from "./lib/designTree";
 import { I, Icon, Btn } from "./ui";
 import type { Studio } from "./useStudio";
@@ -37,6 +39,7 @@ export function EditRow({ s }: { s: Studio }) {
 
 export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?: AiSeat }) {
   const { layout, zoom, canvas, onDown, onMove, onUp, mode, rects, sel, page, sim, setSim, host, setPage } = s;
+  const twin = design.pages.some((p) => p.show_on === "near") || !!sim.peer?.on;   // fusion: show the second board
   const pg = design.pages[page];
   const selRect = rects.find((r) => samePath(r.path, sel));
   const [aiShow, setAiShowRaw] = useState<AiShow>(() => { const v = localStorage.getItem("nc28.aiShow"); return v === "cursor" || v === "off" ? v : "all"; });
@@ -45,14 +48,16 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
     {ai && <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center"><AiBar agents={ai.agents} feed={ai.feed} show={aiShow} setShow={setAiShow} onOpen={ai.open} /></div>}
     <div className="relative rounded-[10px] bg-well p-3 shadow-[0_10px_30px_-12px_rgb(0_0_0/0.7)]">
       <div className="relative" style={{ width: W * zoom, height: H * zoom }}>
-        <canvas ref={canvas} width={W} height={H} className="block size-full [image-rendering:pixelated]"
+        <canvas ref={canvas} data-ai-stage width={W} height={H} className="block size-full [image-rendering:pixelated]"
           onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} style={{ cursor: mode === "touch" ? "pointer" : "default" }} />
         {mode === "select" && selRect && <div className="pointer-events-none absolute rounded-[2px] outline outline-2 outline-white shadow-[0_0_0_4px_#0d1517]"
           style={{ left: selRect.x1 * zoom - 1, top: selRect.y1 * zoom - 1, width: (selRect.x2 - selRect.x1 + 1) * zoom + 2, height: (selRect.y2 - selRect.y1 + 1) * zoom + 2 }}>
           <span className="num absolute -top-6 left-0 rounded bg-well px-1.5 text-[11px] leading-5 text-ink ring-1 ring-white/70">{selRect.x1},{selRect.y1} · {selRect.x2 - selRect.x1 + 1}×{selRect.y2 - selRect.y1 + 1}</span>
         </div>}
         {ai && aiShow !== "off" && <AiPresence focus={ai.focus} chat={ai.chat} rects={rects} zoom={zoom} />}
+        <DragGhost />
       </div>
+      {twin && <div className="absolute right-full top-1/2 z-10 mr-5 -translate-y-1/2"><TwinBoard engine={s.engine} bundle={s.bundle} sim={sim} zoom={Math.min(zoom, 1.5)} /></div>}
       {ai && <div className="absolute left-full top-1/2 z-30 ml-5 -translate-y-1/2"><AiChat agents={ai.agents} chat={ai.chat} feed={ai.feed} onSay={ai.say} /></div>}
       <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
     </div>

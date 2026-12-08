@@ -6,15 +6,16 @@
 //   +text x=214 y=40 size=15 font=kanit600 color=#00FE67 text="AI"   add (in=@16 inside a box, at=N its place)
 //   -@20                                delete
 //   @9 front · @9 back · @9 at=3        drawing order (front = drawn last, on top)
-//   sim pm25=80 wifi=0 · sim preset=Moderate · page 1 · pageset bg=#101010 · design version=1.0.2 palette.ink=#172326
+//   sim pm25=80 wifi=0 · sim preset=Moderate · sim peer=close peer_pm25=60 (fusion) · page 1 · pageset bg=#101010 · design version=1.0.2 palette.ink=#172326
 //   undo · redo (a script of their own)   # comment
 import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
+import { hasPeerArgs, peerFromArgs } from "./fusion";
 import { clone, getW, PRESETS, type Path } from "./designTree";
 import { pageRefs } from "./snapshot";
 
 export type ScriptLine = { n: number; ok: boolean; note: string };
-export type ScriptResult = { lines: ScriptLine[]; design: Design; changed: boolean; sim: Partial<SimState>; page: number | null; history: ("undo" | "redo")[]; touched: Path[] };
+export type ScriptResult = { lines: ScriptLine[]; design: Design; changed: boolean; sim: Partial<SimState>; page: number | null; history: ("undo" | "redo")[]; touched: Path[]; peer?: Record<string, unknown> };
 type Tok = { key: string | null; val: string; quoted: boolean };
 
 function tokens(line: string): Tok[] {
@@ -120,7 +121,8 @@ export function runScript(src: string, d0: Design, page0: number): ScriptResult 
         if (a.nodata !== undefined) patch.nodata = a.nodata === true || a.nodata === 1;
         if (typeof a.clock === "string") patch.clock = a.clock;
         if (typeof a.device === "string") patch.device = a.device;
-        Object.assign(res.sim, patch); return note(true, `sim ${Object.keys(patch).join(",")}`);
+        if (hasPeerArgs(a)) { peerFromArgs(undefined, a); res.peer = { ...(res.peer ?? {}), ...a }; }   // throws on a bad value
+        Object.assign(res.sim, patch); return note(true, `sim ${[...Object.keys(patch), ...(hasPeerArgs(a) ? ["peer"] : [])].join(",")}`);
       }
       if (cmd === "page") {
         const v = flags[0] ?? "", i = /^\d+$/.test(v) ? Number(v) : n.pages.findIndex((p) => p.id === v);

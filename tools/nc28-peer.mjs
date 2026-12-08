@@ -22,31 +22,42 @@ const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
 let page = null, pairing = null, pageInfo = null;
 const waiters = [];
 let pairArgs = null;   // to join again with the same code when the page reloads
+let pairGen = 0;   // each pairWith is one generation; a superseded one closes itself and takes no seat
 async function pairWith(code, relay = RELAY, name = NAME) {
   const c = normCode(code);
   if (c.length !== 12) throw new Error('the pairing code has 12 letters and digits, like 7KQ2-M9XD-PL4C (the Studio page shows it under Pair AI)');
   if (!globalThis.WebSocket) throw new Error(`nc28-peer needs Node 22 or newer (WebSocket built in); this is Node ${process.version}`);
   pairArgs = { code: c, relay, name };
-  pairing?.close();
+  const gen = ++pairGen;
+  pairing?.close(); pairing = null;
   const RTC = await rtc(log);
-  pairing = { code: c, ...(await answer(c, {
+  // A listener that outlives its generation answered every new offer of the page and closed the link this
+  // process already had, which made the room show "left / joined" twice a second. Each listener now closes
+  // itself when it seats (or when a newer pairWith started), so one process holds at most one seat.
+  let mine = null, seated = false;
+  const h = await answer(c, {
     RTC, relay, name, onStatus: (s) => log(s),
     onPeer: (p) => {
+      if (gen !== pairGen || seated) { p.close(); return; }
+      seated = true;
+      mine?.close();
       page?.close();
       page = p;
-      pairing?.close();   // seated: the page's next offers are for the next agent, not this one
       p.handle('hello', () => ({ name, version: VERSION }));
       p.addEventListener('close', () => {
         if (page !== p) return;
         page = null; pageInfo = null;
         log('the page left; joining again with the same code');
-        pairWith(pairArgs.code, pairArgs.relay, pairArgs.name).catch((e) => log(e.message));
+        setTimeout(() => { if (gen === pairGen && !page) pairWith(pairArgs.code, pairArgs.relay, pairArgs.name).catch((e) => log(e.message)); }, 1000);
       });
       p.call('hello', {}).then((i) => { pageInfo = i; }).catch(() => {});
       log('paired with the Studio page');
       waiters.splice(0).forEach((w) => w());
     },
-  })) };
+  });
+  mine = h;
+  if (gen !== pairGen || seated) { h.close(); if (gen !== pairGen) return; }
+  pairing = { code: c, close: () => h.close() };
 }
 const waitPage = (ms) => new Promise((resolve) => { if (page?.open) return resolve(true); const t = setTimeout(() => resolve(false), ms); waiters.push(() => { clearTimeout(t); resolve(true); }); });
 async function toPage(action, args, timeoutMs = 30000) {
@@ -81,12 +92,13 @@ const TOOLS = [
   ['widget_add', 'widget_add', 30, 'Add a widget to a page (or inside a box: parent). Returns its path. index = position in the list (0 is drawn first, at the back).', obj({ widget: o, page: pg, parent: target, index: n }, ['widget'])],
   ['widget_update', 'widget_update', 30, 'Change a widget: props are merged; a null value removes that key.', obj({ target, props: o, page: pg }, ['target', 'props'])],
   ['widget_delete', 'widget_delete', 30, 'Remove a widget (and its children).', obj({ target }, ['target'])],
+  ['drag', 'drag', 30, 'Drag like a person: the person sees a hand grab and carry it, and the screen follows every step (one undo step). A widget: target + to [x, y] (new x, y) or by [dx, dy]. A board in the Fusion room (fusion): board "b" (the peer) or "a" + to (a profile: apart, table, close, touch; or [x, y] metres in the 6 x 4 m room) or dist (metres from the other board). Returns the fusion state and the page shown. ms: how long the drag takes (default 1200).', obj({ target, to: { description: '[x, y], or a profile name for a board' }, by: { type: 'array', items: n }, board: s, dist: n, ms: n })],
   ['widget_move', 'widget_move', 30, 'Move a widget to another position in its list (front/back order).', obj({ target, index: n }, ['target', 'index'])],
   ['page_add', 'page_add', 30, 'Add a page {id, title, bg, widgets, show_on: "wake", timeout_ms}. Page 0 is home.', obj({ page: o, index: n })],
   ['page_update', 'page_update', 30, 'Change a page\'s keys (title, bg, show_on, timeout_ms, widgets).', obj({ page: pg, props: o }, ['page', 'props'])],
   ['page_delete', 'page_delete', 30, 'Remove a page (not page 0).', obj({ page: pg }, ['page'])],
   ['page_goto', 'goto', 30, 'Show a page in the preview; returns its picture.', obj({ page: pg }, ['page'])],
-  ['sim_set', 'sim', 30, 'Kit view: preset good|fair|bad|nowifi|splash|warmup|error, pm1/pm25/pm10, wifi. Gallery: air good|moderate|bad|nodata. NC28: set the simulated sensors the preview draws: a preset (Excellent, Good, Moderate, Unhealthy, Very unhealthy, Wi-Fi down, Hotspot) and/or pm25, pm10, temp, hum, wifi (0 down, 1 on, 2 hotspot), nodata, clock "HH:MM", device.', obj({ preset: s, pm25: n, pm10: n, temp: n, hum: n, wifi: n, nodata: { type: 'boolean' }, clock: s, device: s })],
+  ['sim_set', 'sim', 30, 'Kit view: preset good|fair|bad|nowifi|splash|warmup|error, pm1/pm25/pm10, wifi. Gallery: air good|moderate|bad|nodata. NC28: set the simulated sensors the preview draws: a preset (Excellent, Good, Moderate, Unhealthy, Very unhealthy, Wi-Fi down, Hotspot) and/or pm25, pm10, temp, hum, wifi (0 down, 1 on, 2 hotspot), nodata, clock "HH:MM", device. Fusion (another DustBoy nearby): peer close|far|none, or peer_dist (m) / peer_rssi (dBm); peer_close and peer_far are the two saved readings (save close|far = SAVE CLOSE / SAVE FAR at the current signal); peer_name, peer_pm25. A page with show_on "near" shows while the peer is close (peer==2); the result says fusion state and page_shown.', obj({ preset: s, pm25: n, pm10: n, temp: n, hum: n, wifi: n, nodata: { type: 'boolean' }, clock: s, device: s, peer: s, peer_dist: n, peer_rssi: n, peer_close: n, peer_far: n, peer_name: s, peer_pm25: n, save: s })],
   ['build_check', 'check', 60, 'Build the .skin.wasm and run the checks the board runs before it accepts a skin (file rules, a dry run of every state with time limits).', obj()],
   ['start_from', 'start_from', 30, 'Replace the design with a ready-made one (names in design_view: gallery; in the Kit view a kit template id such as face or traffic).', obj({ name: s }, ['name'])],
   ['kit_live_yaml', 'yaml', 30, 'Kit view: the packages/oled.yaml of the design open on the person\'s page (what "Download oled.yaml" saves).', obj()],
@@ -122,6 +134,7 @@ Widgets: box {x,y,w,h,bg,radius,border_w,border_color,bg_opa 0-255,children}, te
 Position: x,y from the top-left, or align: top-left|top-mid|top-right|left-mid|center|right-mid|bottom-left|bottom-mid|bottom-right with x,y as offsets.
 Fonts: kanit400.ttf, kanit500.ttf, kanit600.ttf (Thai and Latin), mdi.ttf (a few icons). Colours: "#RRGGBB", "band" (the colour of the current PM2.5 band), "band1".."band5", "$name" from the palette.
 Text templates: {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}.
+Fusion (two DustBoys close together): a page with show_on:"near" comes up while another DustBoy is close and goes home when it leaves. {peer} (its name) {peer_pm25} {peer_band_th} {peer_band_en} {peer_pct} (closeness 0..100) {peer_rssi}; colour "peer_band"; conditions peer==2 (close) / peer==1 (far) / peer==0 (none), peer_pct>=50, peer_rssi>=-60, peer_pm25>=75; slide {by:"peer_pct"} moves a widget as the boards come together. Try it with sim_set peer=far / close.
 "when": [{"if": "band>=4", "color": "#FF0000"}, {"if": "nodata", "text": "--"}] overrides keys while the condition holds: band==N (1 excellent .. 5 very unhealthy), pm25, pm10, temp, hum, hour (with == != < > <= >=), wifi==0|1|2, nodata.
 Taps: on_click "settings" (the board's settings), "home", or "page:<id>". Animation: blink_ms, typing_ms.
 Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).

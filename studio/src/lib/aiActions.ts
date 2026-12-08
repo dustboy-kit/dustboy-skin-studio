@@ -4,11 +4,13 @@
 // Every change goes through the Studio's own state, so the person sees it on the canvas as it happens.
 import { isObj, type Design, type Page, type Widget } from "./model";
 import type { SimState } from "./host";
+import { hasPeerArgs, peerFromArgs, peerSummary } from "./fusion";
 import { clone, freeId, getW, listAt, PRESETS, type Path } from "./designTree";
 import { validate } from "./validate";
 import { Peer } from "./peer.js";
 import { snapshot } from "./snapshot";
 import { runScript } from "./skinScript";
+import { drag } from "./aiDrag";
 import { BUILTIN, boardWake, myModels, sendModel, sendSensitivity, siteModels, type MyModel, type WakeModel } from "./wakewords";
 
 export type Result = { ok: boolean; lines: string[] };
@@ -80,7 +82,7 @@ export function aiTargets(name: string, a: Args, p: Port): Path[] {
   const d = p.design();
   if (!d) return [];
   if (name === "do" && typeof a.script === "string") { try { return runScript(a.script, d, p.page()).touched; } catch { return []; } }   // a dry run
-  if (!["widget_update", "widget_delete", "widget_move"].includes(name)) return [];
+  if (!["widget_update", "widget_delete", "widget_move", "drag"].includes(name) || (name === "drag" && a.board !== undefined)) return [];
   try { return [findPath(d, a.target)]; } catch { return []; }
 }
 /** the action in a few words, for the person watching (the cursor's label and the feed) */
@@ -93,6 +95,7 @@ export function aiLabel(name: string, a: Args): string {
     case "widget_add": return `add ${isObj(a.widget) ? `${a.widget.type ?? "widget"}${a.widget.id ? ` #${a.widget.id}` : ""}` : "widget"}`;
     case "widget_delete": return `delete ${str(a.target)}`;
     case "widget_move": return `move ${str(a.target)} to ${a.index}`;
+    case "drag": return a.board !== undefined ? `drag board ${str(a.board)} to ${str(a.to ?? `${a.dist} m`)}` : `drag ${str(a.target)}`;
     case "sim": return `sensors ${Object.entries(a).map(([k, v]) => `${k}=${v}`).join(" ")}`;
     case "snapshot": return "reading the screen";
     case "view": return "looking at the design";
@@ -122,6 +125,7 @@ export const ACTIONS: Record<string, Action> = {
     if (r.history.length) r.history.forEach((h) => (h === "undo" ? p.undo() : p.redo()));
     else if (r.changed) p.setDesign(() => r.design);
     if (Object.keys(r.sim).length) p.setSim((s) => ({ ...s, ...r.sim }));
+    if (r.peer) { const pa = r.peer; p.setSim((s) => ({ ...s, peer: peerFromArgs(s.peer, pa) })); }
     if (r.page !== null) p.setPage(r.page);
     await settle();
     const s = snapshot(need(p.design()), p.page(), p.sim(), p.geom());
@@ -211,6 +215,8 @@ export const ACTIONS: Record<string, Action> = {
     p.setDesign((cur) => { const n = clone(need(cur)); n.pages.splice(i, 1); return n; });
     p.setPage(0); await settle(); return { deleted: i };
   },
+  /** drag like a person: the cursor grabs a widget (target + to/by) or a board in the Fusion room (board + to/dist) */
+  async drag(a, p) { return drag(a, p, (t) => findPath(need(p.design()), t)); },
   async goto(a, p) { const i = pageIndex(need(p.design()), a.page, 0); p.setPage(i); await settle(); return { page: i, png: p.shot() }; },
   async sim(a, p) {
     const preset = typeof a.preset === "string" ? PRESETS.find((x) => x.label.toLowerCase() === (a.preset as string).toLowerCase()) : undefined;
@@ -221,7 +227,11 @@ export const ACTIONS: Record<string, Action> = {
     if (typeof a.nodata === "boolean") patch.nodata = a.nodata;
     if (typeof a.clock === "string") patch.clock = a.clock;
     if (typeof a.device === "string") patch.device = a.device;
-    p.setSim((s) => ({ ...s, ...patch })); await settle(250); return { sim: { ...p.sim(), ...patch } };
+    const peer = hasPeerArgs(a) ? peerFromArgs(p.sim().peer, a) : undefined;
+    if (peer) patch.peer = peer;
+    p.setSim((s) => ({ ...s, ...patch })); await settle(250);
+    const now = { ...p.sim(), ...patch };
+    return { sim: { ...now, peer: undefined }, fusion: peerSummary(now.peer), page_shown: p.geom()?.[1] ?? null };
   },
   async check(_a, p) { return p.check(); },
   /** the checked .skin.wasm itself, for an agent whose machine sends it to the board (a page on https cannot) */

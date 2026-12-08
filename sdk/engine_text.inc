@@ -11,7 +11,8 @@ static int cur_band(void) {
 /* "slide": {"by": "pm25", "x": [[value, x], ...]}: the sensor key it follows, -1 if not one */
 static int slide_key(const char *by) {
   static const struct { const char *n; int k; } m[] = {
-    { "pm25", NC28_K_PM25 }, { "pm10", NC28_K_PM10 }, { "pm1", NC28_K_PM1 }, { "temp", NC28_K_TEMP }, { "hum", NC28_K_HUM } };
+    { "pm25", NC28_K_PM25 }, { "pm10", NC28_K_PM10 }, { "pm1", NC28_K_PM1 }, { "temp", NC28_K_TEMP }, { "hum", NC28_K_HUM },
+    { "peer_pct", NC28_K_PEER_PCT }, { "peer_rssi", NC28_K_PEER_RSSI }, { "peer_pm25", NC28_K_PEER_PM25 } };
   for (unsigned i = 0; by && i < sizeof(m) / sizeof(m[0]); i++) if (!strcmp(by, m[i].n)) return m[i].k;
   return -1;
 }
@@ -30,12 +31,17 @@ static int slide_x(int stops, float v, float *x) {
   return n > 0;
 }
 
-/* "#RRGGBB", "band" (current band), "band1".."band5", "$name" (design palette) */
+/* "#RRGGBB", "band" (current band), "band1".."band5", "peer_band" (the peer's band), "$name" (design palette) */
 static int color_of(const char *s, uint32_t *out) {
   if (!s) return 0;
   if (s[0] == '#') { *out = strtoul_hex(s + 1); return 1; }
   if (strcmp(s, "band") == 0) {   /* no reading yet: neutral grey, never "Excellent" blue */
     int b = cur_band(); *out = b < 0 ? 0x9AA5AE : band_color[b]; return 1;
+  }
+  if (strcmp(s, "peer_band") == 0) {   /* the band of the peer's PM2.5 (fusion pages), grey without one */
+    float pp = st ? st->num[NC28_K_PEER_PM25] : NAN; int pb = -1;
+    if (!isnan(pp)) { pb = 4; for (int i = 0; i < 4; i++) if (pp <= band_lim[i]) { pb = i; break; } }
+    *out = pb < 0 ? 0x9AA5AE : band_color[pb]; return 1;
   }
   if (strncmp(s, "band", 4) == 0 && s[4] >= '1' && s[4] <= '5' && !s[5]) { *out = band_color[s[4] - '1']; return 1; }
   if (s[0] == '$' && root >= 0) {
@@ -61,6 +67,10 @@ static uint32_t deps_of_text(const char *t) {
   if (strstr(t, "{device")) d |= 1u << (16 + NC28_S_DEVICE);
   if (strstr(t, "{version")) d |= 1u << (16 + NC28_S_VERSION);
   if (strstr(t, "{ip")) d |= 1u << (16 + NC28_S_IP);
+  if (strstr(t, "{peer}")) d |= 1u << (16 + NC28_S_PEER);
+  if (strstr(t, "{peer_rssi}")) d |= 1u << NC28_K_PEER_RSSI;
+  if (strstr(t, "{peer_pct}")) d |= 1u << NC28_K_PEER_PCT;
+  if (strstr(t, "{peer_pm25}") || strstr(t, "{peer_band")) d |= 1u << NC28_K_PEER_PM25;
   return d;
 }
 static uint32_t deps_of_cond(const char *c) {
@@ -68,6 +78,10 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "band", 4) || !strncmp(c, "pm25", 4)) return 1u << NC28_K_PM25;
   if (!strncmp(c, "wifi", 4)) return 1u << NC28_K_WIFI;
   if (!strncmp(c, "ble", 3)) return 1u << NC28_K_BLE;
+  if (!strncmp(c, "peer_rssi", 9)) return 1u << NC28_K_PEER_RSSI;
+  if (!strncmp(c, "peer_pct", 8)) return 1u << NC28_K_PEER_PCT;
+  if (!strncmp(c, "peer_pm25", 9)) return 1u << NC28_K_PEER_PM25;
+  if (!strncmp(c, "peer", 4)) return 1u << NC28_K_PEER;
   if (!strncmp(c, "pm10", 4)) return 1u << NC28_K_PM10;
   if (!strncmp(c, "pm1", 3)) return 1u << NC28_K_PM1;   /* after pm10 and pm25 */
   if (!strncmp(c, "temp", 4)) return 1u << NC28_K_TEMP;
@@ -75,7 +89,7 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
   return 0;
 }
-/* "band==2", "wifi!=1", "ble>=1", "pm25>=75", "nodata" */
+/* "band==2", "wifi!=1", "ble>=1", "peer==2", "peer_pct>=50", "pm25>=75", "nodata" */
 static int cond_true(const char *c) {
   if (!c) return 0;
   if (!strcmp(c, "nodata")) return isnan(st->num[NC28_K_PM25]);
@@ -83,6 +97,10 @@ static int cond_true(const char *c) {
   if (!strncmp(c, "band", 4)) { lhs = (float) (cur_band() + 1); k = 4; }   /* bands are 1..5, 0 = no data */
   else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
   else if (!strncmp(c, "ble", 3)) { lhs = isnan(st->num[NC28_K_BLE]) ? 0 : st->num[NC28_K_BLE]; k = 3; }
+  else if (!strncmp(c, "peer_rssi", 9)) { lhs = st->num[NC28_K_PEER_RSSI]; k = 9; }
+  else if (!strncmp(c, "peer_pct", 8)) { lhs = st->num[NC28_K_PEER_PCT]; k = 8; }
+  else if (!strncmp(c, "peer_pm25", 9)) { lhs = st->num[NC28_K_PEER_PM25]; k = 9; }
+  else if (!strncmp(c, "peer", 4)) { lhs = isnan(st->num[NC28_K_PEER]) ? 0 : st->num[NC28_K_PEER]; k = 4; }   /* 0 none, 1 far, 2 close */
   else if (!strncmp(c, "pm25", 4)) { lhs = st->num[NC28_K_PM25]; k = 4; }
   else if (!strncmp(c, "pm10", 4)) { lhs = st->num[NC28_K_PM10]; k = 4; }
   else if (!strncmp(c, "pm1", 3)) { lhs = st->num[NC28_K_PM1]; k = 3; }
@@ -109,6 +127,7 @@ static int cond_true(const char *c) {
 }
 
 /* template: {pm25} {pm10} {pm1} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}
+   fusion: {peer} (name) {peer_rssi} {peer_pct} {peer_pm25} {peer_band_th} {peer_band_en}
    {clock}: the time online, the Wi-Fi countdown ("42s") offline, "AP" in AP mode.
    {time}: always the time (--:-- before it is set). {countdown}: "42s" / "AP" offline, empty online. */
 static void fmt_num(char *out, int cap, float v, int dec) {
@@ -140,6 +159,15 @@ static void render_text(const char *t, char *out, int cap) {
     else if (!strcmp(key, "device")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_DEVICE]);
     else if (!strcmp(key, "version")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_VERSION]);
     else if (!strcmp(key, "ip")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_IP]);
+    else if (!strcmp(key, "peer")) lv_snprintf(buf, 64, "%s", st->str[NC28_S_PEER]);
+    else if (!strcmp(key, "peer_rssi")) fmt_num(buf, 64, v[NC28_K_PEER_RSSI], 0);
+    else if (!strcmp(key, "peer_pct")) fmt_num(buf, 64, v[NC28_K_PEER_PCT], 0);
+    else if (!strcmp(key, "peer_pm25")) fmt_num(buf, 64, v[NC28_K_PEER_PM25], 0);
+    else if (!strcmp(key, "peer_band_th") || !strcmp(key, "peer_band_en")) {
+      float pp = v[NC28_K_PEER_PM25]; int pb = -1;
+      if (!isnan(pp)) { pb = 4; for (int i = 0; i < 4; i++) if (pp <= band_lim[i]) { pb = i; break; } }
+      lv_snprintf(buf, 64, "%s", pb < 0 ? "" : key[10] == 't' ? band_th[pb] : band_en[pb]);
+    }
     else if (!strcmp(key, "clock")) {
       int wifi = isnan(v[NC28_K_WIFI]) ? 1 : (int) v[NC28_K_WIFI];
       int h = isnan(v[NC28_K_HOUR]) ? -1 : (int) v[NC28_K_HOUR], m = isnan(v[NC28_K_MINUTE]) ? 0 : (int) v[NC28_K_MINUTE];
