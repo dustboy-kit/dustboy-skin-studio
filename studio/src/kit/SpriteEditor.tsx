@@ -12,7 +12,7 @@ export default function SpriteEditor({ w, set }: { w: Sprite; set: (p: Partial<S
   const fi = Math.min(f, w.frames.length - 1);
   const c = useRef<HTMLCanvasElement>(null);
   const pen = useRef<boolean | null>(null);
-  const k = Math.max(3, Math.floor(268 / Math.max(w.w, w.h * 2)));
+  const k = Math.max(2, Math.min(10, Math.floor(268 / w.w)));   // a 32-wide sprite paints at 8 px a pixel
   const frame = decode(w.frames[fi], w.w, w.h);
   const prev = fi > 0 ? decode(w.frames[fi - 1], w.w, w.h) : null;
 
