@@ -12,8 +12,9 @@ import { hostname } from 'node:os';
 import { answer, normCode, Peer } from '../studio/src/lib/peer.js';
 import { boardDirect, DIRECT } from './nc28-board.mjs';
 import { rtc } from './peer-rtc.mjs';
+import { kitTool } from './kit-tools.mjs';
 
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const NAME = (process.env.NC28_PEER_NAME || hostname()).replace(/\.local$/, '');
 const RELAY = process.env.NC28_RELAY || undefined;
 const log = (...a) => process.stderr.write(`[nc28-peer] ${a.join(' ')}\n`);
@@ -97,6 +98,10 @@ const TOOLS = [
   ['wakeword_list', 'wakeword_list', 30, 'The wake words the Studio can put on the board.', obj()],
   ['wakeword_send', 'wakeword_send', 90, 'Put a wake word model on the board (a name from wakeword_list).', obj({ name: s }, ['name'])],
   ['wakeword_sensitivity', 'wakeword_sensitivity', 30, 'Wake word sensitivity on the board: normal, higher or highest.', obj({ level: s }, ['level'])],
+  ['kit_templates', 'kit', 0, 'DustBoy Kit (128x32 one-colour OLED, ESP32-C3): the ready-made Kit screens. No pairing needed for any kit_* tool.', obj()],
+  ['kit_design', 'kit', 0, 'A Kit design (JSON) to start from: template id from kit_templates. Edit it and pass it back as design to kit_preview / kit_yaml.', obj({ template: s }, ['template'])],
+  ['kit_preview', 'kit', 0, 'A picture of a Kit screen, drawn by the Kit\'s own engine (fonts baked from a real ESPHome build). design (JSON) or template; air good|fair|bad or pm25 (pm1, pm10); wifi false; page index; scale 1-8 (default 4). Also lists characters a font lacks (they would show as boxes).', obj({ design: o, template: s, air: s, pm25: n, pm1: n, pm10: n, wifi: { type: 'boolean' }, page: n, scale: n })],
+  ['kit_yaml', 'kit', 0, 'The packages/oled.yaml for dustboy-kit/esp32c3-pm25-monitor from a design or template, the same file the Studio downloads. out: write it to that path (e.g. <kit checkout>/packages/oled.yaml), then flash with ESPHome (esphome run dbk.yaml, or Wi-Fi OTA).', obj({ design: o, template: s, out: s })],
   ['studio_call', '*', 90, 'Any page action by name with its args (say, read, who, view, screenshot, get, set, update_design, widget_add, widget_update, widget_delete, widget_move, page_add, page_update, page_delete, goto, sim, check, start_from, undo, redo, board_*, wakeword_*).', obj({ action: s, args: o }, ['action'])],
 ];
 const BY_NAME = new Map(TOOLS.map((t) => [t[0], t]));
@@ -110,7 +115,8 @@ Fonts: kanit400.ttf, kanit500.ttf, kanit600.ttf (Thai and Latin), mdi.ttf (a few
 Text templates: {pm25} {pm10} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}.
 "when": [{"if": "band>=4", "color": "#FF0000"}, {"if": "nodata", "text": "--"}] overrides keys while the condition holds: band==N (1 excellent .. 5 very unhealthy), pm25, pm10, temp, hum, hour (with == != < > <= >=), wifi==0|1|2, nodata.
 Taps: on_click "settings" (the board's settings), "home", or "page:<id>". Animation: blink_ms, typing_ms.
-Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).`;
+Before sending to the board run build_check; board_upload needs board_address (ask the person for the board's IP).
+DustBoy Kit (ESP32-C3, 128x32 one-colour OLED) is a different board: no .skin.wasm, no pairing. Its screen is ESPHome code, so a new screen means a new firmware. kit_templates, kit_design (JSON to edit), kit_preview (look at it: air good/fair/bad), kit_yaml with out = <kit checkout>/packages/oled.yaml, then the person (or you, with their go) flashes dbk.yaml with ESPHome. Kit widgets: text {x,y,font header|label,text,align,when}, value/big {src pm1|pm25|pm10}, line, rect, circle {r,fill}, status, wifi, bigclock; when: always|good|fair|bad|wifi|nowifi.`;
 
 const text = (t) => ({ content: [{ type: 'text', text: typeof t === 'string' ? t : JSON.stringify(t, null, 1) }] });
 function withPicture(result) {
@@ -130,6 +136,7 @@ async function runTool(name, a) {
   if (name === 'studio_status') return text({ machine: NAME, paired: !!page?.open, code: pairing?.code ?? null, page: pageInfo });
   const t = BY_NAME.get(name);
   if (!t) throw new Error(`unknown tool ${name}`);
+  if (t[1] === 'kit') return withPicture(await kitTool(name, a).then((r) => (r.png ? { ...r, png: `data:image/png;base64,${r.png.toString('base64')}` } : r)));
   if (DIRECT.has(name)) {   // this machine first (works with the Studio on https too), else the page
     const addr = (await toPage('board_get', {}, 10000))?.board;
     const r = await boardDirect(name, addr, async () => {

@@ -135,6 +135,23 @@ Studio page (browser) ── WebRTC data channel ── tools/nc28-peer.mjs ─�
 - `node tools/nc28-peer-test.mjs` pairs two Node peers through the relay and checks calls both
   ways and a 200 KB result in pieces.
 
+### DustBoy Kit screens from the agent (no pairing)
+
+The same MCP server has four `kit_*` tools for the Kit's 128×32 OLED. They run the Studio's own Kit code
+(`studio/src/kit`) in Node, so the picture and the `oled.yaml` are the ones the Kit mode makes. Node 23.6
+or newer (TypeScript type stripping).
+
+| Tool | What it does |
+|---|---|
+| `kit_templates` | the ready-made Kit screens (smiley face, traffic light, ...) |
+| `kit_design` | a template as design JSON, to edit |
+| `kit_preview` | a picture of a design or template, air `good` / `fair` / `bad` or a PM2.5 value, and any characters a font lacks |
+| `kit_yaml` | the `packages/oled.yaml`; with `out` it writes the file into a kit checkout |
+
+The Kit has no `.skin.wasm`: its screen is ESPHome code, so a new screen is a new firmware. After
+`kit_yaml`, flash `dbk.yaml` from the kit checkout (`esphome run dbk.yaml`, or Wi-Fi OTA with
+`esphome upload dbk.yaml --device <kit IP>`). `node tools/kit-tools-test.mjs` checks every template.
+
 ## How it works
 
 A **skin** is one `.skin.wasm`: LVGL + UI code + every image and font, packed. It imports
