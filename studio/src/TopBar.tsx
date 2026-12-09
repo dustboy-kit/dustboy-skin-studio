@@ -1,5 +1,6 @@
 // The Studio's top bar: home, reset, the design's name and version, the engine's status, theme, files,
 // "Start from…", Pair AI, Build and Upload.
+import { BOARD } from "./lib/boards";
 import type { Design } from "./lib/model";
 import { I, Icon, field, Btn } from "./ui";
 import StartPicker from "./StartPicker";
@@ -17,7 +18,7 @@ export default function TopBar({ s, design, ai }: { s: Studio; design: Design; a
       onReset={() => { if (!base) return; setDesign(JSON.parse(base.json)); setPage(0); setSel(null); addLog(`reset to ${base.name}`); }} />
     <div className="flex items-baseline gap-2 pr-2">
       <a href="?view=gallery" title="Home: the Gallery (your work in the Studio is saved)" className="whitespace-nowrap rounded text-[15px] font-semibold tracking-tight hover:text-ok">DustBoy Skin Studio</a>
-      <BoardSwitch board="nc28" />
+      <BoardSwitch board={BOARD.id} />
     </div>
     <div className="w-36 shrink-0"><input aria-label="skin name" className={field} value={design.name ?? ""} onChange={(e) => setDesign({ ...design, name: e.target.value })} /></div>
     <div className="w-20 shrink-0"><input aria-label="version" className={`${field} num`} value={design.version ?? ""} onChange={(e) => setDesign({ ...design, version: e.target.value })} /></div>
@@ -43,7 +44,7 @@ export default function TopBar({ s, design, ai }: { s: Studio; design: Design; a
       <Btn kind="primary" onClick={download} disabled={!!busy}><Icon d={I.download} />{busy || "Build .skin.wasm"}</Btn>
       <div className="flex items-center">
         <input aria-label="board address" className={`${field} !w-44 rounded-r-none`} placeholder="board IP, e.g. 192.168.1.57" value={device} onChange={(e) => setDevice(e.target.value)} />
-        <button onClick={upload} disabled={!device.trim() || !!busy} className="inline-flex h-7 items-center gap-1.5 rounded-r-md border border-l-0 border-line bg-raise px-2.5 hover:border-line-strong disabled:opacity-40"><Icon d={I.upload} />Upload</button>
+        <button onClick={upload} disabled={!device.trim() || !!busy || !!BOARD.note} title={BOARD.note} className="inline-flex h-7 items-center gap-1.5 rounded-r-md border border-l-0 border-line bg-raise px-2.5 hover:border-line-strong disabled:opacity-40"><Icon d={I.upload} />Upload</button>
       </div>
     </div>
   </header>;

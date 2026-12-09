@@ -1,8 +1,12 @@
 /* engine_json.inc: part of engine_core.c (the design file read: a small JSON reader, the bands, the design's info). Not compiled on its own:
  * engine_core.c includes it at this place, so the engine is still one C file. */
 typedef struct { uint8_t type; int32_t child, next; const char *key; const char *str; float num; } jn_t;
+#ifndef JN_MAX
 #define JN_MAX 3000
+#endif
+#ifndef JS_MAX
 #define JS_MAX 32768
+#endif
 #define J_DEPTH 24
 BIG(jn_t, jt, JN_MAX);
 static int jn_count;

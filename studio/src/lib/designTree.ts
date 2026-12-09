@@ -4,7 +4,7 @@ import type { SimState } from "./host";
 import { imageToAsset, KIND, type Asset } from "./skinfile";
 
 export const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
-export const W = 320, H = 240;
+export { W, H } from "./boards";   // the current board's screen (boards/index.json)
 
 export type Path = number[];   // [page, i, child, ...]
 

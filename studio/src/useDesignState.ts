@@ -2,13 +2,14 @@
 // was picked (Gallery, "Start from…", a file), which Reset goes back to.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Design } from "./lib/model";
+import { skey } from "./lib/boards";
 
 export type Base = { json: string; name: string };
 
 export function useDesignState() {
   const [design, setDesignRaw] = useState<Design | null>(null);
   const [base, setBaseRaw] = useState<Base | null>(null);
-  const setBase = (json: string, name: string) => { setBaseRaw({ json, name }); try { localStorage.setItem("nc28.base", JSON.stringify({ json, name })); } catch { /* full */ } };
+  const setBase = (json: string, name: string) => { setBaseRaw({ json, name }); try { localStorage.setItem(skey("base"), JSON.stringify({ json, name })); } catch { /* full */ } };
   const hist = useRef<{ past: Design[]; future: Design[]; last: number }>({ past: [], future: [], last: 0 });
   // every edit goes through here; edits within 400 ms (a drag, typing) merge into one undo step
   const setDesign = useCallback((u: Design | null | ((d: Design | null) => Design | null)) => {
@@ -28,7 +29,7 @@ export function useDesignState() {
   const designJson = useMemo(() => (design ? JSON.stringify(design) : ""), [design]);
   useEffect(() => {   // autosave: a refresh keeps your work
     if (!designJson) return;
-    const save = () => { try { localStorage.setItem("nc28.design", designJson); } catch { /* storage full */ } };
+    const save = () => { try { localStorage.setItem(skey("design"), designJson); } catch { /* storage full */ } };
     const t = setTimeout(save, 400);
     window.addEventListener("pagehide", save);   // a reload inside the 400 ms keeps the last change too
     return () => { clearTimeout(t); window.removeEventListener("pagehide", save); };

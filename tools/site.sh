@@ -23,6 +23,7 @@ if [ -d _site/studio/dist/assets ]; then
 fi
 cp -R dist "$OUT/dist"
 cp -RL designs "$OUT/designs"          # follow the assets symlinks
+cp -R boards "$OUT/boards"            # board profiles (the Studio's board list)
 cp -R wakewords "$OUT/wakewords"      # the wake word list a board reads (tools/wakewords.py)
 cp -R viewer "$OUT/viewer"
 cp -R docs/proof "$OUT/docs/proof"
@@ -35,6 +36,8 @@ out_dir = os.environ["OUT"]
 idx = json.load(open("designs/index.json"))
 out = []
 for e in idx:
+    if e.get("board", "nc28") != "nc28":   # the NC28 downloads from this list: other boards' designs stay out
+        continue
     n = e["name"]
     f = f"{out_dir}/skins/{n}.skin.wasm"
     subprocess.run(["python3", "sdk/bundle.py", f"designs/{n}", "dist/engine.skin.wasm", f], check=True, stdout=subprocess.DEVNULL)

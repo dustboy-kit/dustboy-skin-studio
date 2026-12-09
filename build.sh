@@ -52,4 +52,15 @@ for s in "${skins[@]}"; do
     ${EXTRA_LDFLAGS:-} -o "$OUT/$s.skin.wasm"
   imports="$(wasm-objdump -x -j Import "$OUT/$s.skin.wasm" 2>/dev/null | grep -c ' <- ' || true)"
   echo "   dist/$s.skin.wasm  $(wc -c < "$OUT/$s.skin.wasm" | tr -d ' ') B, imports: $imports"
+  # The engine again for screens up to 480x480 (boards/index.json, "engine"): a larger frame buffer in 4 MB,
+  # and room for a whole wall panel flow (24 pages, 800 widgets).
+  # The NC28 never loads this one; its own engine above is unchanged.
+  if [ "$s" = engine ]; then
+    emcc "${CFLAGS[@]}" -DFB_W_MAX=480 -DFB_H_MAX=480 -DPAGE_MAX=24 -DW_MAX=800 -DJN_MAX=8000 -DJS_MAX=65536 \
+      "$HERE/sdk/skin_runtime.c" "$dir/ui.c" "$gen/assets.c" "${objs[@]}" \
+      -sSTANDALONE_WASM --no-entry \
+      -sFILESYSTEM=0 -sALLOW_MEMORY_GROWTH=0 -sINITIAL_MEMORY=4MB -sSTACK_SIZE=128KB \
+      ${EXTRA_LDFLAGS:-} -o "$OUT/engine-480.skin.wasm"
+    echo "   dist/engine-480.skin.wasm  $(wc -c < "$OUT/engine-480.skin.wasm" | tr -d ' ') B"
+  fi
 done

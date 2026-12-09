@@ -8,6 +8,7 @@
 import { SkinHost, type SimState, type Frame } from "./host";
 import { packBundle, imageToAsset, KIND, type Asset } from "./skinfile";
 import type { Design, Widget } from "./model";
+import { W, H, engineFile } from "./boards";
 
 const ROOT = new URL("../../", location.href);   // skin/ folder (dist/, designs/)
 
@@ -44,7 +45,7 @@ export async function bundleOf(name: string): Promise<Uint8Array> {
   return packBundle(JSON.stringify(d), as);
 }
 export const frameURL = (f: Frame) => {
-  const c = document.createElement("canvas"); c.width = 320; c.height = 240;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
   c.getContext("2d")!.putImageData(new ImageData(new Uint8ClampedArray(f.rgba), f.w, f.h), f.x, f.y);
   return c.toDataURL();
 };
@@ -53,7 +54,7 @@ let engine: Promise<WebAssembly.Module> | null = null;
 /** the engine wasm, compiled once per page (a failed download is tried again on the next call) */
 export function engineModule(): Promise<WebAssembly.Module> {
   if (!engine) {
-    const p = (async () => WebAssembly.compile(await (await get("dist/engine.skin.wasm")).arrayBuffer()))();
+    const p = (async () => WebAssembly.compile(await (await get(engineFile())).arrayBuffer()))();
     p.catch(() => { if (engine === p) engine = null; });
     engine = p;
   }

@@ -1,0 +1,3024 @@
+{
+ "abi": 1,
+ "name": "wall-panel",
+ "version": "0.1.0",
+ "author": "DustBoy",
+ "title": "Wall panel 4.0\" (S1-S19, from the Paper sketches)",
+ "screen": {
+  "w": 480,
+  "h": 480
+ },
+ "palette": {
+  "bg": "#0A0B0C",
+  "surface": "#15181B",
+  "line": "#1C1F22",
+  "line_strong": "#5C636A",
+  "ink": "#F4F4F0",
+  "mute": "#8E949A",
+  "accent": "#3BCCFF",
+  "night": "#D0563C"
+ },
+ "bands": {
+  "colors": [
+   "#3BCCFF",
+   "#92D050",
+   "#FFFF00",
+   "#FFA200",
+   "#FF3A37"
+  ],
+  "names_th": [
+   "ดีมาก",
+   "ดี",
+   "ปานกลาง",
+   "เริ่มมีผลกระทบ",
+   "มีผลกระทบ"
+  ],
+  "names_en": [
+   "Excellent",
+   "Good",
+   "Moderate",
+   "Unhealthy",
+   "Very Unhealthy"
+  ],
+  "limits": [
+   15,
+   25,
+   37.5,
+   75
+  ]
+ },
+ "sponsor_logos": 0,
+ "pages": [
+  {
+   "id": "s2",
+   "title": "S2 Home (near)",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 32,
+     "y": 32,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "{clock} · ห้องนั่งเล่น",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 404,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 415,
+     "y": 37,
+     "src": "icon_3bced22b.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 89,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5 · µg/m³",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 74,
+     "font": "kanit600.ttf",
+     "size": 150,
+     "text": "{pm25}",
+     "color": "#F4F4F0",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "--"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 280,
+     "y": 163,
+     "font": "kanit500.ttf",
+     "size": 28,
+     "text": "{band_th}",
+     "color": "band"
+    },
+    {
+     "type": "text",
+     "x": 325,
+     "y": 197,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ดูรายละเอียด >",
+     "color": "#8E949A",
+     "on_click": "page:s3"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 266,
+     "w": 80,
+     "h": 4,
+     "radius": 2,
+     "bg": "band1",
+     "bg_opa": 80,
+     "when": [
+      {
+       "if": "band==1",
+       "bg_opa": 255
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 116,
+     "y": 266,
+     "w": 80,
+     "h": 4,
+     "radius": 2,
+     "bg": "band2",
+     "bg_opa": 80,
+     "when": [
+      {
+       "if": "band==2",
+       "bg_opa": 255
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 200,
+     "y": 266,
+     "w": 80,
+     "h": 4,
+     "radius": 2,
+     "bg": "band3",
+     "bg_opa": 80,
+     "when": [
+      {
+       "if": "band==3",
+       "bg_opa": 255
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 284,
+     "y": 266,
+     "w": 80,
+     "h": 4,
+     "radius": 2,
+     "bg": "band4",
+     "bg_opa": 80,
+     "when": [
+      {
+       "if": "band==4",
+       "bg_opa": 255
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "x": 368,
+     "y": 266,
+     "w": 80,
+     "h": 4,
+     "radius": 2,
+     "bg": "band5",
+     "bg_opa": 80,
+     "when": [
+      {
+       "if": "band==5",
+       "bg_opa": 255
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 295,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "{temp}°",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 331,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อุณหภูมิ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 180,
+     "y": 295,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "{hum}%",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 180,
+     "y": 331,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ความชื้น",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 328,
+     "y": 295,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "480",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 328,
+     "y": 331,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "CO2 ppm",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 396,
+     "w": 416,
+     "h": 56,
+     "radius": 28,
+     "bg": "#15181B",
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s4"
+    },
+    {
+     "type": "text",
+     "x": 54,
+     "y": 407,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อัตโนมัติ · PM2.5 สูง จึงเปิดพัดลม 3",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 398,
+     "y": 403,
+     "w": 40,
+     "h": 40,
+     "radius": 20,
+     "bg": "#FFA200"
+    },
+    {
+     "type": "image",
+     "x": 409,
+     "y": 414,
+     "src": "icon_c40cd103.png"
+    },
+    {
+     "type": "box",
+     "x": 400,
+     "y": 22,
+     "w": 50,
+     "h": 50,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s7"
+    },
+    {
+     "type": "box",
+     "x": 392,
+     "y": 400,
+     "w": 50,
+     "h": 50,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s18"
+    }
+   ]
+  },
+  {
+   "id": "s1",
+   "title": "S1 Ambient (far)",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "arc",
+     "x": 40,
+     "y": 40,
+     "w": 400,
+     "h": 400,
+     "arc_w": 6,
+     "bg": "#1C1F22",
+     "color": "band",
+     "by": "pm25",
+     "max": 75
+    },
+    {
+     "type": "text",
+     "x": 206,
+     "y": 114,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 161,
+     "y": 106,
+     "font": "kanit600.ttf",
+     "size": 150,
+     "text": "{pm25}",
+     "color": "#F4F4F0",
+     "when": [
+      {
+       "if": "nodata",
+       "text": "--"
+      }
+     ]
+    },
+    {
+     "type": "text",
+     "x": 156,
+     "y": 289,
+     "font": "kanit500.ttf",
+     "size": 28,
+     "text": "{band_th}",
+     "color": "band"
+    },
+    {
+     "type": "text",
+     "x": 174,
+     "y": 334,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "{clock} · พัดลม 3",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 480,
+     "h": 480,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s3",
+   "title": "S3 Air detail",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "คุณภาพอากาศ",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 392,
+     "y": 32,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "24 ชม.",
+     "color": "#8E949A",
+     "on_click": "page:s19"
+    },
+    {
+     "type": "image",
+     "x": 32,
+     "y": 96,
+     "src": "icon_3fc4c485.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 241,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 361,
+     "y": 241,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "{pm25} µg/m³",
+     "color": "band"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 283,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM10",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 366,
+     "y": 283,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "{pm10} µg/m³",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 325,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "CO2",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 362,
+     "y": 325,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "480 ppm",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 367,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "VOC",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 375,
+     "y": 367,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "0.1 ppm",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 409,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "นอกบ้าน · DustBoy ใกล้สุด",
+     "color": "#8E949A",
+     "on_click": "page:s17"
+    },
+    {
+     "type": "text",
+     "x": 362,
+     "y": 409,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "82 µg/m³",
+     "color": "#FF3A37"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s4",
+   "title": "S4 Fresh-air control",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "อากาศบริสุทธิ์",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 96,
+     "w": 416,
+     "h": 56,
+     "radius": 28,
+     "bg": "#15181B"
+    },
+    {
+     "type": "box",
+     "x": 36,
+     "y": 100,
+     "w": 133,
+     "h": 48,
+     "radius": 24,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 66,
+     "y": 108,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "อัตโนมัติ",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "text",
+     "x": 206,
+     "y": 108,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ปรับเอง",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 339,
+     "y": 108,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "นอนหลับ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 191,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ความแรงพัดลม",
+     "color": "#8E949A",
+     "on_click": "page:s11"
+    },
+    {
+     "type": "text",
+     "x": 426,
+     "y": 170,
+     "font": "kanit600.ttf",
+     "size": 40,
+     "text": "3",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 280,
+     "w": 133,
+     "h": 34,
+     "radius": 10,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 173,
+     "y": 258,
+     "w": 133,
+     "h": 56,
+     "radius": 10,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 315,
+     "y": 234,
+     "w": 133,
+     "h": 80,
+     "radius": 10,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 332,
+     "w": 416,
+     "h": 44,
+     "radius": 0,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#1C1F22"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 337,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "วาล์วอากาศนอก",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 414,
+     "y": 337,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "เปิด",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 390,
+     "w": 286,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s13"
+    },
+    {
+     "type": "text",
+     "x": 120,
+     "y": 401,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ไส้กรอง 72%",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 328,
+     "y": 390,
+     "w": 120,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "image",
+     "x": 361,
+     "y": 409,
+     "src": "icon_c40cd103.png"
+    },
+    {
+     "type": "text",
+     "x": 387,
+     "y": 402,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "ปิด",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s5",
+   "title": "S5 Night",
+   "bg": "#000000",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 206,
+     "y": 157,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5",
+     "color": "#D0563C"
+    },
+    {
+     "type": "text",
+     "x": 199,
+     "y": 168,
+     "font": "kanit500.ttf",
+     "size": 96,
+     "text": "18",
+     "color": "#D0563C"
+    },
+    {
+     "type": "text",
+     "x": 106,
+     "y": 291,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "02:40 · โหมดนอนหลับ · พัดลม 1",
+     "color": "#D0563C"
+    },
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 480,
+     "h": 480,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s6",
+   "title": "S6 Alert",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 0,
+     "y": 0,
+     "w": 480,
+     "h": 480,
+     "radius": 0,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 6,
+     "border_color": "#FF3A37"
+    },
+    {
+     "type": "text",
+     "x": 40,
+     "y": 53,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5 · µg/m³",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 40,
+     "y": 53,
+     "font": "kanit600.ttf",
+     "size": 130,
+     "text": "96",
+     "color": "#FF3A37"
+    },
+    {
+     "type": "text",
+     "x": 40,
+     "y": 214,
+     "font": "kanit500.ttf",
+     "size": 28,
+     "text": "มีผลกระทบต่อสุขภาพ",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 40,
+     "y": 254,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ปิดหน้าต่าง เครื่องเปิดพัดลมแรงสุดและปิดวาล์วอากาศนอกแล้ว",
+     "color": "#8E949A",
+     "w": 400
+    },
+    {
+     "type": "box",
+     "x": 40,
+     "y": 384,
+     "w": 400,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 204,
+     "y": 396,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "รับทราบ",
+     "color": "#0A0B0C"
+    }
+   ]
+  },
+  {
+   "id": "s17",
+   "title": "S17 Inside vs outside",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 32,
+     "y": 26,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "21:00 · ห้องนั่งเล่น",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 323,
+     "y": 26,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "PM2.5 · µg/m³",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 79,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ในบ้าน",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 76,
+     "font": "kanit600.ttf",
+     "size": 120,
+     "text": "12",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 224,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "ดีมาก",
+     "color": "#3BCCFF"
+    },
+    {
+     "type": "box",
+     "x": 273,
+     "y": 92,
+     "w": 1,
+     "h": 184,
+     "radius": 0,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "text",
+     "x": 298,
+     "y": 79,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ข้างนอก",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 298,
+     "y": 98,
+     "font": "kanit600.ttf",
+     "size": 64,
+     "text": "82",
+     "color": "#FF3A37"
+    },
+    {
+     "type": "text",
+     "x": 298,
+     "y": 181,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "มีผลต่อสุขภาพ",
+     "color": "#FF3A37"
+    },
+    {
+     "type": "text",
+     "x": 298,
+     "y": 205,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "DustBoy 0.4 กม.",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 346,
+     "w": 416,
+     "h": 74,
+     "radius": 20,
+     "bg": "#15181B"
+    },
+    {
+     "type": "image",
+     "x": 52,
+     "y": 369,
+     "src": "icon_5a5593a5.png"
+    },
+    {
+     "type": "text",
+     "x": 92,
+     "y": 357,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ปิดวาล์วอากาศนอกแล้ว",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 92,
+     "y": 378,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "กรองอากาศในบ้านวนรอบ · พัดลม 2",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 426,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "สะอาดกว่าข้างนอก 6.8 เท่า",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s3"
+    }
+   ]
+  },
+  {
+   "id": "s18",
+   "title": "S18 Boost with end time",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "arc",
+     "x": 130,
+     "y": 88,
+     "w": 220,
+     "h": 220,
+     "arc_w": 10,
+     "bg": "#1C1F22",
+     "color": "$accent",
+     "value": 0.77
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "เร่งพัดลม",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 205,
+     "y": 133,
+     "font": "kanit600.ttf",
+     "size": 72,
+     "text": "23",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 194,
+     "y": 218,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "นาทีที่เหลือ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 164,
+     "y": 323,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "พัดลม 3 ถึง 21:30",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 136,
+     "y": 346,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "แล้วกลับเป็นอัตโนมัติเอง",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 398,
+     "w": 201,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0",
+     "on_click": "page:s18"
+    },
+    {
+     "type": "text",
+     "x": 98,
+     "y": 410,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "+15 นาที",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 245,
+     "y": 398,
+     "w": 203,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 312,
+     "y": 409,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "หยุดเร่ง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s19",
+   "title": "S19 Week report",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "7 วันที่ผ่านมา",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 87,
+     "font": "kanit500.ttf",
+     "size": 28,
+     "text": "บ้านกันฝุ่นได้ 86%",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 120,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ข้างนอกเฉลี่ย 58 · ในบ้านเฉลี่ย 8 µg/m³",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 38,
+     "y": 212,
+     "w": 14,
+     "h": 84,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 56,
+     "y": 282,
+     "w": 14,
+     "h": 14,
+     "radius": 7,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 40,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "พฤ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 100,
+     "y": 194,
+     "w": 14,
+     "h": 102,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 118,
+     "y": 278,
+     "w": 14,
+     "h": 18,
+     "radius": 7,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 109,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ศ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 162,
+     "y": 176,
+     "w": 14,
+     "h": 120,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 180,
+     "y": 274,
+     "w": 14,
+     "h": 22,
+     "radius": 7,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 172,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ส",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 224,
+     "y": 226,
+     "w": 14,
+     "h": 70,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 242,
+     "y": 284,
+     "w": 14,
+     "h": 12,
+     "radius": 6,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 229,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อา",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 286,
+     "y": 240,
+     "w": 14,
+     "h": 56,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 304,
+     "y": 286,
+     "w": 14,
+     "h": 10,
+     "radius": 5,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 296,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "จ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 348,
+     "y": 218,
+     "w": 14,
+     "h": 78,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 366,
+     "y": 284,
+     "w": 14,
+     "h": 12,
+     "radius": 6,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 358,
+     "y": 295,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อ",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 410,
+     "y": 200,
+     "w": 14,
+     "h": 96,
+     "radius": 7,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 428,
+     "y": 280,
+     "w": 14,
+     "h": 16,
+     "radius": 7,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 408,
+     "y": 295,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "วันนี้",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 439,
+     "w": 12,
+     "h": 12,
+     "radius": 6,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "text",
+     "x": 52,
+     "y": 429,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ข้างนอก",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 143,
+     "y": 439,
+     "w": 12,
+     "h": 12,
+     "radius": 6,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 163,
+     "y": 429,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ในบ้าน",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 281,
+     "y": 429,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "พัดลมทำงาน 41 ชม.",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s3"
+    }
+   ]
+  },
+  {
+   "id": "s7",
+   "title": "S7 Config menu",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "ตั้งค่า",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 328,
+     "y": 32,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "DB-WP-0412",
+     "color": "#8E949A",
+     "on_click": "page:s15"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 88,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B",
+     "on_click": "page:s8"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 98,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "Wi-Fi",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 327,
+     "y": 98,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "Home-5G >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 146,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 156,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ความสว่างหน้าจอ",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 345,
+     "y": 156,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อัตโนมัติ >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 204,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 214,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เวลานอน",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 295,
+     "y": 214,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "22:00-06:00 >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 262,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 272,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เกณฑ์เตือนฝุ่น",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 357,
+     "y": 272,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ระดับ 5 >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 320,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B",
+     "on_click": "page:s13"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 330,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ไส้กรอง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 332,
+     "y": 330,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เหลือ 72% >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 378,
+     "w": 416,
+     "h": 52,
+     "radius": 14,
+     "bg": "#15181B",
+     "on_click": "page:s9"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 388,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อัปเดตเฟิร์มแวร์",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 315,
+     "y": 388,
+     "w": 89,
+     "h": 32,
+     "radius": 13,
+     "bg": "#3BCCFF"
+    },
+    {
+     "type": "text",
+     "x": 325,
+     "y": 388,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "มีรุ่นใหม่",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "image",
+     "x": 414,
+     "y": 396,
+     "src": "icon_b06433cc.png"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s2"
+    }
+   ]
+  },
+  {
+   "id": "s8",
+   "title": "S8 Wi-Fi",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "Wi-Fi",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 96,
+     "w": 416,
+     "h": 76,
+     "radius": 20,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 52,
+     "y": 108,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "Home-5G",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 52,
+     "y": 131,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เชื่อมต่อแล้ว · สัญญาณดี",
+     "color": "#92D050"
+    },
+    {
+     "type": "image",
+     "x": 402,
+     "y": 124,
+     "src": "icon_58719f17.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 188,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เครือข่ายอื่น",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 222,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 231,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "Office-2.4",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 362,
+     "y": 231,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ใส่รหัส >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 276,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 285,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "CCDC-Guest",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 384,
+     "y": 285,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เปิด >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 330,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 339,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "TrueGigatex_7F",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 362,
+     "y": 339,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ใส่รหัส >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 396,
+     "w": 416,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 66,
+     "y": 414,
+     "src": "icon_fbd60559.png"
+    },
+    {
+     "type": "text",
+     "x": 94,
+     "y": 407,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ตั้งจากแอป DustBoy ทาง Bluetooth",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s7"
+    }
+   ]
+  },
+  {
+   "id": "s9",
+   "title": "S9 PIN",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 23,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "ใส่รหัสช่าง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 44,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ก่อนอัปเดตเฟิร์มแวร์",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 342,
+     "y": 40,
+     "w": 16,
+     "h": 16,
+     "radius": 8,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 372,
+     "y": 40,
+     "w": 16,
+     "h": 16,
+     "radius": 8,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 402,
+     "y": 40,
+     "w": 16,
+     "h": 16,
+     "radius": 8,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 2,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 432,
+     "y": 40,
+     "w": 16,
+     "h": 16,
+     "radius": 8,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 2,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 100,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 92,
+     "y": 116,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "1",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 174,
+     "y": 100,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 232,
+     "y": 116,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "2",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 316,
+     "y": 100,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 374,
+     "y": 116,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "3",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 186,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 90,
+     "y": 202,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "4",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 174,
+     "y": 186,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 232,
+     "y": 202,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "5",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 316,
+     "y": 186,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 373,
+     "y": 202,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "6",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 272,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 90,
+     "y": 288,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "7",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 174,
+     "y": 272,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 231,
+     "y": 288,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "8",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 316,
+     "y": 272,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 373,
+     "y": 288,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "9",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 69,
+     "y": 380,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ยกเลิก",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 174,
+     "y": 358,
+     "w": 132,
+     "h": 76,
+     "radius": 38,
+     "bg": "#15181B",
+     "on_click": "page:s10"
+    },
+    {
+     "type": "text",
+     "x": 230,
+     "y": 374,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "0",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "image",
+     "x": 368,
+     "y": 385,
+     "src": "icon_7721e6bf.png"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s7"
+    }
+   ]
+  },
+  {
+   "id": "s10",
+   "title": "S10 Firmware update",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "arc",
+     "x": 110,
+     "y": 60,
+     "w": 260,
+     "h": 260,
+     "arc_w": 10,
+     "bg": "#1C1F22",
+     "color": "$accent",
+     "value": 0.62
+    },
+    {
+     "type": "text",
+     "x": 184,
+     "y": 106,
+     "font": "kanit600.ttf",
+     "size": 84,
+     "text": "62%",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 200,
+     "y": 226,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "v21 > v22",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 135,
+     "y": 347,
+     "font": "kanit500.ttf",
+     "size": 24,
+     "text": "กำลังอัปเดตเฟิร์มแวร์",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 104,
+     "y": 381,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อย่าถอดปลั๊ก · อีกประมาณ 1 นาที",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 110,
+     "y": 409,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "พัดลมทำงานต่อที่ความแรงเดิม",
+     "color": "#8E949A"
+    }
+   ]
+  },
+  {
+   "id": "s11",
+   "title": "S11 Fan control",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "arc",
+     "x": 100,
+     "y": 84,
+     "w": 280,
+     "h": 280,
+     "arc_w": 12,
+     "bg": "#1C1F22",
+     "color": "$accent",
+     "start": 230,
+     "end": 130,
+     "value": 0.66
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 26,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 38,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 32,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "พัดลม · ปรับเอง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 179,
+     "w": 64,
+     "h": 64,
+     "radius": 32,
+     "bg": "#15181B"
+    },
+    {
+     "type": "image",
+     "x": 53,
+     "y": 200,
+     "src": "icon_603393d3.png"
+    },
+    {
+     "type": "text",
+     "x": 215,
+     "y": 126,
+     "font": "kanit600.ttf",
+     "size": 96,
+     "text": "2",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 173,
+     "y": 243,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ความแรง จาก 3",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 384,
+     "y": 179,
+     "w": 64,
+     "h": 64,
+     "radius": 32,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "image",
+     "x": 405,
+     "y": 200,
+     "src": "icon_a9fdbe2d.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 324,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ทิศลม",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 279,
+     "y": 324,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "เข้า + ออก (สมดุล) >",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 371,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ปิดเองใน",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 408,
+     "w": 416,
+     "h": 48,
+     "radius": 24,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 82,
+     "y": 416,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "1 ชม.",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 218,
+     "y": 416,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "4 ชม.",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 311,
+     "y": 412,
+     "w": 133,
+     "h": 40,
+     "radius": 20,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 355,
+     "y": 416,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "ไม่ตั้ง",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s4"
+    }
+   ]
+  },
+  {
+   "id": "s12",
+   "title": "S12 First setup (QR)",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "text",
+     "x": 32,
+     "y": 29,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ขั้น 2 จาก 3",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 63,
+     "font": "kanit500.ttf",
+     "size": 26,
+     "text": "สแกนด้วยแอป DustBoy",
+     "color": "#F4F4F0",
+     "w": 190
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 134,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "แอปจะส่ง Wi-Fi ให้เครื่องทาง Bluetooth แล้วผูกเครื่องกับบัญชีของคุณ",
+     "color": "#8E949A",
+     "w": 190
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 380,
+     "w": 24,
+     "h": 6,
+     "radius": 3,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 62,
+     "y": 380,
+     "w": 24,
+     "h": 6,
+     "radius": 3,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 92,
+     "y": 380,
+     "w": 24,
+     "h": 6,
+     "radius": 3,
+     "bg": "#5C636A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 393,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ไม่มีแอป? ตั้ง Wi-Fi บนจอ >",
+     "color": "#8E949A",
+     "w": 190,
+     "on_click": "page:s8"
+    },
+    {
+     "type": "box",
+     "x": 246,
+     "y": 139,
+     "w": 202,
+     "h": 202,
+     "radius": 20,
+     "bg": "#F4F4F0"
+    },
+    {
+     "type": "image",
+     "x": 266,
+     "y": 159,
+     "src": "icon_a37ee6f1.png"
+    }
+   ]
+  },
+  {
+   "id": "s13",
+   "title": "S13 Filter due",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 40,
+     "w": 64,
+     "h": 64,
+     "radius": 32,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 2,
+     "border_color": "#FFA200"
+    },
+    {
+     "type": "image",
+     "x": 47,
+     "y": 55,
+     "src": "icon_f8a77f67.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 113,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "ถึงเวลาเปลี่ยนไส้กรอง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 163,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ใช้มาแล้ว 2,160 ชั่วโมง (90 วัน) ถ้าไม่เปลี่ยน ลมเข้าจะน้อยลงและฝุ่นในห้องจะลดช้าลง",
+     "color": "#8E949A",
+     "w": 416
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 225,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "รุ่นไส้กรอง: DB-F2 HEPA H13",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 318,
+     "w": 416,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 142,
+     "y": 330,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "เปลี่ยนแล้ว · เริ่มนับใหม่",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 384,
+     "w": 416,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 161,
+     "y": 395,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เตือนอีกครั้งพรุ่งนี้",
+     "color": "#F4F4F0"
+    }
+   ]
+  },
+  {
+   "id": "s14",
+   "title": "S14 Fault",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 40,
+     "w": 54,
+     "h": 30,
+     "radius": 15,
+     "bg": "#FFA200"
+    },
+    {
+     "type": "text",
+     "x": 44,
+     "y": 39,
+     "font": "kanit600.ttf",
+     "size": 21,
+     "text": "E21",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "text",
+     "x": 96,
+     "y": 39,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ขัดข้อง · 20:42",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 79,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "พัดลมลมเข้าไม่หมุน",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 129,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ตอนนี้ปิดวาล์วอากาศนอกไว้ก่อน เครื่องยังวัดฝุ่นและพัดลมลมออกยังทำงาน",
+     "color": "#8E949A",
+     "w": 416
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 195,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "แจ้งช่างพร้อมรหัสนี้",
+     "color": "#8E949A"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 225,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "DB-WP-0412 · E21",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 384,
+     "w": 202,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 84,
+     "y": 396,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "ลองเริ่มใหม่",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 244,
+     "y": 384,
+     "w": 204,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s2"
+    },
+    {
+     "type": "text",
+     "x": 310,
+     "y": 395,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "รับทราบ",
+     "color": "#F4F4F0"
+    }
+   ]
+  },
+  {
+   "id": "s15",
+   "title": "S15 Installer menu",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 18,
+     "w": 44,
+     "h": 44,
+     "radius": 22,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 44,
+     "y": 30,
+     "src": "icon_dc95cb39.png"
+    },
+    {
+     "type": "text",
+     "x": 88,
+     "y": 24,
+     "font": "kanit500.ttf",
+     "size": 22,
+     "text": "เมนูช่าง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "box",
+     "x": 280,
+     "y": 23,
+     "w": 168,
+     "h": 34,
+     "radius": 14,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#FFA200"
+    },
+    {
+     "type": "text",
+     "x": 292,
+     "y": 23,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ปลดล็อก 10 นาที",
+     "color": "#FFA200"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 76,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 85,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ระดับพัดลม",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 312,
+     "y": 85,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "40·65·100% >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 132,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 141,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เกณฑ์ CO2 เปิดพัดลม",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 330,
+     "y": 141,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "900 ppm >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 188,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 197,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "บายพาส",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 345,
+     "y": 197,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "อัตโนมัติ >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 244,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 253,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ทดสอบเซ็นเซอร์และพัดลม",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 421,
+     "y": 253,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": ">",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 300,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 309,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ประวัติขัดข้อง",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 336,
+     "y": 309,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "3 รายการ >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 356,
+     "w": 416,
+     "h": 50,
+     "radius": 14,
+     "bg": "#15181B"
+    },
+    {
+     "type": "text",
+     "x": 50,
+     "y": 365,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ล้างค่าโรงงาน",
+     "color": "#FF3A37"
+    },
+    {
+     "type": "text",
+     "x": 310,
+     "y": 365,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ยืนยัน 2 ครั้ง >",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 26,
+     "y": 20,
+     "w": 56,
+     "h": 56,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "on_click": "page:s7"
+    }
+   ]
+  },
+  {
+   "id": "s16",
+   "title": "S16 Update failed",
+   "bg": "#0A0B0C",
+   "widgets": [
+    {
+     "type": "box",
+     "x": 32,
+     "y": 40,
+     "w": 64,
+     "h": 64,
+     "radius": 32,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 2,
+     "border_color": "#5C636A"
+    },
+    {
+     "type": "image",
+     "x": 48,
+     "y": 56,
+     "src": "icon_d2294d31.png"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 113,
+     "font": "kanit500.ttf",
+     "size": 30,
+     "text": "อัปเดตไม่สำเร็จ",
+     "color": "#F4F4F0"
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 163,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "เครื่องกลับไปใช้ v21 แล้ว ทุกอย่างทำงานตามปกติ ไฟล์ v22 ไม่ครบระหว่างดาวน์โหลด",
+     "color": "#8E949A",
+     "w": 416
+    },
+    {
+     "type": "text",
+     "x": 32,
+     "y": 225,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "Wi-Fi อ่อน · ลองใหม่เมื่อสัญญาณดีขึ้น",
+     "color": "#8E949A"
+    },
+    {
+     "type": "box",
+     "x": 32,
+     "y": 384,
+     "w": 202,
+     "h": 56,
+     "radius": 28,
+     "bg": "#F4F4F0",
+     "on_click": "page:s10"
+    },
+    {
+     "type": "text",
+     "x": 85,
+     "y": 396,
+     "font": "kanit500.ttf",
+     "size": 21,
+     "text": "ลองอีกครั้ง",
+     "color": "#0A0B0C"
+    },
+    {
+     "type": "box",
+     "x": 244,
+     "y": 384,
+     "w": 204,
+     "h": 56,
+     "radius": 28,
+     "bg": "#000000",
+     "bg_opa": 0,
+     "border_w": 1,
+     "border_color": "#5C636A",
+     "on_click": "page:s7"
+    },
+    {
+     "type": "text",
+     "x": 312,
+     "y": 395,
+     "font": "kanit400.ttf",
+     "size": 21,
+     "text": "ไว้ทีหลัง",
+     "color": "#F4F4F0"
+    }
+   ]
+  }
+ ]
+}

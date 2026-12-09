@@ -81,7 +81,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
       </div>
       {twin && <FusionLink engine={s.engine} bundle={s.bundle} sim={sim} setSim={setSim} zoom={Math.min(zoom, 1)} dance={danceOf(design)} />}
       {ai && <div className="absolute left-full top-1/2 z-30 ml-5 -translate-y-1/2"><AiChat agents={ai.agents} chat={ai.chat} feed={ai.feed} onSay={ai.say} /></div>}
-      <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>320 × 240 · RGB565</span><span>{pg.id}</span></div>
+      <div className="num mt-2 flex justify-between text-[11px] text-faint"><span>{W} × {H} · RGB565</span><span>{pg.id}</span></div>
     </div>
     <div className="mt-4 flex max-w-full flex-wrap justify-center gap-1" role="group" aria-label="sensor state">
       {PRESETS.map((p, i) => {

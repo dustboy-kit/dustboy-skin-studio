@@ -7,23 +7,23 @@ import { parseCond } from "./rules";
 export type Problem = { path: (string | number)[]; message: string; severity: "error" | "warning" };
 export type CheckContext = { fonts?: string[]; images?: string[]; palette?: Record<string, unknown> };
 
-const TYPES = ["box", "text", "image", "rain"];
+const TYPES = ["box", "text", "image", "rain", "arc"];
 const WIDGET_KEYS = ["type", "id", "x", "y", "w", "h", "align", "text", "font", "size", "text_align", "color", "bg", "bg_opa", "radius",
   "border_w", "border_color", "border_opa", "pressed_bg", "src", "on_click", "ext_click", "hidden", "blink_ms", "fade", "slide", "flip", "typing_ms",
-  "typing_repeat_ms", "chars", "speed", "density", "trail", "when", "children"];
-const RULE_KEYS = ["if", "x", "y", "w", "h", "border_w", "bg", "color", "border_color", "text", "hidden", "blink_ms", "fade"];
+  "typing_repeat_ms", "chars", "speed", "density", "trail", "start", "end", "arc_w", "rounded", "value", "by", "max", "when", "children"];
+const RULE_KEYS = ["if", "x", "y", "w", "h", "border_w", "bg", "color", "border_color", "text", "hidden", "blink_ms", "fade", "value"];
 const PAGE_KEYS = ["id", "title", "bg", "font", "show_on", "timeout_ms", "next", "widgets"];
 const DESIGN_KEYS = ["abi", "name", "version", "author", "title", "engine", "screen", "palette", "bands", "sponsor_logos", "pages"];
-const STRING_KEYS = new Set(["type", "id", "align", "text", "font", "text_align", "color", "bg", "border_color", "pressed_bg", "src", "on_click", "chars", "if", "title", "show_on", "next", "name", "version", "author"]);
+const STRING_KEYS = new Set(["type", "id", "align", "text", "font", "text_align", "color", "bg", "border_color", "pressed_bg", "src", "on_click", "chars", "by", "if", "title", "show_on", "next", "name", "version", "author"]);
 const COLOR_KEYS = new Set(["color", "bg", "border_color", "pressed_bg"]);
 const RANGE: Record<string, [number, number]> = {
   x: [-2000, 2000], y: [-2000, 2000], w: [-1, 640], h: [-1, 640], size: [4, 200], radius: [0, 320], border_w: [0, 50],
   bg_opa: [0, 255], border_opa: [0, 255], ext_click: [0, 40], hidden: [0, 1], blink_ms: [0, 5000], typing_ms: [20, 1000],
-  typing_repeat_ms: [0, 60000], speed: [2, 20], density: [0, 1], trail: [2, 16], timeout_ms: [0, 600000], abi: [1, 1],
+  typing_repeat_ms: [0, 60000], start: [0, 360], end: [0, 360], arc_w: [1, 100], rounded: [0, 1], value: [0, 1], max: [1, 10000], speed: [2, 20], density: [0, 1], trail: [2, 16], timeout_ms: [0, 600000], abi: [1, 1],
 };
 const ALIGN = ["top-left", "top-mid", "top-right", "left-mid", "center", "right-mid", "bottom-left", "bottom-mid", "bottom-right"];
 const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version", "peer", "peer_rssi", "peer_pct", "peer_pm25", "peer_band_th", "peer_band_en"];
-const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 64, text: 32768 };
+export const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 64, text: 32768 };
 
 function near(word: string, options: string[]): string | null {   // a typo of a known name? (edit distance <= 2)
   let best: string | null = null, bestD = 3;
@@ -156,8 +156,8 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
     pages.forEach((p, i) => page(p, ["pages", i]));
     if (isObj(value.palette)) for (const [k, v] of Object.entries(value.palette)) if (typeof v !== "string" || !/^#[0-9a-fA-F]{6}$/.test(v)) err(["palette", k], `palette colour ${k} must be #RRGGBB`);
     const size = JSON.stringify(value).length;
-    if (size > LIMITS.text) err([], `the design is ${Math.round(size / 1024)} KB of text: the board's limit is 32 KB`);
-    else if (size > LIMITS.text * 0.9) warn([], `the design is ${Math.round(size / 1024)} KB of text, close to the board's 32 KB limit`);
+    if (size > LIMITS.text) err([], `the design is ${Math.round(size / 1024)} KB of text: the board's limit is ${Math.round(LIMITS.text / 1024)} KB`);
+    else if (size > LIMITS.text * 0.9) warn([], `the design is ${Math.round(size / 1024)} KB of text, close to the board's ${Math.round(LIMITS.text / 1024)} KB limit`);
   }
   if (counts.moving > LIMITS.moving) err([], `${counts.moving} moving widgets (blink or typing): the board allows ${LIMITS.moving}`);
   return out;

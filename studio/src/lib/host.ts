@@ -5,6 +5,7 @@ import SkinWorker from "./skin.worker.ts?worker";
 
 export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11, PEER: 12, PEER_RSSI: 13, PEER_PCT: 14, PEER_PM25: 15 } as const;
 import { simPm1 } from "./sim";
+import { W, H } from "./boards";
 export { simPm1 };
 export const S = { DEVICE: 0, VERSION: 1, IP: 2, PEER: 3 } as const;
 import { peerValues, type PeerSim } from "./fusion";
@@ -93,7 +94,7 @@ export class SkinHost {
     }
     this.spawn();
     this.fresh = true;
-    return this.call<Ready>({ t: "load", module, bundle: bundle ?? null }, LIMITS.budgetInitMs + 2000);
+    return this.call<Ready>({ t: "load", module, bundle: bundle ?? null, w: W, h: H }, LIMITS.budgetInitMs + 2000);
   }
   setSim(s: SimState) {
     for (const [k, v] of simValues(s)) this.send({ t: "num", k, v });
