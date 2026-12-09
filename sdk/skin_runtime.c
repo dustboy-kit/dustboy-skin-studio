@@ -10,8 +10,11 @@
 
 #define EXPORT(name) __attribute__((export_name(#name), used))
 
+/* The largest screen this build can draw. A board profile (boards/index.json) names the engine build it needs. */
+#ifndef FB_W_MAX
 #define FB_W_MAX 320
 #define FB_H_MAX 240
+#endif
 
 static uint16_t fb[FB_W_MAX * FB_H_MAX];
 static int32_t dirty[4];            /* x1 y1 x2 y2, x1 > x2 = clean */

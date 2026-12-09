@@ -205,7 +205,8 @@ sdk/            nc28_skin.h (contract) · skin_runtime.c (exports, LVGL, assets)
 skins/classic/  the firmware's own screen written in C (ui.c + assets/)
 skins/engine/   a generic skin that draws a design.json bundle (used by the Studio)
 designs/        ready-made designs as design.json (classic is the Studio's starter); index.json = the Gallery
-tools/          examples.py (writes the example designs), site.sh (GitHub Pages)
+boards/         index.json: the boards the Studio designs for (screen size, engine build, limits)
+tools/          examples.py (writes the example designs), site.sh (GitHub Pages), paper/ (Paper sketches -> a design)
 viewer/         plain web page: run any skin, compare it with docs/proof shots
 studio/         React + Tailwind Skin Studio: gallery, page tabs, select/drag, build, dry run, upload
 host/           C++ host (WAMR): validate, dry run, time budgets, fallback, nc28-render CLI
@@ -215,6 +216,22 @@ host/native/    the same engine compiled natively (what the NC28 firmware runs),
 docs/proof/     reference screenshots from the firmware simulator
 tests/          49 broken skins + run.sh (every one must be contained)
 ```
+
+### Boards
+
+The board picker in the Studio comes from `boards/index.json`. Each board names its screen, the
+editor (the LVGL design engine or the Kit OLED editor), the engine build that draws it and its limits.
+Add an entry and the board is in the list; a design in `designs/index.json` with `"board": "<id>"` shows
+under that board in the Gallery.
+
+| Board | Screen | Engine | Limits | Status |
+|---|---|---|---|---|
+| `nc28` DustBoy NC28 | 320 x 240 colour touch | `dist/engine.skin.wasm` (2 MB) | 12 pages, 400 widgets | shipping |
+| `kit` DustBoy Kit | 128 x 32 OLED | Kit editor | | shipping |
+| `panel4` Wall panel 4.0" | 480 x 480 colour touch | `dist/engine-480.skin.wasm` (4 MB) | 24 pages, 800 widgets | mockup, no firmware |
+
+`designs/wall-panel` holds all 19 wall panel screens, converted from the Paper sketches by `tools/paper/`
+(measured 2026-12-09: 304 widgets, Build accepted, init 6.9 ms, worst frame 8.4 ms).
 
 How to build and test: [docs/BUILD.md](docs/BUILD.md).
 

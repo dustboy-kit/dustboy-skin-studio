@@ -3,7 +3,7 @@ export type Frame = { x: number; y: number; w: number; h: number; rgba: ArrayBuf
 export type AssetInfo = { name: string; size: number };
 
 export type ToWorker =
-  | { t: "load"; id: number; module: WebAssembly.Module; bundle: Uint8Array | null }
+  | { t: "load"; id: number; module: WebAssembly.Module; bundle: Uint8Array | null; w: number; h: number }
   | { t: "num"; k: number; v: number }
   | { t: "str"; k: number; s: string }
   | { t: "event"; ev: number }

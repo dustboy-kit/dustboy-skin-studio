@@ -6,7 +6,8 @@ import type { Design } from "./lib/model";
 import { packBundle, type Asset } from "./lib/skinfile";
 import { drawMainPages } from "./lib/thumbs";
 import { START } from "./BoardSwitch";
-import { ROOT, assetNames, loadAssets, type Path } from "./lib/designTree";
+import { ROOT, W, assetNames, loadAssets, type Path } from "./lib/designTree";
+import { BOARD, forBoard, skey } from "./lib/boards";
 import { useDesignState } from "./useDesignState";
 import { usePreview } from "./usePreview";
 import { useEdits } from "./useEdits";
@@ -23,7 +24,7 @@ export function useStudio() {
   const [page, setPage] = useState(0);
   const [sel, setSel] = useState<Path | null>(null);
   const [mode, setMode] = useState<"select" | "touch">("select");
-  const [zoom, setZoom] = useState(2);
+  const [zoom, setZoom] = useState(W > 400 ? 1 : 2);   // a 480 px screen at 2x does not fit beside the panels
   const [sim, setSim] = useState<SimState>({ pm25: 33, pm10: 46, temp: 31, hum: 65, wifi: 1, countdown: 42, clock: "23:18", device: "NC-901", nodata: false });
   const [log, setLog] = useState<string[]>([]);
   const [report, setReport] = useState<Report>(null);
@@ -40,9 +41,9 @@ export function useStudio() {
   const [codeScope, setCodeScope] = useState<"page" | "design">("page");
   const [view, setView] = useState<"edit" | "flow">("edit");
   const pendingSel = useRef<Path | null>(null);
-  const [gallery, setGallery] = useState<{ name: string; title: string }[]>([
+  const [gallery, setGallery] = useState<{ name: string; title: string }[]>(BOARD.id !== "nc28" ? [{ name: BOARD.starter || "classic", title: BOARD.name }] : [
     { name: "classic", title: "Classic" }, { name: "night", title: "Night" }, { name: "vfd", title: "VFD" }, { name: "retro-blue", title: "Retro Blue" }]);
-  useEffect(() => { fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then((l) => { if (Array.isArray(l) && l.length) setGallery(l); }).catch(() => {}); }, []);
+  useEffect(() => { fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then((l) => { const mine = Array.isArray(l) ? l.filter(forBoard) : []; if (mine.length) setGallery(mine); }).catch(() => {}); }, []);
   const simNow = useRef(sim);
   simNow.current = sim;
   useEffect(() => {   // the "Start from…" previews, drawn in the background so the picker opens ready
@@ -63,24 +64,24 @@ export function useStudio() {
     (async () => {
       try {
         await pv.loadEngine();
-        const start = START;
-        const folder = start && /^[a-z0-9-]{1,40}$/.test(start) ? start : "classic";
+        const start = START, starter = BOARD.starter || "classic";
+        const folder = start && /^[a-z0-9-]{1,40}$/.test(start) ? start : starter;
         let d: Design = await (await fetch(new URL(`designs/${folder}/design.json`, ROOT))).json();
         const picked = JSON.stringify(d);
         let usedAutosave = false;
-        if (folder === "classic") try {   // the last design edited in this browser (autosaved), if any
-          const saved = JSON.parse(localStorage.getItem("nc28.design") || "null");
+        if (folder === starter) try {   // the last design edited in this browser (autosaved), if any
+          const saved = JSON.parse(localStorage.getItem(skey("design")) || "null");
           if (saved && Array.isArray(saved.pages) && saved.pages.length) { d = saved; usedAutosave = true; }
         } catch { /* broken autosave: start from the starter design */ }
         // an autosaved design takes its images from the Gallery design it started from (nc28.base), fonts from classic
         let from = folder;
-        if (usedAutosave) try { const b = JSON.parse(localStorage.getItem("nc28.base") || "null"); if (b && /^[a-z0-9-]{1,40}$/.test(b.name)) from = b.name; } catch { /* no base */ }
+        if (usedAutosave) try { const b = JSON.parse(localStorage.getItem(skey("base")) || "null"); if (b && /^[a-z0-9-]{1,40}$/.test(b.name)) from = b.name; } catch { /* no base */ }
         const names = [...assetNames(d)], got = await loadAssets(from, names);
         const have = new Set(got.map((a) => a.name));
         setAssets(from === "classic" ? got : [...got, ...(await loadAssets("classic", names.filter((n) => !have.has(n))))]);
         setDesign(d);
         let b: { json: string; name: string } | null = null;
-        if (usedAutosave) try { b = JSON.parse(localStorage.getItem("nc28.base") || "null"); } catch { /* none */ }
+        if (usedAutosave) try { b = JSON.parse(localStorage.getItem(skey("base")) || "null"); } catch { /* none */ }
         if (b && typeof b.json === "string") setBaseRaw(b); else setBase(usedAutosave ? picked : JSON.stringify(d), folder);
         if (start) addLog(`opened the ${folder} design from the Gallery`);
       } catch (e) { pv.setStatus({ ok: false, text: `could not load the engine: ${(e as Error).message}` }); }
