@@ -1,5 +1,6 @@
 // The editing row (Select / Touch, zoom, undo, Visual / Split / Code) and the live canvas with the selection
 // and the sensor presets under it.
+import { RemoteDraw } from "./RemoteDraw";
 import { EV, type SimState } from "./lib/host";
 import type { Design } from "./lib/model";
 import FusionLink from "./FusionLink";
@@ -78,6 +79,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
         </div>}
         {ai && aiShow !== "off" && <AiPresence focus={ai.focus} chat={ai.chat} rects={rects} zoom={zoom} />}
         <DragGhost />
+        <RemoteDraw w={W} h={H} />
       </div>
       {twin && <FusionLink engine={s.engine} bundle={s.bundle} sim={sim} setSim={setSim} zoom={Math.min(zoom, 1)} dance={danceOf(design)} />}
       {ai && <div className="absolute left-full top-1/2 z-30 ml-5 -translate-y-1/2"><AiChat agents={ai.agents} chat={ai.chat} feed={ai.feed} onSay={ai.say} /></div>}
