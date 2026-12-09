@@ -1,7 +1,8 @@
 // Remote draw (Nat, 2026-12-09): with ?peer=<id> the page becomes a PeerJS peer (1.5.4, default cloud server) and
 // an agent on the other end (claude.ai through a bridge) paints on a layer over the preview screen.
 //   {op:"say"|"draw", text:"CLEAR #hex"}                 fill the screen
-//   {op:"say"|"draw", text:'PIXELS [[x,y,"#hex"],...]'}  paint pixels, in the screen's real resolution
+//   {op:"say"|"draw", text:'PIXELS [[x,y,"#hex"],...]'}  paint pixels, in the screen's real resolution;
+//                                                        [x,y,"#hex",w,h] paints a w x h rectangle
 //   {op:"read_replies"}                                  the screen size and a short note
 // Replies are JSON {ok:true, screen:"..."}. The layer is not part of the design: it is never built into a skin
 // and never sent to a board. "clear" in the pill wipes it.
@@ -43,12 +44,14 @@ export function drawCommand(cx: CanvasRenderingContext2D, w: number, h: number, 
   let n = 0;
   for (const p of arr.slice(0, MAX_PIXELS)) {
     if (!Array.isArray(p)) continue;
-    const [x, y, c] = p as [number, number, string];
-    if (!(Number.isInteger(x) && Number.isInteger(y) && x >= 0 && x < w && y >= 0 && y < h)) continue;
+    const [x, y, c, rw = 1, rh = 1] = p as [number, number, string, number?, number?];   // [x,y,c] a pixel, [x,y,c,w,h] a rectangle
+    if (![x, y, rw, rh].every(Number.isInteger) || rw < 1 || rh < 1) continue;
+    const x0 = Math.max(0, x), y0 = Math.max(0, y), x1 = Math.min(w, x + rw), y1 = Math.min(h, y + rh);
+    if (x1 <= x0 || y1 <= y0) continue;
     cx.fillStyle = typeof c === "string" && HEX.test(c) ? c : "#000000";
-    cx.fillRect(x, y, 1, 1); n++;
+    cx.fillRect(x0, y0, x1 - x0, y1 - y0); n += (x1 - x0) * (y1 - y0);
   }
-  return `drew ${n} pixels` + (arr.length > MAX_PIXELS ? ` (only the first ${MAX_PIXELS} of a message are drawn)` : "");
+  return `drew ${n} pixels` + (arr.length > MAX_PIXELS ? ` (only the first ${MAX_PIXELS} entries of a message are drawn)` : "");
 }
 
 export function RemoteDraw({ w, h }: { w: number; h: number }) {
@@ -73,7 +76,7 @@ export function RemoteDraw({ w, h }: { w: number; h: number }) {
           const reply = (o: object) => c.send(JSON.stringify(o));
           if (!m || typeof m !== "object" || !m.op) return reply({ error: "send JSON {op, text}" });
           if (m.op === "read_replies" || m.op === "read_screen")
-            return reply({ ok: true, screen: `screen ${w}x${h} RGB565 (DustBoy NC28 preview). CLEAR #hex fills it; PIXELS [[x,y,"#hex"],...] paints, x 0..${w - 1}, y 0..${h - 1}, up to ${MAX_PIXELS} per message. Drawn on a layer over the preview only: nothing goes to the board.` });
+            return reply({ ok: true, screen: `screen ${w}x${h} RGB565 (DustBoy NC28 preview). CLEAR #hex fills it; PIXELS [[x,y,"#hex"],...] paints, x 0..${w - 1}, y 0..${h - 1}; [x,y,"#hex",w,h] fills a w x h rectangle; up to ${MAX_PIXELS} entries per message. Drawn on a layer over the preview only: nothing goes to the board.` });
           if (m.op === "say" || m.op === "draw") {
             const cx = cv.current?.getContext("2d");
             if (!cx) return reply({ error: "screen not ready" });
