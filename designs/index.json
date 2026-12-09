@@ -160,5 +160,15 @@
    "retro"
   ],
   "pages": 2
+ },
+ {
+  "name": "wall-panel",
+  "title": "Wall panel",
+  "desc": "4-inch square wall screen, all 19 screens from the Paper sketches (S1-S19): ambient, home, air detail, fresh-air control, night, alert, settings, Wi-Fi, PIN, firmware update, fan, first setup, filter, fault, installer menu, inside vs outside, boost, week report. Mockup: CO2, VOC and outdoor numbers are samples.",
+  "tags": [
+   "mockup"
+  ],
+  "pages": 19,
+  "board": "panel4"
  }
 ]

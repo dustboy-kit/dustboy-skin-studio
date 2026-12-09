@@ -164,5 +164,10 @@ static void render_text(const char *t, char *out, int cap) {
 }
 
 /* ------------------------------------------------------------------ widgets */
+/* A board profile with a bigger screen builds the engine with bigger limits (build.sh, engine-480). */
+#ifndef W_MAX
 #define W_MAX 400
+#endif
+#ifndef PAGE_MAX
 #define PAGE_MAX 12
+#endif

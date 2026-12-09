@@ -101,7 +101,7 @@ void ui_create(lv_obj_t *screen) {
   int arr = jget(root, "pages");
   page_n = 0;
   JFOR(p, arr) {
-    if (page_n >= PAGE_MAX) { fail("too many pages (max 12)", ""); break; }
+    if (page_n >= PAGE_MAX) { fail("too many pages for this board", ""); break; }
     lv_obj_t *scr = lv_obj_create(screen);
     lv_obj_remove_style_all(scr);
     lv_obj_set_size(scr, lv_pct(100), lv_pct(100));

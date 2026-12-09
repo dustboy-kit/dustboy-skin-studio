@@ -12,6 +12,7 @@ import { bundleOf, frameURL, engineModule } from "./lib/thumbs";
 import { usePeerLink } from "./usePeerLink";
 import PairPanel from "./PairPanel";
 import type { Port } from "./lib/aiActions";
+import { BOARDS, forBoard } from "./lib/boards";
 
 /** a Kit template drawn as a PNG (4x), for an agent's screenshot */
 function kitPng(d: KitDesign, st: KitState, page = 0): string {
@@ -23,7 +24,7 @@ function kitPng(d: KitDesign, st: KitState, page = 0): string {
 }
 
 const ROOT = new URL("../../", location.href);
-type Entry = { name: string; title: string; desc: string; tags: string[]; pages: number };
+type Entry = { name: string; title: string; desc: string; tags: string[]; pages: number; board?: string };
 type Air = "good" | "moderate" | "bad" | "nodata";
 
 const AIR: { id: Air; label: string; nc: Partial<SimState>; kit: Partial<KitState> }[] = [
@@ -62,7 +63,7 @@ function openBoardRepos() {
   window.open(`http://${addr}/skin/repos`, "_blank", "noopener");
 }
 
-const open = (board: "nc28" | "kit", name: string) => {
+const open = (board: string, name: string) => {
   localStorage.setItem("dustboy.board", board);
   location.href = `?board=${board}&start=${encodeURIComponent(name)}`;
 };
@@ -184,10 +185,11 @@ function KitCard({ t, st }: { t: (typeof KIT_TEMPLATES)[number]; st: KitState })
 export default function Gallery() {
   useEffect(() => { document.documentElement.dataset.theme = localStorage.getItem("nc28.theme") || "graphite"; document.title = "Gallery · DustBoy Skin Studio"; }, []);
   const [list, setList] = useState<Entry[]>([]);
+  const [all, setAll] = useState<Entry[]>([]);   // every design, other boards' too
   const [air, setAir] = useState<Air>("good");
   const [loadErr, setLoadErr] = useState("");
   useEffect(() => {
-    fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then(setList).catch((e) => setLoadErr(String(e)));
+    fetch(new URL("designs/index.json", ROOT)).then((r) => r.json()).then((l: Entry[]) => { setAll(l); setList(l.filter(forBoard)); }).catch((e) => setLoadErr(String(e)));
   }, []);
   const { thumbs, err } = useNc28Thumbs(list, air);
   const [shas, setShas] = useState<Record<string, string>>({});   // published by the site build (skins/index.json)
@@ -262,6 +264,23 @@ export default function Gallery() {
             {list.map((e) => <Nc28Card key={e.name} e={e} urls={thumbs[e.name]} sha={shas[e.name]} />)}
           </div>
         </section>
+
+        {BOARDS.filter((b) => b.studio === "skin" && b.id !== "nc28").map((b) => (
+          <section key={b.id} className="pt-12" aria-labelledby={`${b.id}-h`}>
+            <div className="mb-4 flex items-baseline gap-3">
+              <h2 id={`${b.id}-h`} className="text-[16px] font-semibold">{b.name}</h2>
+              <span className="text-[13px] text-faint">{b.screen.inches ? `${b.screen.inches}" ` : ""}colour screen, {b.screen.w}×{b.screen.h}{b.status ? ` · ${b.status}` : ""}</span>
+            </div>
+            {b.note && <p className="mb-3 max-w-[70ch] text-[13px] leading-relaxed text-faint">{b.note}</p>}
+            <div className="flex flex-wrap gap-3">
+              {all.filter((e) => e.board === b.id).map((e) => (
+                <button key={e.name} onClick={() => open(b.id, e.name)} title={e.desc}
+                  className="rounded-md border border-line bg-panel px-4 py-3 text-left hover:border-line-strong">
+                  <span className="block text-[14px] font-semibold text-ink">{e.title}</span>
+                  <span className="block max-w-[44ch] text-[12px] text-mute">{e.desc}</span>
+                </button>))}
+            </div>
+          </section>))}
 
         <section className="pt-12" aria-labelledby="kit-h">
           <div className="mb-4 flex items-baseline gap-3">

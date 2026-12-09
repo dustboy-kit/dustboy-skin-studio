@@ -1,0 +1,67 @@
+{
+ "version": 1,
+ "about": "Board profiles for the DustBoy Skin Studio. One entry per board: its screen, the Studio that designs for it, and the engine build that draws it. Add a board here and it appears in the Studio's board list.",
+ "boards": [
+  {
+   "id": "nc28",
+   "name": "DustBoy NC28",
+   "label": "NC28 · 320×240 colour",
+   "mcu": "ESP32-S3",
+   "studio": "skin",
+   "screen": {
+    "w": 320,
+    "h": 240,
+    "inches": 2.8,
+    "colour": "rgb565",
+    "touch": true
+   },
+   "engine": {
+    "file": "dist/engine.skin.wasm",
+    "memory_pages": 32
+   },
+   "starter": "classic",
+   "status": "shipping"
+  },
+  {
+   "id": "kit",
+   "name": "DustBoy Kit",
+   "label": "Kit · OLED 128×32",
+   "mcu": "ESP32-C3",
+   "studio": "kit",
+   "screen": {
+    "w": 128,
+    "h": 32,
+    "inches": 0.91,
+    "colour": "mono",
+    "touch": false
+   },
+   "status": "shipping"
+  },
+  {
+   "id": "panel4",
+   "name": "Wall panel 4.0\"",
+   "label": "Wall panel · 480×480 colour",
+   "mcu": "ESP32-S3",
+   "studio": "skin",
+   "screen": {
+    "w": 480,
+    "h": 480,
+    "inches": 4.0,
+    "colour": "rgb565",
+    "touch": true
+   },
+   "engine": {
+    "file": "dist/engine-480.skin.wasm",
+    "memory_pages": 64
+   },
+   "starter": "wall-panel",
+   "status": "mockup",
+   "note": "Screen design only: no firmware for this board yet, so Send to board does not apply.",
+   "limits": {
+    "pages": 24,
+    "widgets": 800,
+    "text": 65536
+   }
+  }
+ ]
+}

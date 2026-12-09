@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { SkinHost, type SimState } from "./lib/host";
 import { frameURL } from "./lib/thumbs";
 import { ROOT } from "./lib/designTree";
+import { engineFile } from "./lib/boards";
 
 export type Status = { ok: boolean; text: string };
 export type Engine = { module: WebAssembly.Module; bytes: Uint8Array };
@@ -29,7 +30,7 @@ export function usePreview(opts: {
 
   /** the engine wasm, once (the design loads after it) */
   const loadEngine = useCallback(async () => {
-    const eb = new Uint8Array(await (await fetch(new URL("dist/engine.skin.wasm", ROOT))).arrayBuffer());
+    const eb = new Uint8Array(await (await fetch(new URL(engineFile(), ROOT))).arrayBuffer());
     engine.current = { module: await WebAssembly.compile(eb), bytes: eb };
     setEngineReady(true);
   }, []);

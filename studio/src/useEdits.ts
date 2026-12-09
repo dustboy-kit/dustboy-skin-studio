@@ -1,7 +1,7 @@
 // Edits from the canvas, the panels and the Flow stage: widgets, pages, the links between pages.
 import type { Design, Widget } from "./lib/model";
 import { KIND, type Asset } from "./lib/skinfile";
-import { clone, freeId, getW, listAt, type Path } from "./lib/designTree";
+import { clone, freeId, getW, listAt, W, H, type Path } from "./lib/designTree";
 
 type SetDesign = (u: Design | null | ((d: Design | null) => Design | null)) => void;
 
@@ -29,7 +29,7 @@ export function useEdits(s: {
     const img = assets.find((a) => a.kind === KIND.IMAGE)?.name;
     const w: Widget = type === "text" ? { type, x: 20, y: 20, font: fonts.find((f) => f.includes("600")) || fonts[0], size: 22, text: "{pm25}", color: "#172326" }
       : type === "image" ? { type, x: 20, y: 20, src: img || "" }
-      : type === "rain" ? { type, x: 0, y: 0, w: 320, h: 240, font: fonts.find((f) => f.includes("500")) || fonts[0], size: 13, color: "#00FF41", speed: 12, density: 0.7, trail: 9, chars: "0123456789ABCDEF" }
+      : type === "rain" ? { type, x: 0, y: 0, w: W, h: H, font: fonts.find((f) => f.includes("500")) || fonts[0], size: 13, color: "#00FF41", speed: 12, density: 0.7, trail: 9, chars: "0123456789ABCDEF" }
       : { type, x: 20, y: 20, w: 120, h: 60, radius: 8, bg: "band" };
     const parentBox = sel && getW(design, sel)?.type === "box" ? sel : null;
     setDesign((d) => {

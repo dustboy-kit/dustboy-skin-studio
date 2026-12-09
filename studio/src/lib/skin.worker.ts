@@ -3,7 +3,7 @@
 // Every pointer the skin hands back is bounds-checked before it is read.
 /// <reference lib="webworker" />
 
-const W = 320, H = 240;
+let W = 320, H = 240;   // the board's screen, from the load message
 import type { ToWorker, FromWorker } from "./messages";
 
 /** the exports of a skin module that this worker calls (the engine's C ABI, sdk/nc28_skin.h) */
@@ -71,6 +71,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
   try {
     if (m.t === "load") {
       ex = null;
+      W = m.w; H = m.h;
       const inst = await WebAssembly.instantiate(m.module as WebAssembly.Module, {});
       const x = inst.exports as unknown as Ex;
       if (m.bundle) {   // studio preview: engine + bundle written straight into memory
@@ -83,7 +84,7 @@ self.onmessage = async (e: MessageEvent<ToWorker>) => {
       if (ex.skin_abi() !== 1) throw new Error(`skin ABI is ${ex.skin_abi()}, this host speaks 1`);
       const info = JSON.parse(cstr(ex.skin_info(), 1024)) as Record<string, unknown>;
       const t0 = performance.now();
-      { const rc = ex.skin_init(W, H); if (rc === -2) throw new Error("the design has an error, so the skin refused to start (check the last edit)"); if (rc !== 0) throw new Error(`skin_init refused 320x240 (${rc})`); }
+      { const rc = ex.skin_init(W, H); if (rc === -2) throw new Error("the design has an error, so the skin refused to start (check the last edit)"); if (rc !== 0) throw new Error(`skin_init refused ${W}x${H} (${rc})`); }
       const initMs = performance.now() - t0;
       const assets: { name: string; size: number }[] = [];
       const n = typeof ex.skin_asset_count === "function" ? Math.min(64, ex.skin_asset_count!()) : 0;

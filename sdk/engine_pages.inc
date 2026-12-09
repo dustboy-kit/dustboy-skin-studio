@@ -130,6 +130,23 @@ static void apply(bind_t *b) {
   if (al != LV_ALIGN_DEFAULT) lv_obj_align(o, al, (int32_t) x, (int32_t) y);
   else lv_obj_set_pos(o, (int32_t) x, (int32_t) y);
   uint32_t c;
+#if LV_USE_ARC
+  if (lv_obj_check_type(o, &lv_arc_class)) {
+    float v = jnum(n, "value", 1, 0, 1);
+    JFOR(cc, jget(n, "when")) if (cond_true(jstr(cc, "if", NULL))) v = jnum(cc, "value", v, 0, 1);
+    const char *by = jstr(n, "by", NULL);   /* the arc follows a sensor value: value = reading / max */
+    if (by) { int k = slide_key(by); float mx = jnum(n, "max", 150, 1, 10000);
+      v = (k >= 0 && st && !isnan(st->num[k])) ? st->num[k] / mx : 0; if (v < 0) v = 0; if (v > 1) v = 1; }
+    lv_arc_set_value(o, (int32_t) (v * 1000));
+    if (color_of(bg, &c)) lv_obj_set_style_arc_color(o, lv_color_hex(c), LV_PART_MAIN);
+    if (color_of(col, &c)) lv_obj_set_style_arc_color(o, lv_color_hex(c), LV_PART_INDICATOR);
+    if (w >= 0) lv_obj_set_width(o, (int32_t) w);
+    if (h >= 0) lv_obj_set_height(o, (int32_t) h);
+    lv_obj_set_pos(o, (int32_t) x, (int32_t) y);
+    if (hidden) lv_obj_add_flag(o, LV_OBJ_FLAG_HIDDEN); else lv_obj_remove_flag(o, LV_OBJ_FLAG_HIDDEN);
+    return;
+  }
+#endif
   if (color_of(bg, &c)) { lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_set_style_bg_opa(o, (lv_opa_t) jnum(n, "bg_opa", 255, 0, 255), 0); }
   if (color_of(col, &c)) lv_obj_set_style_text_color(o, lv_color_hex(c), 0);
   if (color_of(bc, &c)) lv_obj_set_style_border_color(o, lv_color_hex(c), 0);
@@ -158,16 +175,32 @@ static void build(lv_obj_t *parent, int arr, int depth) {
   JFOR(n, arr) {
     if (err[0]) return;
     if (jt[n].type != J_OBJ) continue;
-    if (++widget_n > W_MAX) { fail("too many widgets (max 400)", ""); return; }
+    if (++widget_n > W_MAX) { fail("too many widgets for this board", ""); return; }
     const char *type = jstr(n, "type", "box");
     lv_obj_t *o;
-    int is_text = 0;
+    int is_text = 0, is_arc = 0;
     if (!strcmp(type, "text")) {
       o = lv_label_create(parent);
       lv_label_set_text(o, "");
       is_text = 1;
       const char *ta = jstr(n, "text_align", NULL);
       if (ta) lv_obj_set_style_text_align(o, !strcmp(ta, "center") ? LV_TEXT_ALIGN_CENTER : !strcmp(ta, "right") ? LV_TEXT_ALIGN_RIGHT : LV_TEXT_ALIGN_LEFT, 0);
+#if LV_USE_ARC
+    } else if (!strcmp(type, "arc")) {   /* a ring or a part of one: track ("bg") + value arc ("color") */
+      o = lv_arc_create(parent);
+      lv_obj_remove_style(o, NULL, LV_PART_KNOB);
+      lv_obj_set_style_pad_all(o, 0, LV_PART_KNOB);
+      lv_obj_set_style_bg_opa(o, LV_OPA_TRANSP, 0);
+      lv_arc_set_rotation(o, 270);   /* 0 degrees = 12 o'clock, clockwise */
+      lv_arc_set_bg_angles(o, (lv_value_precise_t) jnum(n, "start", 0, 0, 360), (lv_value_precise_t) jnum(n, "end", 360, 0, 360));
+      lv_arc_set_range(o, 0, 1000);
+      int32_t aw = (int32_t) jnum(n, "arc_w", 10, 1, 100);
+      lv_obj_set_style_arc_width(o, aw, LV_PART_MAIN);
+      lv_obj_set_style_arc_width(o, aw, LV_PART_INDICATOR);
+      lv_obj_set_style_arc_rounded(o, (int) jnum(n, "rounded", 1, 0, 1), LV_PART_INDICATOR);
+      lv_obj_set_style_arc_rounded(o, (int) jnum(n, "rounded", 1, 0, 1), LV_PART_MAIN);
+      is_arc = 1;
+#endif
     } else if (!strcmp(type, "image")) {
       const lv_image_dsc_t *img = skin_img(jstr(n, "src", ""));
       if (!img) { fail("image not in bundle: ", jstr(n, "src", "?")); return; }
@@ -185,6 +218,7 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     }
     lv_obj_remove_flag(o, LV_OBJ_FLAG_SCROLLABLE);
     if (!is_text) lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    (void) is_arc;
     const char *font = jstr(n, "font", NULL);
     if (font) lv_obj_set_style_text_font(o, skin_font(font, (int) jnum(n, "size", 14, 4, 200)), 0);
     const char *click = jstr(n, "on_click", NULL);
@@ -210,6 +244,8 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     b->deps = deps_of_text(jstr(n, "text", NULL));
     if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    if (jstr(n, "border_color", NULL) && !strcmp(jstr(n, "border_color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    if (jstr(n, "by", NULL)) { int k = slide_key(jstr(n, "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }
     if (jget(n, "slide") >= 0) { int k = slide_key(jstr(jget(n, "slide"), "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }
     JFOR(c, jget(n, "when")) { b->deps |= deps_of_cond(jstr(c, "if", NULL)) | deps_of_text(jstr(c, "text", NULL)); }
     build(o, jget(n, "children"), depth + 1);
