@@ -9,12 +9,12 @@ export type CheckContext = { fonts?: string[]; images?: string[]; palette?: Reco
 
 const TYPES = ["box", "text", "image", "rain", "arc"];
 const WIDGET_KEYS = ["type", "id", "x", "y", "w", "h", "align", "text", "font", "size", "text_align", "color", "bg", "bg_opa", "radius",
-  "border_w", "border_color", "border_opa", "pressed_bg", "src", "on_click", "ext_click", "hidden", "blink_ms", "fade", "slide", "typing_ms",
+  "border_w", "border_color", "border_opa", "pressed_bg", "src", "on_click", "ext_click", "hidden", "blink_ms", "fade", "slide", "flip", "typing_ms",
   "typing_repeat_ms", "chars", "speed", "density", "trail", "start", "end", "arc_w", "rounded", "value", "by", "max", "when", "children"];
 const RULE_KEYS = ["if", "x", "y", "w", "h", "border_w", "bg", "color", "border_color", "text", "hidden", "blink_ms", "fade", "value"];
-const PAGE_KEYS = ["id", "title", "bg", "font", "show_on", "timeout_ms", "widgets"];
+const PAGE_KEYS = ["id", "title", "bg", "font", "show_on", "timeout_ms", "next", "widgets"];
 const DESIGN_KEYS = ["abi", "name", "version", "author", "title", "engine", "screen", "palette", "bands", "sponsor_logos", "pages"];
-const STRING_KEYS = new Set(["type", "id", "align", "text", "font", "text_align", "color", "bg", "border_color", "pressed_bg", "src", "on_click", "chars", "by", "if", "title", "show_on", "name", "version", "author"]);
+const STRING_KEYS = new Set(["type", "id", "align", "text", "font", "text_align", "color", "bg", "border_color", "pressed_bg", "src", "on_click", "chars", "by", "if", "title", "show_on", "next", "name", "version", "author"]);
 const COLOR_KEYS = new Set(["color", "bg", "border_color", "pressed_bg"]);
 const RANGE: Record<string, [number, number]> = {
   x: [-2000, 2000], y: [-2000, 2000], w: [-1, 640], h: [-1, 640], size: [4, 200], radius: [0, 320], border_w: [0, 50],
@@ -22,8 +22,8 @@ const RANGE: Record<string, [number, number]> = {
   typing_repeat_ms: [0, 60000], start: [0, 360], end: [0, 360], arc_w: [1, 100], rounded: [0, 1], value: [0, 1], max: [1, 10000], speed: [2, 20], density: [0, 1], trail: [2, 16], timeout_ms: [0, 600000], abi: [1, 1],
 };
 const ALIGN = ["top-left", "top-mid", "top-right", "left-mid", "center", "right-mid", "bottom-left", "bottom-mid", "bottom-right"];
-const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version"];
-export const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 32, text: 32768 };
+const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version", "peer", "peer_rssi", "peer_pct", "peer_pm25", "peer_band_th", "peer_band_en"];
+export const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 64, text: 32768 };
 
 function near(word: string, options: string[]): string | null {   // a typo of a known name? (edit distance <= 2)
   let best: string | null = null, bestD = 3;
@@ -66,9 +66,9 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
     if (COLOR_KEYS.has(k) && typeof v === "string") color([...path, k], v);
   };
   const color = (path: Problem["path"], v: string) => {
-    if (/^#[0-9a-fA-F]{6}$/.test(v) || v === "band" || /^band[1-5]$/.test(v)) return;
+    if (/^#[0-9a-fA-F]{6}$/.test(v) || v === "band" || v === "peer_band" || /^band[1-5]$/.test(v)) return;
     if (v.startsWith("$")) { if (palette && !(v.slice(1) in palette)) err(path, `no colour "${v.slice(1)}" in the palette`); return; }
-    err(path, `"${v}" is not a colour: use #RRGGBB, band, band1…band5 or $name`);
+    err(path, `"${v}" is not a colour: use #RRGGBB, band, band1…band5, peer_band or $name`);
   };
   const placeholders = (path: Problem["path"], text: string) => {
     for (const m of text.matchAll(/\{([^{}]{1,16})\}/g)) if (!PLACEHOLDERS.includes(m[1])) {
@@ -86,6 +86,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
     if (type === "rain" && ++counts.rain === LIMITS.rain + 1) err(path, `more than ${LIMITS.rain} rains: the board refuses the design`);
     if (typeof w.blink_ms === "number" && w.blink_ms > 0) counts.moving++;
     if (typeof w.typing_ms === "number" && w.typing_ms > 0) counts.moving++;
+    if (w.flip !== undefined) counts.moving++;
     for (const [k, v] of Object.entries(w)) {
       if (!WIDGET_KEYS.includes(k)) { unknownKey(path, k, WIDGET_KEYS, "a widget"); continue; }
       if (k === "when" || k === "children") continue;
@@ -110,7 +111,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
         const rp = [...path, "when", i];
         if (!isObj(r)) { err(rp, "a rule must be a map (if: …)"); return; }
         if (typeof r.if !== "string") err(rp, "a rule needs if: (band>=4, pm25>=75, wifi==0, nodata…)");
-        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble with == != < <= > >=, or nodata)`);
+        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble, peer, peer_pct, peer_rssi, peer_pm25 with == != < <= > >=, or nodata)`);
         if (typeof r.blink_ms === "number" && r.blink_ms > 0 && !(typeof w.blink_ms === "number" && w.blink_ms > 0)) counts.moving++;
         for (const [k, v] of Object.entries(r)) {
           if (!RULE_KEYS.includes(k)) { unknownKey(rp, k, RULE_KEYS, "a rule"); continue; }
@@ -132,7 +133,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
       if (k !== "widgets") scalar(path, k, v);
     }
     if (typeof p.id !== "string" || !p.id) err(path, "a page needs an id");
-    if (typeof p.show_on === "string" && p.show_on !== "wake") err([...path, "show_on"], 'show_on is "wake" (or leave it out)');
+    if (typeof p.show_on === "string" && p.show_on !== "wake" && p.show_on !== "near") err([...path, "show_on"], 'show_on is "wake" or "near" (or leave it out)');
     if (typeof p.bg === "string") color([...path, "bg"], p.bg);
     if (!Array.isArray(p.widgets)) err(path, "a page needs widgets: (a list)");
     else p.widgets.forEach((w, i) => widget(w, [...path, "widgets", i], 1));

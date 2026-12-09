@@ -1,6 +1,7 @@
 /* engine_pages.inc: part of engine_core.c (pages and taps, applying values to widgets, building a page from the design). Not compiled on its own:
  * engine_core.c includes it at this place, so the engine is still one C file. */
 static int page_shown;
+static uint32_t page_t0;   /* when the page on screen came up: flip-books count from here, so frame 0 shows first */
 static void anim_tick(lv_timer_t *t) {
   (void) t;
   uint32_t now = lv_tick_get();
@@ -9,7 +10,11 @@ static void anim_tick(lv_timer_t *t) {
     bind_t *b = &binds[a->bind];
     if (b->page != page_shown || !a->period || !due(now, a->due)) continue;
     a->due = now + a->period;
-    if (a->kind == ANIM_BLINK && a->hold) {   /* "fade": 1 -> opacity breathes 255 .. 40 .. 255 every 2 x blink_ms */
+    if (a->kind == ANIM_FLIP) {   /* period = ms a slot, hold = slots, len = this widget's slot */
+      uint32_t e = now - page_t0;
+      a->due = now + a->period - e % a->period;
+      lv_obj_set_style_opa(b->o, (e / a->period) % a->hold == a->len ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    } else if (a->kind == ANIM_BLINK && a->hold) {   /* "fade": 1 -> opacity breathes 255 .. 40 .. 255 every 2 x blink_ms */
       a->due = now + ANIM_TICK_MS;
       uint32_t ph = now % (2u * a->period);
       uint32_t k = ph < a->period ? a->period - ph : ph - a->period;   /* period at full, 0 at the dimmest */
@@ -36,19 +41,21 @@ static void anim_tick(lv_timer_t *t) {
   }
 }
 static int anim_add(int bind, int kind) {
-  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 32)", ""); return -1; }
+  if (anim_n >= ANIM_MAX) { fail("too many moving widgets (max 64)", ""); return -1; }
   anims[anim_n] = (anim_t) { bind, (uint8_t) kind, 1, 0, 0, 0, 0, 0 };
   return anim_n++;
 }
 /* a page comes on screen: its texts start typing again, its blinks start shown */
 static void anim_page(int i) {
   uint32_t now = lv_tick_get();
+  page_t0 = now;
   for (int k = 0; k < anim_n; k++) {
     anim_t *a = &anims[k];
     bind_t *b = &binds[a->bind];
     if (b->page != i) continue;
     a->due = now + a->period;
     if (a->kind == ANIM_TYPING) { a->shown = 0; typing_show(a, b->o); }
+    else if (a->kind == ANIM_FLIP) { a->due = now + a->period; lv_obj_set_style_opa(b->o, a->len == 0 ? LV_OPA_COVER : LV_OPA_TRANSP, 0); }
     else { a->on = 1; lv_obj_set_style_opa(b->o, LV_OPA_COVER, 0); }
   }
 }
@@ -65,20 +72,28 @@ static void show_page(int i) {
   if (page_shown != i) anim_page(i);
   page_shown = i;
 }
-static void page_timeout(lv_timer_t *t) { (void) t; page_timer = NULL; show_page(0); }
 static int page_index(const char *id) {
   for (int i = 0; i < page_n; i++) if (id && !strcmp(jstr(page_node[i], "id", ""), id)) return i;
   return -1;
 }
+static void go_page(int i);
+/* timeout_ms ran out: the page's "next" page (a timed scene: walk, fuse, power up, one), else home */
+static void page_timeout(lv_timer_t *t) {
+  page_timer = NULL;
+  int from = (int) (intptr_t) lv_timer_get_user_data(t);
+  int nx = from >= 0 && from < page_n && page_node[from] >= 0 ? page_index(jstr(page_node[from], "next", NULL)) : -1;
+  if (nx > 0 && nx != from) go_page(nx); else show_page(0);
+}
 static void go_page(int i) {
   show_page(i);
   int to = page_node[i] < 0 ? 4000 : (int) jnum(page_node[i], "timeout_ms", 0, 0, 600000);   /* <0: the engine's own wake page */
-  if (i > 0 && to > 0) { page_timer = lv_timer_create(page_timeout, (uint32_t) to, NULL); lv_timer_set_repeat_count(page_timer, 1); }
+  if (i > 0 && to > 0) { page_timer = lv_timer_create(page_timeout, (uint32_t) to, (void *) (intptr_t) i); lv_timer_set_repeat_count(page_timer, 1); }
 }
 
 static void on_click(lv_event_t *e) {
   int node = (int) (intptr_t) lv_event_get_user_data(e);
   const char *a = jstr(node, "on_click", "");
+  if (*a) near_scene = 0;   /* the person chose a page: the fusion scene is over even while the peer stays close */
   if (!strcmp(a, "settings")) skin_emit(NC28_ACT_SETTINGS);
   else if (!strcmp(a, "home")) show_page(0);
   else if (!strncmp(a, "page:", 5)) { int i = page_index(a + 5); if (i >= 0) go_page(i); }
@@ -234,6 +249,14 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     int has_blink = jget(n, "blink_ms") >= 0;
     JFOR(c, jget(n, "when")) if (jget(c, "blink_ms") >= 0) has_blink = 1;
     if (has_blink && (b->blink = (int8_t) anim_add(bind_n - 1, ANIM_BLINK)) < 0) return;
+    int fl = jget(n, "flip");
+    if (fl >= 0) {
+      int k = anim_add(bind_n - 1, ANIM_FLIP);
+      if (k < 0) return;
+      anims[k].period = (uint16_t) jnum(fl, "ms", 100, 50, 5000);
+      anims[k].hold = (uint16_t) jnum(fl, "n", 2, 2, 64);   /* 16 until 2026-12-08: the two-screen cross needs 30 slots */
+      anims[k].len = (uint16_t) jnum(fl, "i", 0, 0, 63);
+    }
     if (is_text && jget(n, "typing_ms") >= 0) {
       if ((b->typing = (int8_t) anim_add(bind_n - 1, ANIM_TYPING)) < 0) return;
       anims[b->typing].period = (uint16_t) jnum(n, "typing_ms", 60, 20, 1000);
@@ -244,6 +267,7 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     b->deps = deps_of_text(jstr(n, "text", NULL));
     if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
+    if (!strcmp(jstr(n, "bg", ""), "peer_band") || !strcmp(jstr(n, "color", ""), "peer_band")) b->deps |= 1u << NC28_K_PEER_PM25;
     if (jstr(n, "border_color", NULL) && !strcmp(jstr(n, "border_color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "by", NULL)) { int k = slide_key(jstr(n, "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }
     if (jget(n, "slide") >= 0) { int k = slide_key(jstr(jget(n, "slide"), "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }

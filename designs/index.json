@@ -152,6 +152,71 @@
   "pages": 2
  },
  {
+  "name": "prime-fusion-duo",
+  "title": "Prime Fusion Duo",
+  "desc": "The fusion dance over two screens: a cat on each board, paws touch at the seam, one golden cat as wide as both screens, then two again.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 2
+ },
+ {
+  "name": "prime-fusion-cross",
+  "title": "Prime Fusion Cross",
+  "desc": "One scene over two screens: a cat on each board, they cross the seam, crash, flash, PRIME, and split back.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 2
+ },
+ {
+  "name": "prime-fusion-dance",
+  "title": "Prime Fusion Dance",
+  "desc": "An original cat fusion dance: run in, three mirrored poses, paws meet, flash, the golden PRIME cat.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 3
+ },
+ {
+  "name": "prime-fusion-neon",
+  "title": "Prime Fusion Neon",
+  "desc": "Prime Fusion as a solar power-flow screen: two neon rings, a marching power line, then ONE.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 3
+ },
+ {
+  "name": "prime-fusion",
+  "title": "Prime Fusion",
+  "desc": "Two boards, two cats: they walk together as the boards come close, fuse, and become ONE.",
+  "tags": [
+   "fusion",
+   "animated",
+   "bluetooth"
+  ],
+  "pages": 4
+ },
+ {
+  "name": "fusion",
+  "title": "Fusion",
+  "desc": "Two DustBoys side by side: the fusion page comes up when another board comes close.",
+  "tags": [
+   "fusion",
+   "bluetooth"
+  ],
+  "pages": 3
+ },
+ {
   "name": "matrix-full",
   "title": "Matrix full",
   "desc": "Matrix with the rain over the whole screen, flowing around the text.",

@@ -3,14 +3,15 @@
 import { checkSkin, LIMITS } from "./skinfile";
 import SkinWorker from "./skin.worker.ts?worker";
 
-export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11 } as const;
+export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11, PEER: 12, PEER_RSSI: 13, PEER_PCT: 14, PEER_PM25: 15 } as const;
 import { simPm1 } from "./sim";
 import { W, H } from "./boards";
 export { simPm1 };
-export const S = { DEVICE: 0, VERSION: 1, IP: 2 } as const;
+export const S = { DEVICE: 0, VERSION: 1, IP: 2, PEER: 3 } as const;
+import { peerValues, type PeerSim } from "./fusion";
 export const EV = { HOME: 1, WAKE: 2 } as const;
 
-export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; ble?: 0 | 1 | 2; countdown: number; clock: string; device: string; nodata: boolean };
+export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; ble?: 0 | 1 | 2; peer?: PeerSim; countdown: number; clock: string; device: string; nodata: boolean };
 import type { Frame, FromWorker } from "./messages";
 export type { Frame };
 export type Ready = { info: Record<string, string>; initMs: number; assets: { name: string; size: number }[] };
@@ -22,6 +23,7 @@ export function simValues(s: SimState): [number, number][] {
     [K.PM25, s.nodata ? NaN : s.pm25], [K.PM10, s.nodata ? NaN : s.pm10], [K.PM1, s.nodata ? NaN : simPm1(s.pm25)], [K.TEMP, s.nodata ? NaN : s.temp], [K.HUM, s.nodata ? NaN : s.hum],
     [K.WIFI, s.wifi], [K.BLE, s.ble ?? 1], [K.AP_COUNTDOWN, s.countdown], [K.RSSI, -55],
     [K.HOUR, m ? +m[1] : now.getHours()], [K.MINUTE, m ? +m[2] : now.getMinutes()],
+    ...(() => { const pv = peerValues(s.peer); return [[K.PEER, pv.state], [K.PEER_RSSI, pv.rssi], [K.PEER_PCT, pv.pct], [K.PEER_PM25, pv.pm25]] as [number, number][]; })(),
   ];
 }
 
@@ -98,6 +100,7 @@ export class SkinHost {
     for (const [k, v] of simValues(s)) this.send({ t: "num", k, v });
     this.send({ t: "str", k: S.DEVICE, s: s.device });
     this.send({ t: "str", k: S.VERSION, s: "v-studio" });
+    this.send({ t: "str", k: S.PEER, s: peerValues(s.peer).name });
   }
   event(ev: number) { this.send({ t: "event", ev }); }
   page(i: number) { this.send({ t: "page", i }); }

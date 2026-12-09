@@ -1,6 +1,7 @@
 // The right panel: the selected widget's properties (or the page's), band colours, the palette, and the
 // simulated sensor values.
 import type { Design } from "./lib/model";
+import FusionPanel from "./FusionPanel";
 import { KIND } from "./lib/skinfile";
 import { getW } from "./lib/designTree";
 import { I, Icon, field, Row, Num, BAND_DEFAULT, BAND_NAMES, ColorField, Txt, Btn, Section } from "./ui";
@@ -70,7 +71,7 @@ function PageProps({ s, design }: { s: Studio; design: Design }) {
     <Row label="id"><Txt v={pg.id} on={(v) => updatePage({ id: v || pg.id })} /></Row>
     <Row label="background"><ColorField v={pg.bg} on={(v) => updatePage({ bg: v })} ph="#RRGGBB or $name" design={design} pm25={sim.pm25} /></Row>
     {page > 0 && <>
-      <Row label="show on"><select className={field} value={pg.show_on ?? ""} onChange={(e) => updatePage({ show_on: e.target.value || undefined })}><option value="">only by a tap</option><option value="wake">wake word heard</option></select></Row>
+      <Row label="show on"><select className={field} value={pg.show_on ?? ""} onChange={(e) => updatePage({ show_on: e.target.value || undefined })}><option value="">only by a tap</option><option value="wake">wake word heard</option><option value="near">board close (fusion)</option></select></Row>
       <Row label="back after"><Num v={pg.timeout_ms} on={(v) => updatePage({ timeout_ms: v })} step={500} /></Row>
     </>}
     <p className="text-[12px] text-faint">Select a widget on the canvas or in Layers to edit it.</p>
@@ -109,6 +110,7 @@ export default function Inspector({ s, design }: { s: Studio; design: Design }) 
         <Row key={k} label={l}><div className="flex items-center gap-2"><input type="range" min={0} max={max} step={st} value={sim[k]} onChange={(e) => setSim({ ...sim, [k]: +e.target.value, nodata: false })} className="w-full" /><span className="num w-9 text-right">{sim[k]}</span></div></Row>)}
       <Row label="Wi-Fi"><select className={field} value={sim.wifi} onChange={(e) => setSim({ ...sim, wifi: +e.target.value as 0 | 1 | 2 })}><option value={1}>connected</option><option value={0}>down (countdown)</option><option value={2}>hotspot</option></select></Row>
       <Row label="BLE"><select className={field} value={sim.ble ?? 1} onChange={(e) => setSim({ ...sim, ble: +e.target.value as 0 | 1 | 2 })}><option value={0}>off</option><option value={1}>on</option><option value={2}>frame sent</option></select></Row>
+      <FusionPanel sim={sim} setSim={setSim} />
       <div className="grid grid-cols-2 gap-2"><Row compact label="clock"><Txt v={sim.clock} on={(v) => setSim({ ...sim, clock: v ?? "" })} ph="live" /></Row><Row compact label="device"><Txt v={sim.device} on={(v) => setSim({ ...sim, device: v ?? "" })} /></Row></div>
     </Section>
   </aside>;

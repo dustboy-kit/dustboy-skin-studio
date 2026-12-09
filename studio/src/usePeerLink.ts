@@ -66,6 +66,10 @@ export function usePeerLink(port: Port, log: (s: string) => void, actions: Recor
   const focusNow = useRef<Record<string, Focus>>({});
   const n = useRef({ seat: 0, act: 0, msg: 0 });
   const freed = useRef<(() => void) | null>(null);
+  // An agent whose link drops (a page reload, a network blip) joins again within a second or two under the same
+  // name. That is one agent reconnecting, not a leave and a join: hold "left" back a few seconds and say nothing
+  // if the same name comes back. (Without this the room filled with "left / joined / left / joined".)
+  const away = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const relay = relayUrl();
 
   const publish = () => setAgents([...seats.current.values()].map(({ id, name, color }) => ({ id, name, color })));
@@ -125,13 +129,20 @@ export function usePeerLink(port: Port, log: (s: string) => void, actions: Recor
     peer.handle("action", (args) => act(s, args));
     peer.call("hello", {}).then((i) => {
       const taken = [...seats.current.values()].filter((x) => x.id !== id).map((x) => x.name);
-      if (isObj(i) && typeof i.name === "string") s.name = uniqueName(i.name, taken);
-      publish(); post("room", YOU.color, `${s.name} joined`, id); logRef.current(`AI ${s.name} joined`);
+      const base = isObj(i) && typeof i.name === "string" ? i.name : s.name;
+      const back = away.current.get(base);
+      if (back) { clearTimeout(back); away.current.delete(base); }
+      s.name = uniqueName(base, taken.filter((x) => !(back && x === base)));
+      (s as Seat & { base?: string }).base = base;
+      publish(); if (!back) post("room", YOU.color, `${s.name} joined`, id);
+      logRef.current(`AI ${s.name} ${back ? "reconnected" : "joined"}`);
     }).catch(() => {});
     peer.addEventListener("close", () => {
       seats.current.delete(id); publish(); setAgentFocus(s.name, null);
-      if (run.current) post("room", YOU.color, `${s.name} left`);
-      logRef.current(`AI ${s.name} left`);
+      const base = (s as Seat & { base?: string }).base ?? s.name;
+      clearTimeout(away.current.get(base));
+      away.current.set(base, setTimeout(() => { away.current.delete(base); if (run.current) post("room", YOU.color, `${s.name} left`); }, 5000));
+      logRef.current(`AI ${s.name} link closed`);
       freed.current?.(); freed.current = null;
     });
   };

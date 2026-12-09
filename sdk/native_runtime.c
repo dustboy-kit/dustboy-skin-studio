@@ -239,7 +239,8 @@ void nc28n_anim_slow(int pct) { engine_anim_slow(pct); }
 uint32_t nc28n_anim_areas(void) { return engine_anim_areas(); }
 void nc28n_anim_frame(int areas) { engine_anim_frame(areas); }
 int nc28n_page_shown(void) { return g_loaded ? page_shown : -1; }
-void nc28n_show_page(int i) { if (g_loaded) show_page(i); }
+int nc28n_near_on(void) { return g_loaded && near_on && near_scene; }   /* the fusion scene (or its next chain) is on screen */
+void nc28n_show_page(int i) { if (g_loaded) { near_scene = 0; show_page(i); } }
 uint32_t nc28n_bundle_bytes(void) { return g_bundle_len; }
 const char *nc28n_info(void) { return g_loaded ? ui_info() : "{}"; }
 

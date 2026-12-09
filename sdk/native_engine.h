@@ -33,6 +33,7 @@ void nc28n_update(void);                      /* apply changed values to the wid
 int nc28n_action(void);                       /* NC28_ACT_* queued by the design, 0 = none */
 int nc28n_page_count(void);
 int nc28n_page_shown(void);                   /* -1 = nothing loaded */
+int nc28n_near_on(void);                      /* 1 while the fusion "near" scene is up (peer close) */
 void nc28n_show_page(int i);                  /* for the timed render at accept */
 void nc28n_anim_slow(int pct);               /* rain speed: 100 = as designed, 200 = half (100..1000) */
 uint32_t nc28n_anim_areas(void);            /* dirty areas added so far (a counter) */
