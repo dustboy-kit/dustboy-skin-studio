@@ -32,8 +32,8 @@ All four read back exactly what they wrote (tested on every design in `designs/`
 
 | Format | Example | Notes |
 |---|---|---|
-| YAML | `- type: text` / `  x: 12` | ESPHome style. Keeps your comments while you edit on the canvas. Write colours in quotes: `color: "#FF3A37"` (a bare `#` starts a comment; the checker says so). |
-| XML | `<text x="12" text="AIR"><when if="band>=4" color="#FF3A37"/></text>` | Android-layout style: a widget is an element named by its type, rules are `<when>` children. |
+| YAML | `- type: text` / `  x: 12` | ESPHome style. Keeps your comments while you edit on the canvas. Write colours in quotes: `color: "#CD0000"` (a bare `#` starts a comment; the checker says so). |
+| XML | `<text x="12" text="AIR"><when if="band>=4" color="#CD0000"/></text>` | Android-layout style: a widget is an element named by its type, rules are `<when>` children. |
 | JSON | `{"type": "text", "x": 12}` | The board's own format (`design.json`). |
 | JS | `export default { pages: [ … ] };` | Read as data and never run: comments, unquoted keys, `'…'` strings and trailing commas are fine. |
 
@@ -44,7 +44,7 @@ All four read back exactly what they wrote (tested on every design in `designs/`
 - Attributes are text, so types come from the engine's key list: `abi x y w h size radius border_w border_opa bg_opa
   blink_ms typing_ms typing_repeat_ms speed density trail ext_click timeout_ms hidden` are numbers, everything else is
   text. A value of another type is listed in `types="key:n|s|b|z"` (number, string, bool, null).
-- A list of plain values (`bands.colors`, `bands.limits`) is `<colors><s>#3BCCFF</s>…</colors>` (`<n>` for numbers);
+- A list of plain values (`bands.colors`, `bands.limits`) is `<colors><s>#00BFF3</s>…</colors>` (`<n>` for numbers);
   an empty list is `<key list=""/>`. Anything else odd is kept as `<json key="…">…</json>`.
 - A widget type that is not a valid element name (or is `when`, `json`, `page`, `design`, `widget`) is written `<widget type="…">`.
 - Escapes: `&amp; &lt; &quot;` and `&#10; &#13; &#9;` for line breaks and tabs in attributes; `>` stays as is.

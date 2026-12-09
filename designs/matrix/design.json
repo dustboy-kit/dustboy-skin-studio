@@ -11,11 +11,11 @@
  "palette": {},
  "bands": {
   "colors": [
-   "#3BCCFF",
-   "#92D050",
-   "#FFFF00",
-   "#FFA200",
-   "#FF3A37"
+   "#00BFF3",
+   "#00A651",
+   "#FDC04E",
+   "#F26522",
+   "#CD0000"
   ],
   "names_th": [
    "ดีมาก",
@@ -61,7 +61,7 @@
      "when": [
       {
        "if": "band>=4",
-       "color": "#FF3A37"
+       "color": "#CD0000"
       }
      ]
     },
@@ -222,7 +222,7 @@
      "when": [
       {
        "if": "band>=4",
-       "color": "#FF3A37"
+       "color": "#CD0000"
       }
      ]
     },

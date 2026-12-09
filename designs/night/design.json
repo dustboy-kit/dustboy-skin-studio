@@ -18,11 +18,11 @@
  },
  "bands": {
   "colors": [
-   "#3BCCFF",
-   "#92D050",
-   "#FFFF00",
-   "#FFA200",
-   "#FF3A37"
+   "#00BFF3",
+   "#00A651",
+   "#FDC04E",
+   "#F26522",
+   "#CD0000"
   ],
   "names_th": [
    "ดีมาก",
@@ -131,7 +131,13 @@
        "font": "kanit600.ttf",
        "size": 17,
        "text": "PM2.5",
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -140,7 +146,13 @@
        "font": "kanit600.ttf",
        "size": 72,
        "text": "{pm25}",
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -149,7 +161,13 @@
        "font": "kanit400.ttf",
        "size": 15,
        "text": "µg/m³",
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -158,7 +176,13 @@
        "font": "kanit600.ttf",
        "size": 22,
        "text": "{band_th}",
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       }
      ]
     },
@@ -401,7 +425,7 @@
        "font": "kanit500.ttf",
        "size": 11,
        "text": "Very\nUnhealthy",
-       "color": "#172326",
+       "color": "#FFFFFF",
        "align": "center",
        "text_align": "center"
       }
@@ -435,7 +459,13 @@
        "size": 20,
        "text": "󰩫",
        "color": "#172326",
-       "align": "top-mid"
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -445,7 +475,13 @@
        "size": 22,
        "text": "สวัสดีครับ!",
        "color": "#172326",
-       "align": "top-mid"
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -455,7 +491,13 @@
        "size": 15,
        "text": "ได้ยินแล้ว",
        "color": "#172326",
-       "align": "top-mid"
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -470,6 +512,10 @@
         {
          "if": "nodata",
          "text": ""
+        },
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
         }
        ]
       }

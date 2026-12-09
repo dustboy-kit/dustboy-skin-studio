@@ -20,11 +20,11 @@
  },
  "bands": {
   "colors": [
-   "#3BCCFF",
-   "#92D050",
-   "#FFFF00",
-   "#FFA200",
-   "#FF3A37"
+   "#00BFF3",
+   "#00A651",
+   "#FDC04E",
+   "#F26522",
+   "#CD0000"
   ],
   "names_th": [
    "ดีมาก",
@@ -524,7 +524,7 @@
      "font": "kanit500.ttf",
      "size": 21,
      "text": "82 µg/m³",
-     "color": "#FF3A37"
+     "color": "#FF3B3B"
     },
     {
      "type": "box",
@@ -808,7 +808,7 @@
      "bg": "#000000",
      "bg_opa": 0,
      "border_w": 6,
-     "border_color": "#FF3A37"
+     "border_color": "#FF3B3B"
     },
     {
      "type": "text",
@@ -826,7 +826,7 @@
      "font": "kanit600.ttf",
      "size": 130,
      "text": "96",
-     "color": "#FF3A37"
+     "color": "#FF3B3B"
     },
     {
      "type": "text",
@@ -943,7 +943,7 @@
      "font": "kanit600.ttf",
      "size": 64,
      "text": "82",
-     "color": "#FF3A37"
+     "color": "#FF3B3B"
     },
     {
      "type": "text",
@@ -952,7 +952,7 @@
      "font": "kanit500.ttf",
      "size": 21,
      "text": "มีผลต่อสุขภาพ",
-     "color": "#FF3A37"
+     "color": "#FF3B3B"
     },
     {
      "type": "text",
@@ -2903,7 +2903,7 @@
      "font": "kanit400.ttf",
      "size": 21,
      "text": "ล้างค่าโรงงาน",
-     "color": "#FF3A37"
+     "color": "#FF3B3B"
     },
     {
      "type": "text",

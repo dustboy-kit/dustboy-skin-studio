@@ -143,11 +143,11 @@ static const char *jstr(int o, const char *key, const char *def) {
 
 /* ------------------------------------------------------------------ design model */
 static int root = -1, parsed = 0;
-static const uint32_t band_color0[5] = { 0x3BCCFF, 0x92D050, 0xFFFF00, 0xFFA200, 0xFF3A37 };
+static const uint32_t band_color0[5] = { 0x00BFF3, 0x00A651, 0xFDC04E, 0xF26522, 0xCD0000 };
 static const char *const band_th0[5] = { "ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลกระทบ", "มีผลกระทบ" };
 static const char *const band_en0[5] = { "Excellent", "Good", "Moderate", "Unhealthy", "Very Unhealthy" };
 static const float band_lim0[4] = { 15, 25, 37.5f, 75 };
-static uint32_t band_color[5] = { 0x3BCCFF, 0x92D050, 0xFFFF00, 0xFFA200, 0xFF3A37 };
+static uint32_t band_color[5] = { 0x00BFF3, 0x00A651, 0xFDC04E, 0xF26522, 0xCD0000 };
 static const char *band_th[5] = { "ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลกระทบ", "มีผลกระทบ" };
 static const char *band_en[5] = { "Excellent", "Good", "Moderate", "Unhealthy", "Very Unhealthy" };
 static float band_lim[4] = { 15, 25, 37.5f, 75 };

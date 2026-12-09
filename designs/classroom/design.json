@@ -19,11 +19,11 @@
  },
  "bands": {
   "colors": [
-   "#3BCCFF",
-   "#92D050",
-   "#FFFF00",
-   "#FFA200",
-   "#FF3A37"
+   "#00BFF3",
+   "#00A651",
+   "#FDC04E",
+   "#F26522",
+   "#CD0000"
   ],
   "names_th": [
    "ดีมาก",
@@ -74,7 +74,13 @@
        "font": "kanit500.ttf",
        "size": 14,
        "text": "อากาศวันนี้",
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -88,6 +94,10 @@
         {
          "if": "nodata",
          "text": "กำลังวัด..."
+        },
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
         }
        ]
       },
@@ -99,7 +109,13 @@
        "size": 26,
        "text": "{pm25}",
        "color": "#172326",
-       "align": "top-right"
+       "align": "top-right",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -109,7 +125,13 @@
        "size": 11,
        "text": "PM2.5",
        "color": "#172326",
-       "align": "top-right"
+       "align": "top-right",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       }
      ]
     },
@@ -374,7 +396,13 @@
        "size": 24,
        "text": "󰩫",
        "color": "#172326",
-       "align": "top-mid"
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -384,7 +412,13 @@
        "size": 26,
        "text": "สวัสดี!",
        "color": "#172326",
-       "align": "top-mid"
+       "align": "top-mid",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       },
       {
        "type": "text",
@@ -399,6 +433,10 @@
         {
          "if": "nodata",
          "text": "กำลังอ่านค่า..."
+        },
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
         }
        ]
       }

@@ -9,14 +9,14 @@ c_bad: "0xF49B88"
 c_action: "0x365E62"
 
 # Thai PCD PM2.5 bands (µg/m³): ≤15 / ≤25 / ≤37.5 / ≤75 / >75.
-# Thai PCD bands in the Air4Thai colours (Nat, 2026-11-26: option 1), measured 2026-11-27 from the
-# legend bar of PCD's official Air4Thai screenshot (pcd.go.th/?p=34396): 37CDFD 92CF49 FEFE01 FCA300 FE3A37.
-# Ink 0x172326 stays on all five.
-c_band1: "0x3BCCFF"
-c_band2: "0x92D050"
-c_band3: "0xFFFF00"
-c_band4: "0xFFA200"
-c_band5: "0xFF3A37"
+# Thai bands in the cmuccdc.org colours (Nat, 2026-12-09: "use exactly color of this bar"; the th_aqi list in
+# cmuccdc.org/assets/api/standard_aqi.json): 00BFF3 00A651 FDC04E F26522 CD0000.
+# Ink 0x172326 on bands 1-4; white on band 5 (ink on CD0000 is 2.7:1).
+c_band1: "0x00BFF3"
+c_band2: "0x00A651"
+c_band3: "0xFDC04E"
+c_band4: "0xF26522"
+c_band5: "0xCD0000"
 c_on_band_dark: "0x172326"
 
 # Classic NC-2025 dial, outlines and clock.

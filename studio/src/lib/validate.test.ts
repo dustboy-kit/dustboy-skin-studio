@@ -1,18 +1,24 @@
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { validate } from "./validate";
+import { validate, LIMITS } from "./validate";
 import type { Design } from "./model";
 
 const DESIGNS = join(import.meta.dir, "../../../designs");
 const names = readdirSync(DESIGNS).filter((n) => existsSync(join(DESIGNS, n, "design.json")));
+// a design for another board (designs/index.json "board") is checked against that board's limits (boards/index.json)
+const INDEX = JSON.parse(readFileSync(join(DESIGNS, "index.json"), "utf8")) as { name: string; board?: string }[];
+const BOARDS = JSON.parse(readFileSync(join(DESIGNS, "../boards/index.json"), "utf8")).boards as { id: string; limits?: Partial<typeof LIMITS> }[];
+const NC28 = { ...LIMITS };
+const limitsFor = (n: string) => ({ ...NC28, ...(BOARDS.find((b) => b.id === INDEX.find((d) => d.name === n)?.board)?.limits ?? {}) });
 
 describe("every shipped design passes the checks", () => {
   for (const n of names) test(n, () => {
     const d = JSON.parse(readFileSync(join(DESIGNS, n, "design.json"), "utf8")) as Design;
     const files = existsSync(join(DESIGNS, n, "assets")) ? readdirSync(join(DESIGNS, n, "assets")) : [];
     const ctx = { fonts: files.filter((f) => /\.(ttf|otf)$/i.test(f)), images: files.filter((f) => /\.(png|jpe?g|gif|bmp)$/i.test(f)) };
-    expect(validate(d, "design", ctx)).toEqual([]);
+    Object.assign(LIMITS, limitsFor(n));
+    try { expect(validate(d, "design", ctx)).toEqual([]); } finally { Object.assign(LIMITS, NC28); }
   });
 });
 

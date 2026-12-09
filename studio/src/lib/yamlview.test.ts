@@ -42,7 +42,7 @@ when:
   });
   test("a new key, a removed key, a rule added at the end", () => {
     const v = readYaml(typed); if (!v.ok) throw new Error(v.error);
-    const next = { ...v.value, color: "#FF3A37", when: [...v.value.when, { if: "nodata", hidden: 1 }] };
+    const next = { ...v.value, color: "#CD0000", when: [...v.value.when, { if: "nodata", hidden: 1 }] };
     delete next.y;
     const out = patchYaml(typed, next);
     expect(out).toContain("# bad air");

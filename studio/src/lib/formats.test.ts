@@ -21,7 +21,7 @@ for (const fmt of ["xml", "json", "yaml", "js"] as Fmt[]) describe(`${fmt}: ever
 
 describe("xml details", () => {
   const page = { id: "main", bg: "#000000", widgets: [
-    { type: "text", x: 12, y: 52, text: "33", size: 14, when: [{ if: "band>=4", color: "#FF3A37", blink_ms: 500 }] },
+    { type: "text", x: 12, y: 52, text: "33", size: 14, when: [{ if: "band>=4", color: "#CD0000", blink_ms: 500 }] },
     { type: "text", x: 1, y: 2, text: 'quote " amp & lt < gt > tab\there\nline2' },
     { type: "box", x: 0, y: 0, w: 10, h: 10, on_click: "page:hi", children: [{ type: "text", text: "child" }] },
     { type: "box", x: "12", odd: true, none: null, list: [1, "a"], when: [] },
@@ -34,7 +34,7 @@ describe("xml details", () => {
     expect(xml).toContain('types="x:s odd:b none:z"');
   });
   test("readable: conditions and rules are elements", () => {
-    expect(xml).toContain('<when if="band>=4" color="#FF3A37" blink_ms="500"/>');
+    expect(xml).toContain('<when if="band>=4" color="#CD0000" blink_ms="500"/>');
     expect(xml).toContain("<text text=\"child\"/>");
   });
   test("errors say what and where", () => {
