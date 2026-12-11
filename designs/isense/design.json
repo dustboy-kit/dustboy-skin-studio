@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.3.2",
+ "version": "1.3.3",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -469,9 +469,9 @@
       {
        "type": "box",
        "id": "kit_quiet",
-       "x": 112,
+       "x": 150,
        "y": 8,
-       "w": 154,
+       "w": 116,
        "h": 28,
        "bg": "#E8241C",
        "radius": 14,
@@ -487,12 +487,12 @@
          "type": "text",
          "x": 0,
          "y": 3,
-         "w": 154,
+         "w": 116,
          "text_align": "center",
          "font": "kanit500.ttf",
          "size": 14,
          "color": "#FFFFFF",
-         "text": "Kit เงียบ · ค่าเมื่อ {pin_age}"
+         "text": "เงียบ · ค่าเมื่อ {pin_age}"
         }
        ]
       },
