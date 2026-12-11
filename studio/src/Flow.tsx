@@ -7,7 +7,8 @@
 // Positions, notes and the view are kept in this browser per design (the design file stays as it is).
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Widget, Design } from "./lib/model";
-import { CW, CH, EV, label, tappables, pageKey, buildGraph, tidyPos, sizeOf, storeKey, loadSaved } from "./flowGraph";
+import { CW, CH, EV, label, tappables, pageKey, buildGraph, tidyPos, sizeOf, storeKey, loadSaved, rectOf } from "./flowGraph";
+import { W } from "./lib/boards";
 import type { Path, FlowLink, NodeKind, GNode, Edge, XY, Note, Saved, Menu, Wire, Ask } from "./flowGraph";
 export type { FlowLink } from "./flowGraph";
 
@@ -142,11 +143,15 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onWake, 
     const k = `${e.from}>${e.to}`, nth = pair.get(k) ?? 0;
     pair.set(k, nth + 1);
     const off = (nth - 0.5) * 16 + 8;
-    const x1 = pa.x + sa.w, y1 = pa.y + sa.h / 2 + off, x2 = pb.x, y2 = pb.y + sb.h / 2 + off;
+    // a tap starts on a ring at the real button on the card (like the Paper flow boards), else at the card's edge
+    const br = e.kind === "tap" && e.path ? rectOf(design, e.path) : null, k0 = CW / W;
+    const ring = br ? { x: pa.x + (br.x + br.w / 2) * k0, y: pa.y + (br.y + br.h / 2) * k0 } : null;
+    const x1 = ring ? Math.max(ring.x, pa.x + sa.w) : pa.x + sa.w, y1 = ring ? ring.y : pa.y + sa.h / 2 + off, x2 = pb.x, y2 = pb.y + sb.h / 2 + off;
+    const lead = ring && ring.x < x1 ? `M${ring.x},${ring.y} L` : "M";
     const dx = Math.max(70, Math.abs(x2 - x1) / 2), back = x2 < x1 + 20;
     if (back) {   // going back left: a loop under the cards
       const low = Math.max(y1, y2) + 120 + nth * 26;
-      return { e, i, d: `M${x1},${y1} C${x1 + 90},${low} ${x2 - 90},${low} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: Math.max(y1, y2) + 92 + nth * 20 };
+      return { e, i, ring, d: `${lead}${x1},${y1} C${x1 + 90},${low} ${x2 - 90},${low} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: Math.max(y1, y2) + 92 + nth * 20 };
     }
     // a card in the way (between the two, at the height of the wire)? arc over it, the label at the top
     const blockers = nodes.filter((n) => {
@@ -159,10 +164,10 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onWake, 
     if (blockers.length) {
       const apex = Math.min(...blockers.map((n) => posOf(n).y), y1, y2) - 46 - nth * 24;
       const top = (8 * apex - y1 - y2) / 6;   // control height that puts the curve's middle at apex
-      return { e, i, d: `M${x1},${y1} C${x1 + 60},${top} ${x2 - 60},${top} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: apex };
+      return { e, i, ring, d: `${lead}${x1},${y1} C${x1 + 60},${top} ${x2 - 60},${top} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: apex };
     }
-    return { e, i, d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 };
-  }).filter(Boolean) as { e: Edge; i: number; d: string; lx: number; ly: number }[];
+    return { e, i, ring, d: `${lead}${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, lx: (x1 + x2) / 2, ly: (y1 + y2) / 2 };
+  }).filter(Boolean) as { e: Edge; i: number; d: string; lx: number; ly: number; ring: { x: number; y: number } | null }[];
   const color = (k: Edge["kind"]) => (k === "tap" ? "var(--color-ok)" : k === "wake" ? "var(--color-warn)" : "var(--color-faint)");
   const wireFrom = wire ? byKey.get(wire.from) : null;
   const wirePath = wire && wireFrom ? (() => { const p = posOf(wireFrom), s = sizeOf(wireFrom), x1 = p.x + s.w, y1 = p.y + s.h / 2, dx = Math.max(60, Math.abs(wire.x - x1) / 2); return `M${x1},${y1} C${x1 + dx},${y1} ${wire.x - dx},${wire.y} ${wire.x},${wire.y}`; })() : null;
@@ -184,12 +189,6 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onWake, 
               : <div className="size-full overflow-hidden whitespace-pre-wrap">{n.text}</div>}
             <div className="absolute bottom-0 right-0 size-3 cursor-nwse-resize" onPointerDown={(e) => onDown(e, "resize", n.id)} />
           </div>)}
-          <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1}>
-            <defs>{(["tap", "wake", "timeout"] as const).map((k) => <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill={color(k)} /></marker>)}</defs>
-            {wires.map(({ e, i, d }) => <path key={i} d={d} fill="none" stroke={color(e.kind)} strokeWidth={hover === i ? 2.6 : 1.6}
-              strokeDasharray={e.kind === "timeout" || e.kind === "back" ? "5 4" : undefined} markerEnd={`url(#ah-${e.kind === "back" ? "timeout" : e.kind})`} />)}
-            {wirePath && <path d={wirePath} fill="none" stroke="var(--color-ok)" strokeWidth={2} strokeDasharray="6 4" />}
-          </svg>
           {nodes.map((n) => {
             const p = posOf(n), s = sizeOf(n);
             const ctx = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); const r = stage.current!.getBoundingClientRect(); setMenu({ x: e.clientX - r.left, y: e.clientY - r.top, at: toWorld(e.clientX, e.clientY), node: n }); };
@@ -215,11 +214,18 @@ export default function Flow({ design, thumbs, current, wake, wakeFrom, onWake, 
                 onPointerDown={(e) => { e.stopPropagation(); if (e.button !== 0) return; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); const w = toWorld(e.clientX, e.clientY); setWire({ from: n.key, x: w.x, y: w.y }); }} />
             </div>;
           })}
+          <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width={1} height={1}>
+            <defs>{(["tap", "wake", "timeout"] as const).map((k) => <marker key={k} id={`ah-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill={color(k)} /></marker>)}</defs>
+            {wires.map(({ e, i, d }) => <path key={i} d={d} fill="none" stroke={color(e.kind)} strokeWidth={hover === i ? 4.5 : 3} strokeLinecap="round"
+              strokeDasharray={e.kind === "timeout" || e.kind === "back" ? "5 4" : undefined} markerEnd={`url(#ah-${e.kind === "back" ? "timeout" : e.kind})`} />)}
+            {wires.map(({ e, i, ring }) => ring && <circle key={`r${i}`} cx={ring.x} cy={ring.y} r={hover === i ? 8 : 6.5} fill="#fff" stroke={color(e.kind)} strokeWidth={3} />)}
+            {wirePath && <path d={wirePath} fill="none" stroke="var(--color-ok)" strokeWidth={2} strokeDasharray="6 4" />}
+          </svg>
           {wires.map(({ e, i, lx, ly }) => <div key={`l${i}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}
             onPointerDown={(ev) => ev.stopPropagation()} onClick={() => e.path && onPick(e.path)}
             onContextMenu={(ev) => { ev.preventDefault(); ev.stopPropagation(); if (!e.path) return; const r = stage.current!.getBoundingClientRect(); setMenu({ x: ev.clientX - r.left, y: ev.clientY - r.top, at: toWorld(ev.clientX, ev.clientY), edge: e }); }}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border bg-panel px-2 py-[1px] text-[11px] text-ink ${e.path ? "cursor-pointer" : ""}`}
-            style={{ left: lx, top: ly, borderColor: color(e.kind), borderWidth: hover === i ? 1.5 : 1 }}>{e.label}</div>)}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border px-2.5 py-[2px] text-[11.5px] ${e.kind === "tap" || e.kind === "wake" ? "font-semibold text-[#0A0B0C]" : "bg-panel text-mute"} ${e.path ? "cursor-pointer" : ""}`}
+            style={{ left: lx, top: ly, borderColor: color(e.kind), borderWidth: hover === i ? 2 : 1.5, background: e.kind === "tap" || e.kind === "wake" ? color(e.kind) : undefined }}>{e.label}</div>)}
         </div>
 
         {/* zoom controls, like n8n */}
