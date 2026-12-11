@@ -125,7 +125,13 @@
        "text": "{pm25}",
        "font": "kanit600.ttf",
        "size": 15,
-       "color": "#172326"
+       "color": "#172326",
+       "when": [
+        {
+         "if": "band==5",
+         "color": "#FFFFFF"
+        }
+       ]
       }
      ]
     },

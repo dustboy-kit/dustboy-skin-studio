@@ -88,7 +88,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
     <div className="mt-4 flex max-w-full flex-wrap justify-center gap-1" role="group" aria-label="sensor state">
       {PRESETS.map((p, i) => {
         const on = !sim.nodata && Object.entries(p.s).every(([k, v]) => sim[k as keyof SimState] === v);
-        const sw = i < 5 ? ["#3BCCFF", "#92D050", "#FFFF00", "#FFA200", "#FF3A37"][i] : null;
+        const sw = i < 5 ? ["#00BFF3", "#00A651", "#FDC04E", "#F26522", "#CD0000"][i] : null;
         return <button key={p.label} onClick={() => setSim({ ...sim, ...(i < 5 ? { wifi: 1 } : {}), ...p.s, nodata: false })}
           className={`inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 ${on ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:border-line-strong hover:text-ink"}`}>
           {sw && <span className="size-2.5 rounded-full" style={{ background: sw }} />}{p.label}</button>;

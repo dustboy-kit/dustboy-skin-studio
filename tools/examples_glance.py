@@ -10,14 +10,14 @@ def traffic_light():
     return design("traffic-light", "Traffic light: can we play outside?", {"bg": "#14171B", "pole": "#262B31", "soft": "#9AA4AE"}, [
         {"id": "main", "title": "Main", "bg": "$bg", "widgets": [
             box(24, 50, 78, 182, "$pole", [
-                lamp(6, "r", "#FF3A37", "band>=4"),
+                lamp(6, "r", "#CD0000", "band>=4"),
                 lamp(64, "y", "#FFD400", "band==3"),
                 lamp(122, "g", "#3BD16F", "band<=2"),
             ], id="housing", radius=20),
             text(132, 22, "ออกไปเล่นได้ไหม?", 18, F5, "$soft"),
             text(132, 54, "ได้เลย!", 40, F6, "#3BD16F", when=[
                 {"if": "band==3", "text": "เล่นสั้นๆ", "color": "#FFD400"},
-                {"if": "band>=4", "text": "อยู่ในห้อง", "color": "#FF3A37"},
+                {"if": "band>=4", "text": "อยู่ในห้อง", "color": "#CD0000"},
                 {"if": "nodata", "text": "รอสักครู่", "color": "$soft"}]),
             text(132, 112, "อากาศ{band_th}", 17, F5, "band", when=[{"if": "nodata", "text": ""}]),
             box(132, 150, 136, 58, "$pole", [

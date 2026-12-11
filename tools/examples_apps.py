@@ -135,7 +135,7 @@ def matrix(full=False):
     g, dim, glow = "#00FF41", "#0B7A2C", "#B8FFC9"
     rain_chars = "0123456789กขคฆงจฉชซญฎฐณดตถทธนบปผพฟภมยรลวศษสหอฮ"
     rain = dict(type="rain", chars=rain_chars, font=F5, size=13, color=g, speed=12, density=0.7, trail=9)
-    red = [{"if": "band>=4", "color": "#FF3A37"}]   # the rain turns red when the air is bad
+    red = [{"if": "band>=4", "color": "#CD0000"}]   # the rain turns red when the air is bad
     if full:
         falling = [box(0, 0, 320, 240, None, id="rain", **{**rain, "density": 0.55}, when=red)]   # all over: it flows around the text
     else:

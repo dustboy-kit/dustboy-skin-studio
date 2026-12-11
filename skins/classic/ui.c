@@ -15,7 +15,12 @@ const char NC28_SKIN_INFO[] =
 #define C_PILL 0x315E63
 #define C_RULE 0xCCD3CA
 #define C_CAPTION 0x50636A
-static const uint32_t BAND[5] = { 0x3BCCFF, 0x92D050, 0xFFFF00, 0xFFA200, 0xFF3A37 };
+static const uint32_t BAND[5] = { 0x00BFF3, 0x00A651, 0xFDC04E, 0xF26522, 0xCD0000 };   /* cmuccdc.org th_aqi */
+/* text on a band colour: dark ink, white on band 5 (ink on #CD0000 is 2.7:1, white 5.9:1) */
+static uint32_t on_band(int b) { return b == 4 ? 0xFFFFFF : C_INK; }
+static void ink_children(lv_obj_t *o, uint32_t c) {
+  for (uint32_t i = 0; i < lv_obj_get_child_cnt(o); i++) lv_obj_set_style_text_color(lv_obj_get_child(o, i), lv_color_hex(c), 0);
+}
 static const char *BAND_TH[5] = { "ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลกระทบ", "มีผลกระทบ" };
 static const char *BAND_EN[5] = { "Excellent", "Good", "Moderate", "Unhealthy", "Very\nUnhealthy" };
 static const int SEG_X[5] = { 8, 68, 120, 188, 256 }, SEG_W[5] = { 56, 48, 64, 64, 56 };
@@ -110,7 +115,7 @@ void ui_create(lv_obj_t *screen) {
   for (int i = 0; i < 5; i++) {
     seg[i] = box(scr_main, SEG_X[i], 192, SEG_W[i], 40, 6, BAND[i]);
     lv_obj_set_style_border_color(seg[i], lv_color_hex(C_INK), 0);
-    lv_obj_t *l = text(seg[i], 0, 0, K500, 11, C_INK, BAND_EN[i]);
+    lv_obj_t *l = text(seg[i], 0, 0, K500, 11, on_band(i), BAND_EN[i]);
     lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_center(l);
   }
@@ -144,6 +149,8 @@ void ui_update(const nc28_state_t *s, uint32_t changed) {
     lv_label_set_text(l_band, b < 0 ? "" : BAND_TH[b]);
     lv_obj_set_style_bg_color(hero, lv_color_hex(BAND[b < 0 ? 0 : b]), 0);
     lv_obj_set_style_bg_color((lv_obj_t *) lv_obj_get_user_data(scr_hi), lv_color_hex(BAND[b < 0 ? 0 : b]), 0);
+    ink_children(hero, on_band(b));
+    ink_children((lv_obj_t *) lv_obj_get_user_data(scr_hi), on_band(b));
     for (int i = 0; i < 5; i++) {
       int on = i == b;
       lv_obj_set_y(seg[i], on ? 188 : 192);

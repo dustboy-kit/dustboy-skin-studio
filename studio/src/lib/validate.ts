@@ -11,7 +11,7 @@ const TYPES = ["box", "text", "image", "rain", "arc"];
 const WIDGET_KEYS = ["type", "id", "x", "y", "w", "h", "align", "text", "font", "size", "text_align", "color", "bg", "bg_opa", "radius",
   "border_w", "border_color", "border_opa", "pressed_bg", "src", "on_click", "ext_click", "hidden", "blink_ms", "fade", "slide", "flip", "typing_ms",
   "typing_repeat_ms", "chars", "speed", "density", "trail", "start", "end", "arc_w", "rounded", "value", "by", "max", "when", "children"];
-const RULE_KEYS = ["if", "x", "y", "w", "h", "border_w", "bg", "color", "border_color", "text", "hidden", "blink_ms", "fade", "value"];
+const RULE_KEYS = ["if", "x", "y", "w", "h", "border_w", "bg", "bg_opa", "color", "border_color", "text", "hidden", "blink_ms", "fade", "value"];
 const PAGE_KEYS = ["id", "title", "bg", "font", "show_on", "timeout_ms", "next", "widgets"];
 const DESIGN_KEYS = ["abi", "name", "version", "author", "title", "engine", "screen", "palette", "bands", "sponsor_logos", "pages"];
 const STRING_KEYS = new Set(["type", "id", "align", "text", "font", "text_align", "color", "bg", "border_color", "pressed_bg", "src", "on_click", "chars", "by", "if", "title", "show_on", "next", "name", "version", "author"]);

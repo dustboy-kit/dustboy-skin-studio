@@ -1,7 +1,7 @@
 // XML view of a design, Android-layout style:
 //   <page id="main" bg="#000000">
 //     <text x="12" y="52" font="kanit500.ttf" size="14" text="&gt; wake up">
-//       <when if="band&gt;=4" color="#FF3A37"/>
+//       <when if="band&gt;=4" color="#CD0000"/>
 //     </text>
 //   </page>
 // Lossless both ways. XML attributes are text, so types come from the engine's own key list (x, y, size…

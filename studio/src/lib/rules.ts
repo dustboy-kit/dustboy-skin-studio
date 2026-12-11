@@ -1,5 +1,5 @@
 // "when" rules: the condition grammar of the engine (sdk/engine_core.c cond_true) as data, so the
-// inspector can offer dropdowns instead of a JSON box. A rule is { if: "band>=4", color: "#FF3A37", ... }.
+// inspector can offer dropdowns instead of a JSON box. A rule is { if: "band>=4", color: "#CD0000", ... }.
 
 import { peerValues, type PeerSim } from "./fusion";
 

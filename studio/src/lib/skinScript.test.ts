@@ -65,7 +65,7 @@ describe("snapshot", () => {
     const s = snapshot(D, 0, SIM, geom);
     expect(s.refs.length).toBe(4);
     expect(s.text).toContain('- @1 text#clock "23:18" kanit400/12 #FFFFFF [10,5 31x18]');
-    expect(s.text).toContain("- @2 box#card bg=#FFFF00 [0,40 100x60]");
+    expect(s.text).toContain("- @2 box#card bg=#FDC04E [0,40 100x60]");
     expect(s.text).toContain('  - @3 text#pm "33" /30 #111111 [4,44 47x37]');
     expect(s.text).toContain("- @4 image#face f.png hidden when(band==3*)");
     expect(fillText("{band_en} {temp.1} {clock}", D, { ...SIM, wifi: 0 })).toBe("Moderate 31.0 42s");

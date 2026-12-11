@@ -162,7 +162,9 @@ static void apply(bind_t *b) {
     return;
   }
 #endif
-  if (color_of(bg, &c)) { lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_set_style_bg_opa(o, (lv_opa_t) jnum(n, "bg_opa", 255, 0, 255), 0); }
+  float opa = jnum(n, "bg_opa", 255, 0, 255);   /* a rule may change it too: a band scale lights the current band */
+  JFOR(cc, jget(n, "when")) if (cond_true(jstr(cc, "if", NULL))) opa = jnum(cc, "bg_opa", opa, 0, 255);
+  if (color_of(bg, &c)) { lv_obj_set_style_bg_color(o, lv_color_hex(c), 0); lv_obj_set_style_bg_opa(o, (lv_opa_t) opa, 0); }
   if (color_of(col, &c)) lv_obj_set_style_text_color(o, lv_color_hex(c), 0);
   if (color_of(bc, &c)) lv_obj_set_style_border_color(o, lv_color_hex(c), 0);
   lv_obj_set_style_border_width(o, (int32_t) bw, 0);

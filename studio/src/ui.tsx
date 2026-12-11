@@ -36,7 +36,7 @@ export function Row({ label, children, compact }: { label: string; children: Rea
 export function Num({ v, on, step = 1 }: { v: unknown; on: (n: number | undefined) => void; step?: number }) {
   return <input className={`${field} num`} type="number" step={step} value={typeof v === "number" ? v : ""} placeholder="auto" onChange={(e) => on(e.target.value === "" ? undefined : +e.target.value)} />;
 }
-export const BAND_DEFAULT = ["#3BCCFF", "#92D050", "#FFFF00", "#FFA200", "#FF3A37"];
+export const BAND_DEFAULT = ["#00BFF3", "#00A651", "#FDC04E", "#F26522", "#CD0000"];
 export const BAND_NAMES = ["Excellent", "Good", "Moderate", "Unhealthy", "Very unhealthy"];
 /** a colour value: "#RRGGBB", "band" (follows PM2.5), "band1".."band5", or "$name" from the palette */
 export function resolveColor(v: string | undefined, d: Design, pm25: number): string | null {

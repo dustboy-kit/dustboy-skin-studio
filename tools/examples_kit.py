@@ -10,7 +10,7 @@ F4, F5, F6 = "kanit400.ttf", "kanit500.ttf", "kanit600.ttf"
 DARK = "#172326"
 
 BANDS = {
-    "colors": ["#3BCCFF", "#92D050", "#FFFF00", "#FFA200", "#FF3A37"],
+    "colors": ["#00BFF3", "#00A651", "#FDC04E", "#F26522", "#CD0000"],
     "names_th": ["ดีมาก", "ดี", "ปานกลาง", "เริ่มมีผลกระทบ", "มีผลกระทบ"],
     "names_en": ["Excellent", "Good", "Moderate", "Unhealthy", "Very Unhealthy"],
     "limits": [15, 25, 37.5, 75],

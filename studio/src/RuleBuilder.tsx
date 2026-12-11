@@ -28,11 +28,11 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
   const setRule = (i: number, r: Rule) => put(rules.map((x, k) => (k === i ? r : x)));
   const setCond = (i: number, c: Cond) => setRule(i, { ...rules[i], if: formatCond(c) });
   const setProp = (i: number, k: string, v: unknown) => { const r = { ...rules[i] }; if (v === undefined) delete r[k]; else r[k] = v; setRule(i, r); };
-  const defaultFor = (k: string): unknown => ({ color: "#FF3A37", bg: "band", border_color: "#FFFFFF", text: widget.text ?? "", hidden: 1, blink_ms: 500,
+  const defaultFor = (k: string): unknown => ({ color: "#CD0000", bg: "band", border_color: "#FFFFFF", text: widget.text ?? "", hidden: 1, blink_ms: 500,
     x: widget.x ?? 0, y: widget.y ?? 0, w: widget.w ?? 100, h: widget.h ?? 40, border_w: 2 } as Record<string, unknown>)[k];
 
   if (raw) return <div className="space-y-1">
-    <textarea className={`${field} h-24 py-1 font-mono text-[11.5px] ${rawErr ? "border-bad" : ""}`} value={rawText} placeholder='[{"if":"band>=4","color":"#FF3A37"}]'
+    <textarea className={`${field} h-24 py-1 font-mono text-[11.5px] ${rawErr ? "border-bad" : ""}`} value={rawText} placeholder='[{"if":"band>=4","color":"#CD0000"}]'
       onChange={(e) => { setRawText(e.target.value); try { const v = e.target.value.trim() ? JSON.parse(e.target.value) : undefined; if (v !== undefined && !Array.isArray(v)) throw new Error("must be a list"); setRawErr(""); onChange(v); } catch (er) { setRawErr((er as Error).message); } }} />
     <div className="flex items-center justify-between text-[11.5px]">
       <span className={rawErr ? "text-bad" : "text-faint"}>{rawErr || "The rules as JSON."}</span>
@@ -89,7 +89,7 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
     })}
     <div className="flex items-center justify-between">
       <button className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-raise px-2 text-ink hover:border-line-strong"
-        onClick={() => put([...rules, { if: formatCond(defaultCond("band")), color: "#FF3A37" }])}><Icon d={I.plus} className="size-3.5" />Rule</button>
+        onClick={() => put([...rules, { if: formatCond(defaultCond("band")), color: "#CD0000" }])}><Icon d={I.plus} className="size-3.5" />Rule</button>
       <button className="text-[11.5px] text-mute hover:text-ink" onClick={() => setRaw(true)}>JSON</button>
     </div>
     {!rules.length && <p className="text-[11.5px] text-faint">A rule changes this widget while its condition is true: colour, text, hide, blink, position. A later rule wins.</p>}
