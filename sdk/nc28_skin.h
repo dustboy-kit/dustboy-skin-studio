@@ -119,7 +119,6 @@ enum {
   NC28_ACT_SETTINGS = 1,  /* open the firmware's own Wi-Fi / settings page */
   NC28_ACT_CLICK = 2,     /* something tappable was pressed: play the click sound */
   NC28_ACT_HOME = 3,      /* on_click "home" was tapped: the host drops a pinned kit (the person left its view) */
-  NC28_ACT_HOME = 3,      /* on_click "home" was tapped: the host drops a pinned kit (the person left its view) */
 };
 
 #ifdef NC28_SKIN_SIDE

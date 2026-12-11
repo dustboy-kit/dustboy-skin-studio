@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.4.0",
+ "version": "1.5.0",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -374,7 +374,13 @@
      "bg": "#000000",
      "bg_opa": 0,
      "id": "settings",
-     "on_click": "settings"
+     "on_click": "settings",
+     "when": [
+      {
+       "if": "pin>=1",
+       "hidden": 1
+      }
+     ]
     },
     {
      "type": "box",
@@ -398,6 +404,12 @@
        "size": 24,
        "text": "󰒓",
        "color": "#FFFFFF"
+      }
+     ],
+     "when": [
+      {
+       "if": "pin>=1",
+       "hidden": 1
       }
      ]
     },
@@ -442,83 +454,6 @@
        "size": 16,
        "color": "#FFFFFF",
        "text": "{pin}"
-      },
-      {
-       "type": "box",
-       "id": "kit_home",
-       "x": 232,
-       "y": 4,
-       "w": 36,
-       "h": 36,
-       "bg": "#FFFFFF",
-       "bg_opa": 40,
-       "radius": 18,
-       "pressed_bg": "#FFFFFF",
-       "on_click": "home",
-       "children": [
-        {
-         "type": "text",
-         "x": 6,
-         "y": 6,
-         "font": "mdi.ttf",
-         "size": 24,
-         "color": "#FFFFFF",
-         "text": "󰋜"
-        }
-       ]
-      },
-      {
-       "type": "box",
-       "id": "kit_cfg",
-       "x": 274,
-       "y": 4,
-       "w": 36,
-       "h": 36,
-       "bg": "#FFFFFF",
-       "bg_opa": 40,
-       "radius": 18,
-       "on_click": "settings",
-       "children": [
-        {
-         "type": "text",
-         "x": 6,
-         "y": 6,
-         "font": "mdi.ttf",
-         "size": 24,
-         "color": "#FFFFFF",
-         "text": "󰒓"
-        }
-       ]
-      },
-      {
-       "type": "box",
-       "id": "kit_quiet",
-       "x": 146,
-       "y": 8,
-       "w": 82,
-       "h": 28,
-       "bg": "#E8241C",
-       "radius": 14,
-       "hidden": 1,
-       "when": [
-        {
-         "if": "pin==2",
-         "hidden": 0
-        }
-       ],
-       "children": [
-        {
-         "type": "text",
-         "x": 0,
-         "y": 3,
-         "w": 82,
-         "text_align": "center",
-         "font": "kanit500.ttf",
-         "size": 14,
-         "color": "#FFFFFF",
-         "text": "เงียบ {pin_age}"
-        }
-       ]
       },
       {
        "type": "text",
@@ -629,6 +564,480 @@
        "size": 12,
        "color": "#9AA3AD",
        "text": "เครื่องนี้"
+      },
+      {
+       "type": "box",
+       "id": "kids",
+       "x": 0,
+       "y": 0,
+       "w": 320,
+       "h": 240,
+       "bg": "pin_band",
+       "hidden": 1,
+       "when": [
+        {
+         "if": "pin_kids",
+         "hidden": 0
+        },
+        {
+         "if": "pin==2",
+         "bg": "#5A6B80"
+        }
+       ],
+       "children": [
+        {
+         "type": "box",
+         "x": 20,
+         "y": 40,
+         "w": 8,
+         "h": 8,
+         "radius": 4,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 700,
+         "fade": 1
+        },
+        {
+         "type": "box",
+         "x": 104,
+         "y": 30,
+         "w": 10,
+         "h": 10,
+         "radius": 5,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 950,
+         "fade": 1
+        },
+        {
+         "type": "box",
+         "x": 30,
+         "y": 180,
+         "w": 6,
+         "h": 6,
+         "radius": 3,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 820,
+         "fade": 1
+        },
+        {
+         "type": "box",
+         "x": 300,
+         "y": 200,
+         "w": 8,
+         "h": 8,
+         "radius": 4,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 1100,
+         "fade": 1
+        },
+        {
+         "type": "box",
+         "x": 118,
+         "y": 196,
+         "w": 7,
+         "h": 7,
+         "radius": 3,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 640,
+         "fade": 1
+        },
+        {
+         "type": "box",
+         "x": 296,
+         "y": 52,
+         "w": 6,
+         "h": 6,
+         "radius": 3,
+         "bg": "#FFFFFF",
+         "bg_opa": 200,
+         "blink_ms": 880,
+         "fade": 1
+        },
+        {
+         "type": "text",
+         "id": "kids_name",
+         "x": 12,
+         "y": 8,
+         "font": "kanit600.ttf",
+         "size": 18,
+         "color": "#172326",
+         "text": "{pin}"
+        },
+        {
+         "type": "box",
+         "x": 12,
+         "y": 56,
+         "w": 100,
+         "h": 108,
+         "bg": "#000000",
+         "bg_opa": 0,
+         "hidden": 1,
+         "when": [
+          {
+           "if": "pin_band==1",
+           "hidden": 0
+          }
+         ],
+         "children": [
+          {
+           "type": "image",
+           "x": 0,
+           "y": 8,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face5.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 0
+           }
+          },
+          {
+           "type": "image",
+           "x": 0,
+           "y": 0,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face5.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 1
+           }
+          }
+         ]
+        },
+        {
+         "type": "box",
+         "x": 12,
+         "y": 56,
+         "w": 100,
+         "h": 108,
+         "bg": "#000000",
+         "bg_opa": 0,
+         "hidden": 1,
+         "when": [
+          {
+           "if": "pin_band==2",
+           "hidden": 0
+          }
+         ],
+         "children": [
+          {
+           "type": "image",
+           "x": 0,
+           "y": 8,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face4.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 0
+           }
+          },
+          {
+           "type": "image",
+           "x": 0,
+           "y": 0,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face4.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 1
+           }
+          }
+         ]
+        },
+        {
+         "type": "box",
+         "x": 12,
+         "y": 56,
+         "w": 100,
+         "h": 108,
+         "bg": "#000000",
+         "bg_opa": 0,
+         "hidden": 1,
+         "when": [
+          {
+           "if": "pin_band==3",
+           "hidden": 0
+          }
+         ],
+         "children": [
+          {
+           "type": "image",
+           "x": 0,
+           "y": 8,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face3.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 0
+           }
+          },
+          {
+           "type": "image",
+           "x": 0,
+           "y": 0,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face3.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 1
+           }
+          }
+         ]
+        },
+        {
+         "type": "box",
+         "x": 12,
+         "y": 56,
+         "w": 100,
+         "h": 108,
+         "bg": "#000000",
+         "bg_opa": 0,
+         "hidden": 1,
+         "when": [
+          {
+           "if": "pin_band==4",
+           "hidden": 0
+          }
+         ],
+         "children": [
+          {
+           "type": "image",
+           "x": 0,
+           "y": 8,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face2.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 0
+           }
+          },
+          {
+           "type": "image",
+           "x": 0,
+           "y": 0,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face2.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 1
+           }
+          }
+         ]
+        },
+        {
+         "type": "box",
+         "x": 12,
+         "y": 56,
+         "w": 100,
+         "h": 108,
+         "bg": "#000000",
+         "bg_opa": 0,
+         "hidden": 1,
+         "when": [
+          {
+           "if": "pin_band==5",
+           "hidden": 0
+          }
+         ],
+         "children": [
+          {
+           "type": "image",
+           "x": 0,
+           "y": 8,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face1.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 0
+           }
+          },
+          {
+           "type": "image",
+           "x": 0,
+           "y": 0,
+           "w": 100,
+           "h": 100,
+           "src": "isense_face1.png",
+           "flip": {
+            "ms": 380,
+            "n": 2,
+            "i": 1
+           }
+          }
+         ]
+        },
+        {
+         "type": "box",
+         "x": 112,
+         "y": 100,
+         "w": 18,
+         "h": 18,
+         "radius": 4,
+         "bg": "#FFFFFF"
+        },
+        {
+         "type": "box",
+         "id": "kids_bubble",
+         "x": 122,
+         "y": 46,
+         "w": 188,
+         "h": 134,
+         "radius": 26,
+         "bg": "#FFFFFF",
+         "children": [
+          {
+           "type": "text",
+           "x": 0,
+           "y": 6,
+           "w": 188,
+           "text_align": "center",
+           "font": "kanit500.ttf",
+           "size": 14,
+           "color": "#5A6B80",
+           "text": "ฝุ่น PM2.5 ตอนนี้"
+          },
+          {
+           "type": "text",
+           "id": "kids_pm",
+           "x": 0,
+           "y": 18,
+           "w": 188,
+           "text_align": "center",
+           "font": "kanit600.ttf",
+           "size": 72,
+           "color": "#172326",
+           "text": "{pin_pm25}",
+           "when": [
+            {
+             "if": "pin_nodata",
+             "text": "--"
+            }
+           ]
+          },
+          {
+           "type": "text",
+           "id": "kids_band",
+           "x": 0,
+           "y": 98,
+           "w": 188,
+           "text_align": "center",
+           "font": "kanit600.ttf",
+           "size": 20,
+           "color": "#172326",
+           "text": "{pin_band_th}",
+           "typing_ms": 90,
+           "typing_repeat_ms": 6000
+          }
+         ]
+        },
+        {
+         "type": "text",
+         "x": 12,
+         "y": 200,
+         "font": "kanit500.ttf",
+         "size": 14,
+         "color": "#172326",
+         "text": "PM10 {pin_pm10}  ·  เครื่องนี้ {own_pm25}"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "kit_home",
+       "x": 232,
+       "y": 4,
+       "w": 36,
+       "h": 36,
+       "bg": "#FFFFFF",
+       "bg_opa": 40,
+       "radius": 18,
+       "pressed_bg": "#FFFFFF",
+       "on_click": "home",
+       "children": [
+        {
+         "type": "text",
+         "x": 6,
+         "y": 6,
+         "font": "mdi.ttf",
+         "size": 24,
+         "color": "#FFFFFF",
+         "text": "󰋜"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "kit_cfg",
+       "x": 274,
+       "y": 4,
+       "w": 36,
+       "h": 36,
+       "bg": "#FFFFFF",
+       "bg_opa": 40,
+       "radius": 18,
+       "on_click": "settings",
+       "children": [
+        {
+         "type": "text",
+         "x": 6,
+         "y": 6,
+         "font": "mdi.ttf",
+         "size": 24,
+         "color": "#FFFFFF",
+         "text": "󰒓"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "kit_quiet",
+       "x": 146,
+       "y": 8,
+       "w": 82,
+       "h": 28,
+       "bg": "#E8241C",
+       "radius": 14,
+       "hidden": 1,
+       "when": [
+        {
+         "if": "pin==2",
+         "hidden": 0
+        }
+       ],
+       "children": [
+        {
+         "type": "text",
+         "x": 0,
+         "y": 3,
+         "w": 82,
+         "text_align": "center",
+         "font": "kanit500.ttf",
+         "size": 14,
+         "color": "#FFFFFF",
+         "text": "เงียบ {pin_age}"
+        }
+       ]
       }
      ]
     }
