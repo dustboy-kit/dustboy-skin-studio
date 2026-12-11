@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.5.0",
+ "version": "1.5.1",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -594,8 +594,7 @@
          "radius": 4,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 700,
-         "fade": 1
+         "blink_ms": 700
         },
         {
          "type": "box",
@@ -606,8 +605,7 @@
          "radius": 5,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 950,
-         "fade": 1
+         "blink_ms": 950
         },
         {
          "type": "box",
@@ -618,8 +616,7 @@
          "radius": 3,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 820,
-         "fade": 1
+         "blink_ms": 820
         },
         {
          "type": "box",
@@ -630,8 +627,7 @@
          "radius": 4,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 1100,
-         "fade": 1
+         "blink_ms": 1100
         },
         {
          "type": "box",
@@ -642,8 +638,7 @@
          "radius": 3,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 640,
-         "fade": 1
+         "blink_ms": 640
         },
         {
          "type": "box",
@@ -654,8 +649,7 @@
          "radius": 3,
          "bg": "#FFFFFF",
          "bg_opa": 200,
-         "blink_ms": 880,
-         "fade": 1
+         "blink_ms": 880
         },
         {
          "type": "text",
@@ -689,7 +683,7 @@
            "y": 8,
            "w": 100,
            "h": 100,
-           "src": "isense_face5.png",
+           "src": "isense_kid5.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -702,7 +696,7 @@
            "y": 0,
            "w": 100,
            "h": 100,
-           "src": "isense_face5.png",
+           "src": "isense_kid5.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -733,7 +727,7 @@
            "y": 8,
            "w": 100,
            "h": 100,
-           "src": "isense_face4.png",
+           "src": "isense_kid4.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -746,7 +740,7 @@
            "y": 0,
            "w": 100,
            "h": 100,
-           "src": "isense_face4.png",
+           "src": "isense_kid4.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -777,7 +771,7 @@
            "y": 8,
            "w": 100,
            "h": 100,
-           "src": "isense_face3.png",
+           "src": "isense_kid3.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -790,7 +784,7 @@
            "y": 0,
            "w": 100,
            "h": 100,
-           "src": "isense_face3.png",
+           "src": "isense_kid3.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -821,7 +815,7 @@
            "y": 8,
            "w": 100,
            "h": 100,
-           "src": "isense_face2.png",
+           "src": "isense_kid2.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -834,7 +828,7 @@
            "y": 0,
            "w": 100,
            "h": 100,
-           "src": "isense_face2.png",
+           "src": "isense_kid2.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -865,7 +859,7 @@
            "y": 8,
            "w": 100,
            "h": 100,
-           "src": "isense_face1.png",
+           "src": "isense_kid1.png",
            "flip": {
             "ms": 380,
             "n": 2,
@@ -878,7 +872,7 @@
            "y": 0,
            "w": 100,
            "h": 100,
-           "src": "isense_face1.png",
+           "src": "isense_kid1.png",
            "flip": {
             "ms": 380,
             "n": 2,
