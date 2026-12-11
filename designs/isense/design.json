@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.3.1",
+ "version": "1.3.2",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -604,7 +604,7 @@
        "font": "kanit400.ttf",
        "size": 12,
        "color": "#9AA3AD",
-       "text": "{device} ตรงนี้"
+       "text": "เครื่องนี้"
       }
      ]
     }
