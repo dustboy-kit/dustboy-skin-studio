@@ -49,6 +49,7 @@ print(f"skins/: {len(out)} designs")
 PY
 cat > "$OUT/index.html" <<'HTML'
 <!doctype html><meta charset="utf-8"><title>DustBoy Skin Studio</title>
+<script>if (location.search || location.hash) location.replace("studio/dist/" + location.search + location.hash);</script>
 <meta http-equiv="refresh" content="0; url=studio/dist/?view=gallery">
 <a href="studio/dist/?view=gallery">DustBoy Skin Studio: gallery</a>
 HTML
