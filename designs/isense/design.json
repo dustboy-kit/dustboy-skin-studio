@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.5.1",
+ "version": "1.5.2",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -659,7 +659,17 @@
          "font": "kanit600.ttf",
          "size": 18,
          "color": "#172326",
-         "text": "{pin}"
+         "text": "{pin}",
+         "when": [
+          {
+           "if": "pin_band==5",
+           "color": "#FFFFFF"
+          },
+          {
+           "if": "pin==2",
+           "color": "#FFFFFF"
+          }
+         ]
         },
         {
          "type": "box",
@@ -952,7 +962,17 @@
          "font": "kanit500.ttf",
          "size": 14,
          "color": "#172326",
-         "text": "PM10 {pin_pm10}  ·  เครื่องนี้ {own_pm25}"
+         "text": "PM10 {pin_pm10}  ·  เครื่องนี้ {own_pm25}",
+         "when": [
+          {
+           "if": "pin_band==5",
+           "color": "#FFFFFF"
+          },
+          {
+           "if": "pin==2",
+           "color": "#FFFFFF"
+          }
+         ]
         }
        ]
       },
@@ -963,10 +983,9 @@
        "y": 4,
        "w": 36,
        "h": 36,
-       "bg": "#FFFFFF",
-       "bg_opa": 40,
+       "bg": "#303132",
        "radius": 18,
-       "pressed_bg": "#FFFFFF",
+       "pressed_bg": "#C8CED6",
        "on_click": "home",
        "children": [
         {
@@ -976,7 +995,19 @@
          "font": "mdi.ttf",
          "size": 24,
          "color": "#FFFFFF",
-         "text": "󰋜"
+         "text": "󰋜",
+         "when": [
+          {
+           "if": "pin_kids",
+           "color": "#172326"
+          }
+         ]
+        }
+       ],
+       "when": [
+        {
+         "if": "pin_kids",
+         "bg": "#FFFFFF"
         }
        ]
       },
@@ -987,8 +1018,7 @@
        "y": 4,
        "w": 36,
        "h": 36,
-       "bg": "#FFFFFF",
-       "bg_opa": 40,
+       "bg": "#303132",
        "radius": 18,
        "on_click": "settings",
        "children": [
@@ -999,7 +1029,20 @@
          "font": "mdi.ttf",
          "size": 24,
          "color": "#FFFFFF",
-         "text": "󰒓"
+         "text": "󰒓",
+         "when": [
+          {
+           "if": "pin_kids",
+           "color": "#172326"
+          }
+         ]
+        }
+       ],
+       "pressed_bg": "#C8CED6",
+       "when": [
+        {
+         "if": "pin_kids",
+         "bg": "#FFFFFF"
         }
        ]
       },
