@@ -148,6 +148,7 @@ export const BOARD_FONTS: { size: number; crc: number; name: string }[] = [
   { size: 56236, crc: 0xfc261680, name: "Kanit 600" },
   { size: 2208, crc: 0xa9ab96d0, name: "MDI icons" },
   { size: 2568, crc: 0xaf0f7fc0, name: "MDI icons + bluetooth" },   // sdk/native_runtime.c 2026-12-03 (F00AF, F00B3)
+  { size: 2624, crc: 0xee03158c, name: "MDI icons + bluetooth + home" },   // sdk/native_runtime.c 2026-12-11 (F02DC)
 ];
 /** Names of fonts in a bundle that the board will refuse. */
 export function boardFontProblems(bundle: Uint8Array): string[] {

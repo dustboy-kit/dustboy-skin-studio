@@ -71,6 +71,7 @@ static const struct { uint32_t size, crc; const char *name; } known_fonts[] = {
   {  56236, 0xFC261680u, "Kanit 600" },
   {   2208, 0xA9AB96D0u, "MDI icons" },
   {   2568, 0xAF0F7FC0u, "MDI icons + bluetooth" },   /* 2026-12-03: adds F00AF, F00B3 */
+  {   2624, 0xEE03158Cu, "MDI icons + bluetooth + home" },   /* 2026-12-11: adds F02DC (home) */
 };
 static int font_known(const skin_asset_t *a) {
   for (unsigned i = 0; i < sizeof(known_fonts) / sizeof(known_fonts[0]); i++)
