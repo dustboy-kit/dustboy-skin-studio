@@ -1,6 +1,7 @@
 // The Flow stage's graph: pages, the wake word and Board settings as nodes, taps / the wake word / timeouts as
 // wires, the tidy layout, and the positions saved per design (Flow.tsx draws it).
 import type { Widget, Design } from "./lib/model";
+import { W, H } from "./lib/boards";
 
 export type Path = number[];
 export type FlowLink = { path: Path; target: string };   // target: "page:<id>" | "home" | "settings" | ""
@@ -37,6 +38,23 @@ export function tappables(d: Design, pi: number): [Path, Widget][] {
   });
   walk(d.pages[pi].widgets, [pi]);
   return out;
+}
+
+/** where a widget sits on its screen (board pixels): its x/y with align, summed over its parent boxes */
+export function rectOf(d: Design, path: Path): { x: number; y: number; w: number; h: number } | null {
+  let ws: Widget[] | undefined = d.pages[path[0]]?.widgets, px = 0, py = 0, pw = W, ph = H;
+  let r: { x: number; y: number; w: number; h: number } | null = null;
+  for (const i of path.slice(1)) {
+    const w: Widget | undefined = ws?.[i];
+    if (!w) return null;
+    const ww = w.w ?? 0, hh = w.h ?? 0, a = w.align ?? "top-left";
+    const col = a.startsWith("left") || a.endsWith("left") ? 0 : a.startsWith("right") || a.endsWith("right") ? 1 : 0.5;
+    const row = a.startsWith("top") ? 0 : a.startsWith("bottom") ? 1 : 0.5;
+    const ax = (pw - ww) * col, ay = (ph - hh) * row;
+    r = { x: px + ax + (w.x ?? 0), y: py + ay + (w.y ?? 0), w: ww, h: hh };
+    px = r.x; py = r.y; pw = ww; ph = hh; ws = w.children;
+  }
+  return r;
 }
 
 export const pageKey = (d: Design, i: number) => `page:${d.pages[i].id}`;
