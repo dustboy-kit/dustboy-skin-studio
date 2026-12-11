@@ -1,7 +1,7 @@
 {
  "abi": 1,
  "name": "isense",
- "version": "1.2.7",
+ "version": "1.3.0",
  "author": "DustBoy",
  "title": "i-Senses: the isense White screen",
  "sponsor_logos": 0,
@@ -398,6 +398,211 @@
        "size": 24,
        "text": "󰒓",
        "color": "#FFFFFF"
+      }
+     ]
+    },
+    {
+     "type": "box",
+     "id": "kit",
+     "x": 0,
+     "y": 0,
+     "w": 320,
+     "h": 240,
+     "bg": "#0A0B0C",
+     "hidden": 1,
+     "when": [
+      {
+       "if": "pin>=1",
+       "hidden": 0
+      }
+     ],
+     "children": [
+      {
+       "type": "box",
+       "id": "kit_dot",
+       "x": 12,
+       "y": 14,
+       "w": 12,
+       "h": 12,
+       "radius": 6,
+       "bg": "pin_band",
+       "when": [
+        {
+         "if": "pin==2",
+         "bg": "#5A6B80"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "kit_name",
+       "x": 30,
+       "y": 8,
+       "font": "kanit500.ttf",
+       "size": 16,
+       "color": "#FFFFFF",
+       "text": "{pin}"
+      },
+      {
+       "type": "box",
+       "id": "kit_cfg",
+       "x": 274,
+       "y": 4,
+       "w": 36,
+       "h": 36,
+       "bg": "#FFFFFF",
+       "bg_opa": 40,
+       "radius": 18,
+       "on_click": "settings",
+       "children": [
+        {
+         "type": "text",
+         "x": 6,
+         "y": 6,
+         "font": "mdi.ttf",
+         "size": 24,
+         "color": "#FFFFFF",
+         "text": "󰒓"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "id": "kit_quiet",
+       "x": 112,
+       "y": 8,
+       "w": 154,
+       "h": 28,
+       "bg": "#E8241C",
+       "radius": 14,
+       "hidden": 1,
+       "when": [
+        {
+         "if": "pin==2",
+         "hidden": 0
+        }
+       ],
+       "children": [
+        {
+         "type": "text",
+         "x": 0,
+         "y": 3,
+         "w": 154,
+         "text_align": "center",
+         "font": "kanit500.ttf",
+         "size": 14,
+         "color": "#FFFFFF",
+         "text": "Kit เงียบ · ค่าเมื่อ {pin_age}"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "kit_lbl",
+       "x": 12,
+       "y": 40,
+       "font": "kanit400.ttf",
+       "size": 13,
+       "color": "#9AA3AD",
+       "text": "PM2.5 · µg/m³ · Bluetooth · {pin_age} ที่แล้ว",
+       "when": [
+        {
+         "if": "pin==2",
+         "text": "ยังปักหมุดอยู่ · ถอดได้ในตั้งค่า"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "kit_pm",
+       "x": 10,
+       "y": 50,
+       "font": "kanit600.ttf",
+       "size": 88,
+       "color": "pin_band",
+       "text": "{pin_pm25}",
+       "when": [
+        {
+         "if": "pin==2",
+         "color": "#3A4250"
+        },
+        {
+         "if": "pin_nodata",
+         "text": "--",
+         "color": "#5A6B80"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "id": "kit_band",
+       "x": 190,
+       "y": 104,
+       "font": "kanit600.ttf",
+       "size": 24,
+       "color": "pin_band",
+       "text": "{pin_band_th}",
+       "when": [
+        {
+         "if": "pin==2",
+         "color": "#3A4250"
+        }
+       ]
+      },
+      {
+       "type": "box",
+       "x": 12,
+       "y": 176,
+       "w": 296,
+       "h": 1,
+       "bg": "#2A2F36"
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 184,
+       "font": "kanit600.ttf",
+       "size": 26,
+       "color": "#FFFFFF",
+       "text": "{pin_pm10}",
+       "when": [
+        {
+         "if": "pin==2",
+         "color": "#5A6B80"
+        }
+       ]
+      },
+      {
+       "type": "text",
+       "x": 12,
+       "y": 214,
+       "font": "kanit400.ttf",
+       "size": 12,
+       "color": "#9AA3AD",
+       "text": "PM10 · Kit"
+      },
+      {
+       "type": "text",
+       "id": "me_pm",
+       "x": 196,
+       "y": 184,
+       "w": 112,
+       "text_align": "right",
+       "font": "kanit600.ttf",
+       "size": 26,
+       "color": "own_band",
+       "text": "{own_pm25}"
+      },
+      {
+       "type": "text",
+       "x": 196,
+       "y": 214,
+       "w": 112,
+       "text_align": "right",
+       "font": "kanit400.ttf",
+       "size": 12,
+       "color": "#9AA3AD",
+       "text": "{device} ตรงนี้"
       }
      ]
     }

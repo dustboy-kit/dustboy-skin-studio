@@ -2,8 +2,9 @@
 // inspector can offer dropdowns instead of a JSON box. A rule is { if: "band>=4", color: "#CD0000", ... }.
 
 import { peerValues, type PeerSim } from "./fusion";
+import { PIN_DEFAULT, type PinSim } from "./pinSim";
 
-export type Subject = "band" | "pm25" | "pm10" | "pm1" | "temp" | "hum" | "hour" | "wifi" | "ble" | "peer" | "peer_pct" | "peer_rssi" | "peer_pm25" | "nodata";
+export type Subject = "band" | "pm25" | "pm10" | "pm1" | "temp" | "hum" | "hour" | "wifi" | "ble" | "peer" | "peer_pct" | "peer_rssi" | "peer_pm25" | "pin" | "pin_age" | "pin_pm25" | "own_pm25" | "nodata" | "pin_nodata";
 export type Op = "==" | "!=" | "<" | "<=" | ">" | ">=";
 export type Cond = { subj: Subject; op: Op; val: number };
 
@@ -21,7 +22,12 @@ export const SUBJECTS: { id: Subject; label: string }[] = [
   { id: "peer_pct", label: "Nearby closeness %" },
   { id: "peer_rssi", label: "Nearby signal dBm" },
   { id: "peer_pm25", label: "Nearby PM2.5" },
+  { id: "pin", label: "Pinned kit" },
+  { id: "pin_age", label: "Pinned kit: seconds since heard" },
+  { id: "pin_pm25", label: "Pinned kit PM2.5" },
+  { id: "own_pm25", label: "This board's own PM2.5" },
   { id: "nodata", label: "No reading" },
+  { id: "pin_nodata", label: "Pinned kit: no reading yet" },
 ];
 export const OPS: { id: Op; label: string }[] = [
   { id: "==", label: "=" }, { id: "!=", label: "≠" }, { id: "<", label: "<" },
@@ -29,6 +35,7 @@ export const OPS: { id: Op; label: string }[] = [
 ];
 export const WIFI_VALUES = [{ v: 1, label: "connected" }, { v: 0, label: "down" }, { v: 2, label: "hotspot" }];
 export const PEER_VALUES = [{ v: 3, label: "close, this is the left board" }, { v: 2, label: "close (fused)" }, { v: 1, label: "far" }, { v: 0, label: "none heard" }];
+export const PIN_VALUES = [{ v: 1, label: "pinned, heard" }, { v: 2, label: "pinned, silent 30 s" }, { v: 0, label: "no kit pinned" }];
 export const BLE_VALUES = [{ v: 0, label: "off" }, { v: 1, label: "on" }, { v: 2, label: "frame sent" }];
 
 /** what a rule can change (the keys the engine reads inside "when") */
@@ -47,18 +54,19 @@ export const PROPS: { id: string; label: string; kind: PropKind }[] = [
   { id: "border_w", label: "border width", kind: "number" },
 ];
 
-const SUBJ_RE = /^(band|wifi|ble|peer_pct|peer_rssi|peer_pm25|peer|pm25|pm10|pm1|temp|hour|hum)(==|!=|<=|>=|<|>)(-?\d+(?:\.\d+)?)$/;
+const SUBJ_RE = /^(band|wifi|ble|peer_pct|peer_rssi|peer_pm25|peer|pin_pm25|pin_age|pin|own_pm25|pm25|pm10|pm1|temp|hour|hum)(==|!=|<=|>=|<|>)(-?\d+(?:\.\d+)?)$/;
 
 /** parse a condition the way the engine does; null = not something the dropdowns can show */
 export function parseCond(s: unknown): Cond | null {
   if (typeof s !== "string") return null;
   if (s === "nodata") return { subj: "nodata", op: "==", val: 1 };
+  if (s === "pin_nodata") return { subj: "pin_nodata", op: "==", val: 1 };
   const m = SUBJ_RE.exec(s);
   return m ? { subj: m[1] as Subject, op: m[2] as Op, val: +m[3] } : null;
 }
 
 export function formatCond(c: Cond): string {
-  return c.subj === "nodata" ? "nodata" : `${c.subj}${c.op}${c.val}`;
+  return c.subj === "nodata" || c.subj === "pin_nodata" ? c.subj : `${c.subj}${c.op}${c.val}`;
 }
 
 /** a sensible starting value when the subject changes */
@@ -77,16 +85,22 @@ export function defaultCond(subj: Subject): Cond {
     case "peer_pct": return { subj, op: ">=", val: 50 };
     case "peer_rssi": return { subj, op: ">=", val: -60 };
     case "peer_pm25": return { subj, op: ">=", val: 75 };
+    case "pin": return { subj, op: ">=", val: 1 };
+    case "pin_age": return { subj, op: ">=", val: 60 };
+    case "pin_pm25": case "own_pm25": return { subj, op: ">=", val: 75 };
+    case "pin_nodata": return { subj, op: "==", val: 1 };
     default: return { subj: "nodata", op: "==", val: 1 };
   }
 }
 
-export type SimLike = { pm25: number; pm10: number; temp: number; hum: number; wifi: number; ble?: number; peer?: PeerSim; clock?: string; nodata?: boolean };
+export type SimLike = { pm25: number; pm10: number; temp: number; hum: number; wifi: number; ble?: number; peer?: PeerSim; pin?: PinSim; clock?: string; nodata?: boolean };
 
 /** is the condition true in the simulator right now (same rules as the engine) */
 export function holdsNow(c: Cond, sim: SimLike, limits: number[] = [15, 25, 37.5, 75]): boolean {
   const pm = sim.nodata ? NaN : sim.pm25;
   if (c.subj === "nodata") return Number.isNaN(pm);
+  const pin = sim.pin ?? PIN_DEFAULT, pinned = pin.state >= 1;   // as the board: values only while a kit is pinned
+  if (c.subj === "pin_nodata") return !pinned || Number.isNaN(pin.pm25);
   let lhs: number;
   switch (c.subj) {
     case "band": { if (Number.isNaN(pm)) { lhs = 0; break; } const i = limits.findIndex((l) => pm <= l); lhs = (i < 0 ? 4 : i) + 1; break; }
@@ -101,6 +115,10 @@ export function holdsNow(c: Cond, sim: SimLike, limits: number[] = [15, 25, 37.5
     case "peer_pct": lhs = peerValues(sim.peer).pct; break;
     case "peer_rssi": lhs = peerValues(sim.peer).rssi; break;
     case "peer_pm25": lhs = peerValues(sim.peer).pm25; break;
+    case "pin": lhs = pin.state; break;
+    case "pin_age": lhs = pinned ? pin.age : NaN; break;
+    case "pin_pm25": lhs = pinned ? pin.pm25 : NaN; break;
+    case "own_pm25": lhs = pm; break;
     default: lhs = sim.wifi;
   }
   if (Number.isNaN(lhs)) return c.op === "!=";

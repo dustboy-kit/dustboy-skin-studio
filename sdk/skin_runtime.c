@@ -178,7 +178,7 @@ EXPORT(skin_set_str) void skin_set_str(int key) {
   strbuf[NC28_STR_LEN - 1] = 0;
   if (strcmp(state.str[key], strbuf) == 0) return;
   strcpy(state.str[key], strbuf);
-  changed |= 1u << (16 + key);
+  changed |= NC28_DEP_STR(key);
 }
 
 EXPORT(skin_event) void skin_event(int ev) { if (inited) ui_event(ev); }

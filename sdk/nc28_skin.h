@@ -84,8 +84,17 @@ enum {
   NC28_K_PEER_RSSI = 13,  /* dBm, smoothed */
   NC28_K_PEER_PCT = 14,   /* closeness 0 (at the FAR reading) .. 100 (at the CLOSE reading) */
   NC28_K_PEER_PM25 = 15,  /* the peer's PM2.5, µg/m³ */
-  NC28_K_NUM_MAX = 16
+  /* the pinned kit (Settings > DustBoy nearby): no fusion, no closeness, only "this kit, big" */
+  NC28_K_PIN = 16,        /* 0 no kit pinned, 1 pinned and heard, 2 pinned but silent (not heard for 30 s) */
+  NC28_K_PIN_PM25 = 17,   /* its last PM2.5 (kept while it is silent; NaN before the first frame) */
+  NC28_K_PIN_PM10 = 18,   /* its last PM10 */
+  NC28_K_PIN_AGE = 19,    /* seconds since its last frame */
+  NC28_K_OWN_PM25 = 20,   /* this board's own PM2.5 (NC28_K_PM25 is the pinned kit's while one is pinned) */
+  NC28_K_NUM_MAX = 21
 };
+/* Change bits: a widget's deps and the runtime's "changed" mask. Numbers use bit = key (1..23), strings
+ * use bit 24 + key, so number keys can grow up to 23 without touching the strings. */
+#define NC28_DEP_STR(k) (1u << (24 + (k)))
 
 /* skin_set_str keys */
 enum {
@@ -93,7 +102,8 @@ enum {
   NC28_S_VERSION = 1,     /* firmware CalVer "v26.11.28-1830" */
   NC28_S_IP = 2,
   NC28_S_PEER = 3,        /* the peer's name, "DBK-173E5C" */
-  NC28_S_MAX = 4
+  NC28_S_PIN = 4,         /* the pinned kit's name, "" when none */
+  NC28_S_MAX = 5
 };
 #define NC28_STR_LEN 64
 
@@ -123,7 +133,7 @@ typedef struct {
 extern const char NC28_SKIN_INFO[];                 /* JSON: name, version, author */
 void ui_create(lv_obj_t *screen);                   /* build widgets once */
 void ui_update(const nc28_state_t *s, uint32_t changed); /* bit k set = key k changed (num);
-                                                       bit 16+k = string k changed */
+                                                       bit 24+k = string k changed */
 void ui_event(int ev);
 
 /* Provided by the runtime (sdk/skin_runtime.c). */

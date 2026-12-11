@@ -2,7 +2,7 @@
 // Only what the engine understands can be picked, so a rule cannot have a typo. "JSON" shows the raw list
 // for anything unusual; keys the builder does not know are kept as they are.
 import { useEffect, useState } from "react";
-import { SUBJECTS, OPS, WIFI_VALUES, BLE_VALUES, PEER_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
+import { SUBJECTS, OPS, WIFI_VALUES, BLE_VALUES, PEER_VALUES, PIN_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
 import { field, Num, Txt, ColorField, BAND_NAMES, I, Icon } from "./ui";
 
 import type { Rule, Widget, Design } from "./lib/model";
@@ -58,7 +58,7 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
           </> : <input aria-label="condition" className={`${small} min-w-0 flex-1 font-mono`} value={r.if ?? ""} onChange={(e) => setProp(i, "if", e.target.value)} title="not a condition the board knows: band, pm25, pm10, temp, hum, hour, wifi, nodata" />}
           <button className="shrink-0 rounded p-1 text-mute hover:bg-raise hover:text-bad" title="Remove this rule" onClick={() => put(rules.filter((_, k) => k !== i))}><Icon d={I.trash} className="size-3.5" /></button>
         </div>
-        {c && c.subj !== "nodata" && <div className="pl-[22px]">
+        {c && c.subj !== "nodata" && c.subj !== "pin_nodata" && <div className="pl-[22px]">
           {c.subj === "band" ? <select aria-label="band" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
             {c.val === 0 && <option value={0}>0 · no reading</option>}
             {BAND_NAMES.map((n, k) => <option key={k} value={k + 1}>{k + 1} · {n}</option>)}</select>
@@ -66,6 +66,8 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
             {WIFI_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
           : c.subj === "peer" ? <select aria-label="peer" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
             {PEER_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
+          : c.subj === "pin" ? <select aria-label="pin" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
+            {PIN_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
           : c.subj === "ble" ? <select aria-label="ble" className={`${small} w-full`} value={c.val} onChange={(e) => setCond(i, { ...c, val: +e.target.value })}>
             {BLE_VALUES.map((w) => <option key={w.v} value={w.v}>{w.label}</option>)}</select>
           : <Num v={c.val} on={(n) => setCond(i, { ...c, val: n ?? 0 })} />}
