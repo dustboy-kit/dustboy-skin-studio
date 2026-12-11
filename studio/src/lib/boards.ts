@@ -16,7 +16,7 @@ export type BoardProfile = {
 
 const ROOT = new URL("../../", location.href);
 const BUILTIN: BoardProfile[] = [   // used when boards/index.json cannot be read
-  { id: "nc28", name: "DustBoy NC28", label: "NC28 · 320×240 colour", studio: "skin", screen: { w: 320, h: 240 }, engine: { file: "dist/engine.skin.wasm", memory_pages: 32 }, starter: "classic" },
+  { id: "nc28", name: "DustBoy NC28", label: "NC28 · 320×240 colour", studio: "skin", screen: { w: 320, h: 240 }, engine: { file: "dist/engine.skin.wasm", memory_pages: 32 }, starter: "isense" },   // starter = the design the board has built in
   { id: "kit", name: "DustBoy Kit", label: "Kit · OLED 128×32", studio: "kit", screen: { w: 128, h: 32 } },
 ];
 

@@ -258,7 +258,7 @@ void nc28n_set_str(int key, const char *s) {
   if (strncmp(state.str[key], s, NC28_STR_LEN - 1) == 0) return;
   strncpy(state.str[key], s, NC28_STR_LEN - 1);
   state.str[key][NC28_STR_LEN - 1] = 0;
-  changed |= 1u << (16 + key);
+  changed |= NC28_DEP_STR(key);
 }
 void nc28n_event(int ev) { if (g_loaded) ui_event(ev); }
 void nc28n_update(void) {

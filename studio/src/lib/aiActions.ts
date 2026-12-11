@@ -5,6 +5,7 @@
 import { isObj, type Design, type Page, type Widget } from "./model";
 import type { SimState } from "./host";
 import { hasPeerArgs, peerFromArgs, peerSummary } from "./fusion";
+import { pinFromArgs } from "./pinSim";
 import { clone, freeId, getW, listAt, PRESETS, type Path } from "./designTree";
 import { validate } from "./validate";
 import { Peer } from "./peer.js";
@@ -229,6 +230,7 @@ export const ACTIONS: Record<string, Action> = {
     if (typeof a.device === "string") patch.device = a.device;
     const peer = hasPeerArgs(a) ? peerFromArgs(p.sim().peer, a) : undefined;
     if (peer) patch.peer = peer;
+    if (["pin", "pin_name", "pin_pm25", "pin_pm10", "pin_age"].some((k) => a[k] !== undefined)) patch.pin = pinFromArgs(a, p.sim().pin);
     p.setSim((s) => ({ ...s, ...patch })); await settle(250);
     const now = { ...p.sim(), ...patch };
     return { sim: { ...now, peer: undefined }, fusion: peerSummary(now.peer), page_shown: p.geom()?.[1] ?? null };

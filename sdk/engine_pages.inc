@@ -270,6 +270,8 @@ static void build(lv_obj_t *parent, int arr, int depth) {
     if (jstr(n, "bg", NULL) && !strcmp(jstr(n, "bg", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "color", NULL) && !strcmp(jstr(n, "color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (!strcmp(jstr(n, "bg", ""), "peer_band") || !strcmp(jstr(n, "color", ""), "peer_band")) b->deps |= 1u << NC28_K_PEER_PM25;
+    if (!strcmp(jstr(n, "bg", ""), "pin_band") || !strcmp(jstr(n, "color", ""), "pin_band")) b->deps |= 1u << NC28_K_PIN_PM25;
+    if (!strcmp(jstr(n, "bg", ""), "own_band") || !strcmp(jstr(n, "color", ""), "own_band")) b->deps |= 1u << NC28_K_OWN_PM25;
     if (jstr(n, "border_color", NULL) && !strcmp(jstr(n, "border_color", ""), "band")) b->deps |= 1u << NC28_K_PM25;
     if (jstr(n, "by", NULL)) { int k = slide_key(jstr(n, "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }
     if (jget(n, "slide") >= 0) { int k = slide_key(jstr(jget(n, "slide"), "by", "pm25")); if (k >= 0) b->deps |= 1u << k; }

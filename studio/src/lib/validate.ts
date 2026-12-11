@@ -22,7 +22,8 @@ const RANGE: Record<string, [number, number]> = {
   typing_repeat_ms: [0, 60000], start: [0, 360], end: [0, 360], arc_w: [1, 100], rounded: [0, 1], value: [0, 1], max: [1, 10000], speed: [2, 20], density: [0, 1], trail: [2, 16], timeout_ms: [0, 600000], abi: [1, 1],
 };
 const ALIGN = ["top-left", "top-mid", "top-right", "left-mid", "center", "right-mid", "bottom-left", "bottom-mid", "bottom-right"];
-const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version", "peer", "peer_rssi", "peer_pct", "peer_pm25", "peer_band_th", "peer_band_en"];
+const PLACEHOLDERS = ["pm25", "pm10", "pm1", "temp", "temp.1", "hum", "band", "band_en", "band_th", "clock", "time", "countdown", "device", "ip", "rssi", "version", "peer", "peer_rssi", "peer_pct", "peer_pm25", "peer_band_th", "peer_band_en",
+  "pin", "pin_pm25", "pin_pm10", "pin_age", "pin_band_th", "pin_band_en", "own_pm25", "own_band_th", "own_band_en"];
 export const LIMITS = { pages: 12, widgets: 400, depth: 8, rain: 4, moving: 64, text: 32768 };
 
 function near(word: string, options: string[]): string | null {   // a typo of a known name? (edit distance <= 2)
@@ -66,9 +67,9 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
     if (COLOR_KEYS.has(k) && typeof v === "string") color([...path, k], v);
   };
   const color = (path: Problem["path"], v: string) => {
-    if (/^#[0-9a-fA-F]{6}$/.test(v) || v === "band" || v === "peer_band" || /^band[1-5]$/.test(v)) return;
+    if (/^#[0-9a-fA-F]{6}$/.test(v) || v === "band" || v === "peer_band" || v === "pin_band" || v === "own_band" || /^band[1-5]$/.test(v)) return;
     if (v.startsWith("$")) { if (palette && !(v.slice(1) in palette)) err(path, `no colour "${v.slice(1)}" in the palette`); return; }
-    err(path, `"${v}" is not a colour: use #RRGGBB, band, band1…band5, peer_band or $name`);
+    err(path, `"${v}" is not a colour: use #RRGGBB, band, band1…band5, peer_band, pin_band, own_band or $name`);
   };
   const placeholders = (path: Problem["path"], text: string) => {
     for (const m of text.matchAll(/\{([^{}]{1,16})\}/g)) if (!PLACEHOLDERS.includes(m[1])) {
@@ -111,7 +112,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
         const rp = [...path, "when", i];
         if (!isObj(r)) { err(rp, "a rule must be a map (if: …)"); return; }
         if (typeof r.if !== "string") err(rp, "a rule needs if: (band>=4, pm25>=75, wifi==0, nodata…)");
-        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble, peer, peer_pct, peer_rssi, peer_pm25 with == != < <= > >=, or nodata)`);
+        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble, peer, peer_pct, peer_rssi, peer_pm25, pin, pin_age, pin_pm25, own_pm25 with == != < <= > >=, or nodata / pin_nodata)`);
         if (typeof r.blink_ms === "number" && r.blink_ms > 0 && !(typeof w.blink_ms === "number" && w.blink_ms > 0)) counts.moving++;
         for (const [k, v] of Object.entries(r)) {
           if (!RULE_KEYS.includes(k)) { unknownKey(rp, k, RULE_KEYS, "a rule"); continue; }

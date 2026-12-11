@@ -39,7 +39,7 @@
  {
   "name": "isense",
   "title": "i-Senses",
-  "desc": "The isense White screen: a face for the air, the big PM2.5 number, the colour bar.",
+  "desc": "The isense White screen: a face for the air, the big PM2.5 number, the colour bar. A kit pinned in Settings shows big instead.",
   "tags": [
    "original",
    "dark"

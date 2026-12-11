@@ -3,15 +3,17 @@
 import { checkSkin, LIMITS } from "./skinfile";
 import SkinWorker from "./skin.worker.ts?worker";
 
-export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11, PEER: 12, PEER_RSSI: 13, PEER_PCT: 14, PEER_PM25: 15 } as const;
+export const K = { PM25: 1, PM10: 2, TEMP: 3, HUM: 4, WIFI: 5, AP_COUNTDOWN: 6, RSSI: 7, HOUR: 8, MINUTE: 9, PM1: 10, BLE: 11, PEER: 12, PEER_RSSI: 13, PEER_PCT: 14, PEER_PM25: 15, PIN: 16, PIN_PM25: 17, PIN_PM10: 18, PIN_AGE: 19, OWN_PM25: 20 } as const;
 import { simPm1 } from "./sim";
 import { W, H } from "./boards";
 export { simPm1 };
-export const S = { DEVICE: 0, VERSION: 1, IP: 2, PEER: 3 } as const;
+export const S = { DEVICE: 0, VERSION: 1, IP: 2, PEER: 3, PIN: 4 } as const;
 import { peerValues, type PeerSim } from "./fusion";
 export const EV = { HOME: 1, WAKE: 2 } as const;
 
-export type SimState = { pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; ble?: 0 | 1 | 2; peer?: PeerSim; countdown: number; clock: string; device: string; nodata: boolean };
+import { PIN_DEFAULT, type PinSim } from "./pinSim";
+export { PIN_DEFAULT, type PinSim };
+export type SimState = { pin?: PinSim; pm25: number; pm10: number; temp: number; hum: number; wifi: 0 | 1 | 2; ble?: 0 | 1 | 2; peer?: PeerSim; countdown: number; clock: string; device: string; nodata: boolean };
 import type { Frame, FromWorker } from "./messages";
 export type { Frame };
 export type Ready = { info: Record<string, string>; initMs: number; assets: { name: string; size: number }[] };
@@ -19,8 +21,11 @@ export type Ready = { info: Record<string, string>; initMs: number; assets: { na
 export function simValues(s: SimState): [number, number][] {
   const m = /^(\d{1,2}):(\d{2})$/.exec(s.clock.trim());
   const now = new Date();
+  const pin = s.pin ?? PIN_DEFAULT, pinned = pin.state >= 1;
   return [
-    [K.PM25, s.nodata ? NaN : s.pm25], [K.PM10, s.nodata ? NaN : s.pm10], [K.PM1, s.nodata ? NaN : simPm1(s.pm25)], [K.TEMP, s.nodata ? NaN : s.temp], [K.HUM, s.nodata ? NaN : s.hum],
+    // like the board: while a kit is pinned, PM2.5 is the kit's (13_skin.yml shown_pm_2_5); own_pm25 is always this board's
+    [K.PM25, pinned ? pin.pm25 : s.nodata ? NaN : s.pm25], [K.OWN_PM25, s.nodata ? NaN : s.pm25],
+    [K.PIN, pin.state], [K.PIN_PM25, pinned ? pin.pm25 : NaN], [K.PIN_PM10, pinned ? pin.pm10 : NaN], [K.PIN_AGE, pinned ? pin.age : NaN], [K.PM10, s.nodata ? NaN : s.pm10], [K.PM1, s.nodata ? NaN : simPm1(s.pm25)], [K.TEMP, s.nodata ? NaN : s.temp], [K.HUM, s.nodata ? NaN : s.hum],
     [K.WIFI, s.wifi], [K.BLE, s.ble ?? 1], [K.AP_COUNTDOWN, s.countdown], [K.RSSI, -55],
     [K.HOUR, m ? +m[1] : now.getHours()], [K.MINUTE, m ? +m[2] : now.getMinutes()],
     ...(() => { const pv = peerValues(s.peer); return [[K.PEER, pv.state], [K.PEER_RSSI, pv.rssi], [K.PEER_PCT, pv.pct], [K.PEER_PM25, pv.pm25]] as [number, number][]; })(),
@@ -101,6 +106,7 @@ export class SkinHost {
     this.send({ t: "str", k: S.DEVICE, s: s.device });
     this.send({ t: "str", k: S.VERSION, s: "v-studio" });
     this.send({ t: "str", k: S.PEER, s: peerValues(s.peer).name });
+    this.send({ t: "str", k: S.PIN, s: (s.pin?.state ?? 0) >= 1 ? s.pin!.name : "" });
   }
   event(ev: number) { this.send({ t: "event", ev }); }
   page(i: number) { this.send({ t: "page", i }); }

@@ -6,11 +6,12 @@
 //   +text x=214 y=40 size=15 font=kanit600 color=#00FE67 text="AI"   add (in=@16 inside a box, at=N its place)
 //   -@20                                delete
 //   @9 front · @9 back · @9 at=3        drawing order (front = drawn last, on top)
-//   sim pm25=80 wifi=0 · sim preset=Moderate · sim peer=close peer_pm25=60 (fusion) · page 1 · pageset bg=#101010 · design version=1.0.2 palette.ink=#172326
+//   sim pm25=80 wifi=0 · sim preset=Moderate · sim peer=close peer_pm25=60 (fusion) · sim pin=1|2|0 pin_name=Kit-07 pin_pm25=31 pin_age=45 (pinned kit) · page 1 · pageset bg=#101010 · design version=1.0.2 palette.ink=#172326
 //   undo · redo (a script of their own)   # comment
 import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
 import { hasPeerArgs, peerFromArgs } from "./fusion";
+import { pinFromArgs } from "./pinSim";
 import { clone, getW, PRESETS, type Path } from "./designTree";
 import { pageRefs } from "./snapshot";
 
@@ -121,6 +122,7 @@ export function runScript(src: string, d0: Design, page0: number): ScriptResult 
         if (a.nodata !== undefined) patch.nodata = a.nodata === true || a.nodata === 1;
         if (typeof a.clock === "string") patch.clock = a.clock;
         if (typeof a.device === "string") patch.device = a.device;
+        if (["pin", "pin_name", "pin_pm25", "pin_pm10", "pin_age"].some((k) => a[k] !== undefined)) patch.pin = pinFromArgs(a);
         if (hasPeerArgs(a)) { peerFromArgs(undefined, a); res.peer = { ...(res.peer ?? {}), ...a }; }   // throws on a bad value
         Object.assign(res.sim, patch); return note(true, `sim ${[...Object.keys(patch), ...(hasPeerArgs(a) ? ["peer"] : [])].join(",")}`);
       }

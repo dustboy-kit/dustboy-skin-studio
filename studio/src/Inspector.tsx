@@ -2,6 +2,7 @@
 // simulated sensor values.
 import type { Design } from "./lib/model";
 import FusionPanel from "./FusionPanel";
+import { PIN_DEFAULT } from "./lib/pinSim";
 import { KIND } from "./lib/skinfile";
 import { getW } from "./lib/designTree";
 import { I, Icon, field, Row, Num, BAND_DEFAULT, BAND_NAMES, ColorField, Txt, Btn, Section } from "./ui";
@@ -109,6 +110,7 @@ export default function Inspector({ s, design }: { s: Studio; design: Design }) 
       {([["pm25", "PM2.5", 200, 1], ["pm10", "PM10", 250, 1], ["temp", "Temp °C", 45, 0.1], ["hum", "Humidity", 100, 1]] as const).map(([k, l, max, st]) =>
         <Row key={k} label={l}><div className="flex items-center gap-2"><input type="range" min={0} max={max} step={st} value={sim[k]} onChange={(e) => setSim({ ...sim, [k]: +e.target.value, nodata: false })} className="w-full" /><span className="num w-9 text-right">{sim[k]}</span></div></Row>)}
       <Row label="Wi-Fi"><select className={field} value={sim.wifi} onChange={(e) => setSim({ ...sim, wifi: +e.target.value as 0 | 1 | 2 })}><option value={1}>connected</option><option value={0}>down (countdown)</option><option value={2}>hotspot</option></select></Row>
+      <Row label="Pinned kit"><select className={field} value={sim.pin?.state ?? 0} onChange={(e) => setSim({ ...sim, pin: { ...(sim.pin ?? PIN_DEFAULT), state: +e.target.value as 0 | 1 | 2 } })}><option value={0}>none</option><option value={1}>heard</option><option value={2}>silent 30 s</option></select></Row>
       <Row label="BLE"><select className={field} value={sim.ble ?? 1} onChange={(e) => setSim({ ...sim, ble: +e.target.value as 0 | 1 | 2 })}><option value={0}>off</option><option value={1}>on</option><option value={2}>frame sent</option></select></Row>
       <FusionPanel sim={sim} setSim={setSim} />
       <div className="grid grid-cols-2 gap-2"><Row compact label="clock"><Txt v={sim.clock} on={(v) => setSim({ ...sim, clock: v ?? "" })} ph="live" /></Row><Row compact label="device"><Txt v={sim.device} on={(v) => setSim({ ...sim, device: v ?? "" })} /></Row></div>

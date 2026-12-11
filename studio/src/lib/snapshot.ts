@@ -10,6 +10,7 @@
 import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
 import { peerValues } from "./fusion";
+import { PIN_DEFAULT } from "./pinSim";
 import { simPm1 } from "./sim";
 import { flatten, getW, type Path } from "./designTree";
 import { holdsNow, parseCond } from "./rules";
@@ -38,7 +39,7 @@ export function effective(w: Widget, d: Design, s: SimState): Widget {
 }
 /** a text template the way the engine fills it ({pm25} {clock} {band_th} ...) */
 export function fillText(t: string, d: Design, s: SimState): string {
-  const b = bandOf(d, s), nd = s.nodata;
+  const b = bandOf(d, s), nd = s.nodata, pin = s.pin ?? PIN_DEFAULT, pinned = pin.state >= 1;
   const num = (v: number, dec = false) => (nd || Number.isNaN(v) ? "-" : dec ? (Math.round(v * 10) / 10).toFixed(1) : String(Math.round(v)));
   return t.replace(/\{([a-z0-9_.]{1,16})\}/g, (m, k: string) => {
     switch (k) {
@@ -60,6 +61,16 @@ export function fillText(t: string, d: Design, s: SimState): string {
       case "peer_rssi": { const v = peerValues(s.peer).rssi; return Number.isNaN(v) ? "-" : String(v); }
       case "peer_pct": { const v = peerValues(s.peer).pct; return Number.isNaN(v) ? "-" : String(v); }
       case "peer_pm25": { const v = peerValues(s.peer).pm25; return Number.isNaN(v) ? "-" : String(Math.round(v)); }
+      case "pin": return pinned ? pin.name : "";
+      case "pin_pm25": return pinned && !Number.isNaN(pin.pm25) ? String(Math.round(pin.pm25)) : "-";
+      case "pin_pm10": return pinned && !Number.isNaN(pin.pm10) ? String(Math.round(pin.pm10)) : "-";
+      case "pin_age": return pinned ? `${Math.floor(pin.age / 60)}:${String(Math.floor(pin.age % 60)).padStart(2, "0")}` : "-";
+      case "own_pm25": return num(s.pm25);
+      case "pin_band_th": case "pin_band_en": case "own_band_th": case "own_band_en": {
+        const v = k.startsWith("pin") ? (pinned ? pin.pm25 : NaN) : nd ? NaN : s.pm25; if (Number.isNaN(v)) return "";
+        const lim = d.bands?.limits ?? [15, 25, 37.5, 75], i = lim.findIndex((l) => v <= l), pb = i < 0 ? 4 : i;
+        return k.endsWith("_th") ? (d.bands?.names_th ?? TH)[pb] ?? "" : (d.bands?.names_en ?? EN)[pb] ?? "";
+      }
       case "peer_band_th": case "peer_band_en": {
         const v = peerValues(s.peer).pm25; if (Number.isNaN(v)) return "";
         const lim = d.bands?.limits ?? [15, 25, 37.5, 75], i = lim.findIndex((l) => v <= l), pb = i < 0 ? 4 : i;
