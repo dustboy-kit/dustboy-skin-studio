@@ -33,6 +33,7 @@ static lv_align_t align_of(const char *a) {
  *                At most RAIN_MAX per design and RAIN_COLS x RAIN_ROWS letters each.
  * Only the page on screen moves; the rest of the design still redraws only when a value changes. */
 #define ANIM_TICK_MS 50
+#define FADE_STEP_MS 100   /* a "fade" changes its opacity at most this often (each step is a redraw) */
 #define ANIM_MAX 64   /* 32 until 2026-12-08: a two-screen fusion scene needs ~52 flip frames (+640 B of anims) */
 #define TYPE_CAP 192
 #define RAIN_MAX 4

@@ -15,7 +15,10 @@ static void anim_tick(lv_timer_t *t) {
       a->due = now + a->period - e % a->period;
       lv_obj_set_style_opa(b->o, (e / a->period) % a->hold == a->len ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
     } else if (a->kind == ANIM_BLINK && a->hold) {   /* "fade": 1 -> opacity breathes 255 .. 40 .. 255 every 2 x blink_ms */
-      a->due = now + ANIM_TICK_MS;
+      /* every step redraws the widget, and every redraw area costs ~3..4 ms on the board (software rotation):
+       * 6 fading dots stepping every 50 ms kept a kids view 80 % busy (2026-12-11). A step every FADE_STEP_MS
+       * at most, further apart while the screen is busy (the firmware's slow-down, as for rain). */
+      a->due = now + (uint32_t) FADE_STEP_MS * (uint32_t) rain_slow / 100;
       uint32_t ph = now % (2u * a->period);
       uint32_t k = ph < a->period ? a->period - ph : ph - a->period;   /* period at full, 0 at the dimmest */
       lv_obj_set_style_opa(b->o, (lv_opa_t) (40 + 215 * k / a->period), 0);

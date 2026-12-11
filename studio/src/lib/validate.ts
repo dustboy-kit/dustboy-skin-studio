@@ -112,7 +112,7 @@ export function validate(value: unknown, scope: "page" | "design", ctx: CheckCon
         const rp = [...path, "when", i];
         if (!isObj(r)) { err(rp, "a rule must be a map (if: …)"); return; }
         if (typeof r.if !== "string") err(rp, "a rule needs if: (band>=4, pm25>=75, wifi==0, nodata…)");
-        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble, peer, peer_pct, peer_rssi, peer_pm25, pin, pin_age, pin_pm25, own_pm25 with == != < <= > >=, or nodata / pin_nodata)`);
+        else if (!parseCond(r.if)) err([...rp, "if"], `the board does not know the condition "${r.if}": this rule never applies (band, pm25, pm10, pm1, temp, hum, hour, wifi, ble, peer, peer_pct, peer_rssi, peer_pm25, pin, pin_age, pin_pm25, pin_band, own_pm25 with == != < <= > >=, or nodata / pin_nodata / pin_kids)`);
         if (typeof r.blink_ms === "number" && r.blink_ms > 0 && !(typeof w.blink_ms === "number" && w.blink_ms > 0)) counts.moving++;
         for (const [k, v] of Object.entries(r)) {
           if (!RULE_KEYS.includes(k)) { unknownKey(rp, k, RULE_KEYS, "a rule"); continue; }

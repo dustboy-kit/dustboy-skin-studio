@@ -94,6 +94,8 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "peer_pm25", 9)) return 1u << NC28_K_PEER_PM25;
   if (!strncmp(c, "pin_pm25", 8) || !strcmp(c, "pin_nodata")) return 1u << NC28_K_PIN_PM25;
   if (!strncmp(c, "pin_age", 7)) return 1u << NC28_K_PIN_AGE;
+  if (!strncmp(c, "pin_band", 8)) return 1u << NC28_K_PIN_PM25;
+  if (!strcmp(c, "pin_kids")) return NC28_DEP_STR(NC28_S_PIN) | (1u << NC28_K_PIN);
   if (!strncmp(c, "pin", 3)) return 1u << NC28_K_PIN;
   if (!strncmp(c, "own_pm25", 8)) return 1u << NC28_K_OWN_PM25;
   if (!strncmp(c, "peer", 4)) return 1u << NC28_K_PEER;
@@ -104,12 +106,17 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
   return 0;
 }
-/* pin: "pin==1" (heard) "pin==2" (silent) "pin>=1" (pinned) "pin_age>=60" "pin_pm25>=75" "pin_nodata" "own_pm25>=75" */
+/* pin: "pin==1" (heard) "pin==2" (silent) "pin>=1" (pinned) "pin_age>=60" "pin_pm25>=75" "pin_nodata" "own_pm25>=75"
+ * "pin_band==3" (the pinned kit's band 1..5, 0 = no reading) "pin_kids" (the pinned sender is a DustBoy Kit: name DBK-...) */
 /* "band==2", "wifi!=1", "ble>=1", "peer==2", "peer_pct>=50", "pm25>=75", "nodata" */
 static int cond_true(const char *c) {
   if (!c) return 0;
   if (!strcmp(c, "nodata")) return isnan(st->num[NC28_K_PM25]);
   if (!strcmp(c, "pin_nodata")) return isnan(st->num[NC28_K_PIN_PM25]);   /* the pinned kit sent no PM2.5 yet */
+  if (!strcmp(c, "pin_kids")) {   /* Nat 2026-12-11: a DustBoy Kit (for kids) gets the playful look */
+    const char *nm = st->str[NC28_S_PIN];
+    return (nm[0] == 'D' || nm[0] == 'd') && (nm[1] == 'B' || nm[1] == 'b') && (nm[2] == 'K' || nm[2] == 'k');
+  }
   float lhs; int k = 0;
   if (!strncmp(c, "band", 4)) { lhs = (float) (cur_band() + 1); k = 4; }   /* bands are 1..5, 0 = no data */
   else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
@@ -119,6 +126,11 @@ static int cond_true(const char *c) {
   else if (!strncmp(c, "peer_pm25", 9)) { lhs = st->num[NC28_K_PEER_PM25]; k = 9; }
   else if (!strncmp(c, "pin_pm25", 8)) { lhs = st->num[NC28_K_PIN_PM25]; k = 8; }
   else if (!strncmp(c, "pin_age", 7)) { lhs = st->num[NC28_K_PIN_AGE]; k = 7; }
+  else if (!strncmp(c, "pin_band", 8)) {   /* 1..5, 0 = no reading */
+    float pp = st->num[NC28_K_PIN_PM25]; lhs = 0;
+    if (!isnan(pp)) { lhs = 5; for (int i = 0; i < 4; i++) if (pp <= band_lim[i]) { lhs = (float) (i + 1); break; } }
+    k = 8;
+  }
   else if (!strncmp(c, "pin", 3)) { lhs = isnan(st->num[NC28_K_PIN]) ? 0 : st->num[NC28_K_PIN]; k = 3; }   /* 0 none, 1 heard, 2 silent */
   else if (!strncmp(c, "own_pm25", 8)) { lhs = st->num[NC28_K_OWN_PM25]; k = 8; }
   else if (!strncmp(c, "peer", 4)) { lhs = isnan(st->num[NC28_K_PEER]) ? 0 : st->num[NC28_K_PEER]; k = 4; }   /* 0 none, 1 far, 2 close */
