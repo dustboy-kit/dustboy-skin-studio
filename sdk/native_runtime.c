@@ -251,7 +251,7 @@ void nc28n_set_num(int key, float v) {
   float old = state.num[key];
   if (old == v || (isnan(old) && isnan(v))) return;
   state.num[key] = v;
-  changed |= 1u << key;
+  changed |= NC28_DEP_NUM(key);
 }
 void nc28n_set_str(int key, const char *s) {
   state_init();

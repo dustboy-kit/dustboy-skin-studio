@@ -170,7 +170,7 @@ EXPORT(skin_set_num) void skin_set_num(int key, float v) {
   float old = state.num[key];
   if (old == v || (isnan(old) && isnan(v))) return;
   state.num[key] = v;
-  changed |= 1u << key;
+  changed |= NC28_DEP_NUM(key);
 }
 
 EXPORT(skin_set_str) void skin_set_str(int key) {

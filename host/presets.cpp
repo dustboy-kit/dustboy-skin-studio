@@ -13,6 +13,7 @@ const Preset kPresets[] = {
   {"06-home-wifi-countdown", 33, 46, 31.0f, 65, 0, 42, 23, 19, false},
   {"07a-home-ap-blink", 33, 46, 31.0f, 65, 2, 42, 23, 19, false},
   {"14-wake-word-hi", 33, 46, 31.0f, 65, 1, 42, 23, 19, true},
+  {"15-home-gas-wait", 33, 46, 31.0f, 65, 1, 42, 23, 19, false},   // CO2 / eCO2 / TVOC / AQI not read yet: "WAIT"
 };
 const int kPresetCount = sizeof(kPresets) / sizeof(kPresets[0]);
 
@@ -34,6 +35,13 @@ void apply_preset(SkinHost &h, const Preset &p) {
   h.set_str(NC28_S_VERSION, "v26.11.28-web");
   h.set_num(NC28_K_HOUR, (float) p.hour);
   h.set_num(NC28_K_MINUTE, (float) p.minute);
+  // gas: rises with the PM band so each preset looks plausible; none in the gas-wait preset
+  if (!strstr(p.id, "gas-wait")) {
+    h.set_num(NC28_K_CO2, 420.0f + p.pm25 * 6.0f);
+    h.set_num(NC28_K_ECO2, 450.0f + p.pm25 * 5.0f);
+    h.set_num(NC28_K_TVOC, 60.0f + p.pm25 * 3.0f);
+    h.set_num(NC28_K_AQI, p.pm25 <= 15 ? 1.0f : p.pm25 <= 25 ? 2.0f : p.pm25 <= 37.5f ? 3.0f : p.pm25 <= 75 ? 4.0f : 5.0f);
+  }
   h.event(p.wake ? NC28_EV_WAKE : NC28_EV_HOME);
 }
 }  // namespace nc28

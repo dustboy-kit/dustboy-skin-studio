@@ -94,6 +94,7 @@ export function CanvasStage({ s, design, ai }: { s: Studio; design: Design; ai?:
           {sw && <span className="size-2.5 rounded-full" style={{ background: sw }} />}{p.label}</button>;
       })}
       <button onClick={() => setSim({ ...sim, nodata: !sim.nodata })} className={`h-7 rounded-full border px-2.5 ${sim.nodata ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:text-ink"}`}>No data</button>
+      <button onClick={() => setSim({ ...sim, gasWait: !sim.gasWait })} title="CO2 / TVOC / AQI not read yet (sensor warming up): {co2} {tvoc} ... show WAIT" className={`h-7 rounded-full border px-2.5 ${sim.gasWait ? "border-ink/80 bg-raise text-ink" : "border-line text-mute hover:text-ink"}`}>Gas wait</button>
       <button onClick={() => { host.current.event(EV.WAKE); const w = design.pages.findIndex((p) => p.show_on === "wake"); if (w >= 0) setPage(w); }} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-mute hover:text-ink"><Icon d={I.wave} className="size-3.5" />Wake word</button>
     </div>
     </div>
