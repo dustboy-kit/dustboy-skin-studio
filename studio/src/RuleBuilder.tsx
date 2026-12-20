@@ -2,7 +2,7 @@
 // Only what the engine understands can be picked, so a rule cannot have a typo. "JSON" shows the raw list
 // for anything unusual; keys the builder does not know are kept as they are.
 import { useEffect, useState } from "react";
-import { SUBJECTS, OPS, WIFI_VALUES, BLE_VALUES, PEER_VALUES, PIN_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
+import { FLAGS, SUBJECTS, OPS, WIFI_VALUES, BLE_VALUES, PEER_VALUES, PIN_VALUES, PROPS, parseCond, formatCond, defaultCond, holdsNow, type Cond, type Subject, type Op, type SimLike } from "./lib/rules";
 import { field, Num, Txt, ColorField, BAND_NAMES, I, Icon } from "./ui";
 
 import type { Rule, Widget, Design } from "./lib/model";
@@ -53,7 +53,7 @@ export default function RuleBuilder({ when, onChange, widget, design, sim }: {
           {c ? <>
             <select aria-label="when" className={`${small} min-w-0 flex-1`} value={c.subj} onChange={(e) => setCond(i, defaultCond(e.target.value as Subject))}>
               {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}</select>
-            {c.subj !== "nodata" && <select aria-label="compare" className={`${small} w-11`} value={c.op} onChange={(e) => setCond(i, { ...c, op: e.target.value as Op })}>
+            {!FLAGS.has(c.subj) && <select aria-label="compare" className={`${small} w-11`} value={c.op} onChange={(e) => setCond(i, { ...c, op: e.target.value as Op })}>
               {OPS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>}
           </> : <input aria-label="condition" className={`${small} min-w-0 flex-1 font-mono`} value={r.if ?? ""} onChange={(e) => setProp(i, "if", e.target.value)} title="not a condition the board knows: band, pm25, pm10, temp, hum, hour, wifi, nodata" />}
           <button className="shrink-0 rounded p-1 text-mute hover:bg-raise hover:text-bad" title="Remove this rule" onClick={() => put(rules.filter((_, k) => k !== i))}><Icon d={I.trash} className="size-3.5" /></button>

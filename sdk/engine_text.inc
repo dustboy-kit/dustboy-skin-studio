@@ -82,6 +82,9 @@ static uint32_t deps_of_text(const char *t) {
   if (strstr(t, "{pin_pm10}")) d |= 1u << NC28_K_PIN_PM10;
   if (strstr(t, "{pin_age}")) d |= 1u << NC28_K_PIN_AGE;
   if (strstr(t, "{own_pm25}") || strstr(t, "{own_band")) d |= 1u << NC28_K_OWN_PM25;
+  if (strstr(t, "{co2}") || strstr(t, "{eco2}")) d |= 1u << NC28_K_CO2;   /* eCO2 shares CO2's change bit */
+  if (strstr(t, "{tvoc}")) d |= 1u << NC28_K_TVOC;
+  if (strstr(t, "{aqi}")) d |= 1u << NC28_K_AQI;
   return d;
 }
 static uint32_t deps_of_cond(const char *c) {
@@ -102,6 +105,9 @@ static uint32_t deps_of_cond(const char *c) {
   if (!strncmp(c, "temp", 4)) return 1u << NC28_K_TEMP;
   if (!strncmp(c, "hum", 3)) return 1u << NC28_K_HUM;
   if (!strncmp(c, "hour", 4)) return 1u << NC28_K_HOUR;
+  if (!strncmp(c, "co2", 3) || !strncmp(c, "eco2", 4)) return 1u << NC28_K_CO2;
+  if (!strncmp(c, "tvoc", 4)) return 1u << NC28_K_TVOC;
+  if (!strncmp(c, "aqi", 3)) return 1u << NC28_K_AQI;
   return 0;
 }
 /* pin: "pin==1" (heard) "pin==2" (silent) "pin>=1" (pinned) "pin_age>=60" "pin_pm25>=75" "pin_nodata" "own_pm25>=75" */
@@ -110,6 +116,11 @@ static int cond_true(const char *c) {
   if (!c) return 0;
   if (!strcmp(c, "nodata")) return isnan(st->num[NC28_K_PM25]);
   if (!strcmp(c, "pin_nodata")) return isnan(st->num[NC28_K_PIN_PM25]);   /* the pinned kit sent no PM2.5 yet */
+  /* gas: "co2_wait" "eco2_wait" "tvoc_wait" "aqi_wait" = no reading yet; "co2>=1000" "tvoc>=500" "aqi>=4" */
+  if (!strcmp(c, "co2_wait")) return isnan(st->num[NC28_K_CO2]);
+  if (!strcmp(c, "eco2_wait")) return isnan(st->num[NC28_K_ECO2]);
+  if (!strcmp(c, "tvoc_wait")) return isnan(st->num[NC28_K_TVOC]);
+  if (!strcmp(c, "aqi_wait")) return isnan(st->num[NC28_K_AQI]);
   float lhs; int k = 0;
   if (!strncmp(c, "band", 4)) { lhs = (float) (cur_band() + 1); k = 4; }   /* bands are 1..5, 0 = no data */
   else if (!strncmp(c, "wifi", 4)) { lhs = isnan(st->num[NC28_K_WIFI]) ? 1 : st->num[NC28_K_WIFI]; k = 4; }
@@ -128,6 +139,10 @@ static int cond_true(const char *c) {
   else if (!strncmp(c, "temp", 4)) { lhs = st->num[NC28_K_TEMP]; k = 4; }
   else if (!strncmp(c, "hour", 4)) { lhs = st->num[NC28_K_HOUR]; k = 4; }
   else if (!strncmp(c, "hum", 3)) { lhs = st->num[NC28_K_HUM]; k = 3; }
+  else if (!strncmp(c, "co2", 3)) { lhs = st->num[NC28_K_CO2]; k = 3; }
+  else if (!strncmp(c, "eco2", 4)) { lhs = st->num[NC28_K_ECO2]; k = 4; }
+  else if (!strncmp(c, "tvoc", 4)) { lhs = st->num[NC28_K_TVOC]; k = 4; }
+  else if (!strncmp(c, "aqi", 3)) { lhs = st->num[NC28_K_AQI]; k = 3; }
   else return 0;
   const char *o = c + k;
   int op; /* 0 == 1 != 2 < 3 <= 4 > 5 >= */
@@ -150,6 +165,7 @@ static int cond_true(const char *c) {
 /* template: {pm25} {pm10} {pm1} {temp} {temp.1} {hum} {rssi} {band} {band_th} {band_en} {clock} {device} {version} {ip}
    fusion: {peer} (name) {peer_rssi} {peer_pct} {peer_pm25} {peer_band_th} {peer_band_en}
    pinned kit: {pin} (name) {pin_pm25} {pin_pm10} {pin_age} ("0:45") {pin_band_th} {pin_band_en}; {own_pm25} {own_band_th} {own_band_en}
+   gas: {co2} {eco2} {tvoc} {aqi} ("WAIT" until the first reading)
    {clock}: the time online, the Wi-Fi countdown ("42s") offline, "AP" in AP mode.
    {time}: always the time (--:-- before it is set). {countdown}: "42s" / "AP" offline, empty online. */
 static void fmt_num(char *out, int cap, float v, int dec) {
@@ -175,6 +191,10 @@ static void render_text(const char *t, char *out, int cap) {
     else if (!strcmp(key, "temp.1")) fmt_num(buf, 64, v[NC28_K_TEMP], 1);
     else if (!strcmp(key, "hum")) fmt_num(buf, 64, v[NC28_K_HUM], 0);
     else if (!strcmp(key, "rssi")) fmt_num(buf, 64, v[NC28_K_RSSI], 0);
+    else if (!strcmp(key, "co2") || !strcmp(key, "eco2") || !strcmp(key, "tvoc") || !strcmp(key, "aqi")) {
+      float g = v[key[0] == 'c' ? NC28_K_CO2 : key[0] == 'e' ? NC28_K_ECO2 : key[0] == 't' ? NC28_K_TVOC : NC28_K_AQI];
+      if (isnan(g)) lv_snprintf(buf, 64, "WAIT"); else fmt_num(buf, 64, g, 0);   /* no reading yet (warm-up) */
+    }
     else if (!strcmp(key, "band")) lv_snprintf(buf, 64, "%d", b + 1);
     else if (!strcmp(key, "band_th")) lv_snprintf(buf, 64, "%s", b < 0 ? "" : band_th[b]);
     else if (!strcmp(key, "band_en")) lv_snprintf(buf, 64, "%s", b < 0 ? "" : band_en[b]);

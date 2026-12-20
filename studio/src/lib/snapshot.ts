@@ -11,7 +11,7 @@ import type { Design, Widget } from "./model";
 import type { SimState } from "./host";
 import { peerValues } from "./fusion";
 import { PIN_DEFAULT } from "./pinSim";
-import { simPm1 } from "./sim";
+import { simPm1, simGas, type Gas } from "./sim";
 import { flatten, getW, type Path } from "./designTree";
 import { holdsNow, parseCond } from "./rules";
 import { resolveColor } from "../ui";
@@ -66,6 +66,9 @@ export function fillText(t: string, d: Design, s: SimState): string {
       case "pin_pm10": return pinned && !Number.isNaN(pin.pm10) ? String(Math.round(pin.pm10)) : "-";
       case "pin_age": return pinned ? `${Math.floor(pin.age / 60)}:${String(Math.floor(pin.age % 60)).padStart(2, "0")}` : "-";
       case "own_pm25": return num(s.pm25);
+      case "co2": case "eco2": case "tvoc": case "aqi": {   // "WAIT" until the first reading, as the engine
+        const v = simGas(nd ? NaN : s.pm25, s.gasWait)[k as keyof Gas]; return Number.isNaN(v) ? "WAIT" : String(v);
+      }
       case "pin_band_th": case "pin_band_en": case "own_band_th": case "own_band_en": {
         const v = k.startsWith("pin") ? (pinned ? pin.pm25 : NaN) : nd ? NaN : s.pm25; if (Number.isNaN(v)) return "";
         const lim = d.bands?.limits ?? [15, 25, 37.5, 75], i = lim.findIndex((l) => v <= l), pb = i < 0 ? 4 : i;

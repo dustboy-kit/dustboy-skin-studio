@@ -90,11 +90,19 @@ enum {
   NC28_K_PIN_PM10 = 18,   /* its last PM10 */
   NC28_K_PIN_AGE = 19,    /* seconds since its last frame */
   NC28_K_OWN_PM25 = 20,   /* this board's own PM2.5 (NC28_K_PM25 is the pinned kit's while one is pinned) */
-  NC28_K_NUM_MAX = 21
+  /* gas (boards with an SCD4x + ENS160). NaN = no reading yet: the ENS160 sends nothing during its warm-up (3 min) and its
+   * first-hour start-up, and {co2} {eco2} {tvoc} {aqi} then show "WAIT" */
+  NC28_K_CO2 = 21,        /* ppm, measured (SCD4x) */
+  NC28_K_TVOC = 22,       /* ppb (ENS160) */
+  NC28_K_AQI = 23,        /* 1..5 (ENS160, UBA scale) */
+  NC28_K_ECO2 = 24,       /* ppm, estimated by the ENS160 (not a CO2 measurement); shares the CO2 change bit */
+  NC28_K_NUM_MAX = 25
 };
 /* Change bits: a widget's deps and the runtime's "changed" mask. Numbers use bit = key (1..23), strings
  * use bit 24 + key, so number keys can grow up to 23 without touching the strings. */
 #define NC28_DEP_STR(k) (1u << (24 + (k)))
+/* the change bit of number key k: eCO2 (key 24) would land on the first string bit, so it shares CO2's */
+#define NC28_DEP_NUM(k) ((k) == NC28_K_ECO2 ? (1u << NC28_K_CO2) : (1u << (k)))
 
 /* skin_set_str keys */
 enum {
@@ -118,7 +126,6 @@ enum {
   NC28_ACT_NONE = 0,
   NC28_ACT_SETTINGS = 1,  /* open the firmware's own Wi-Fi / settings page */
   NC28_ACT_CLICK = 2,     /* something tappable was pressed: play the click sound */
-  NC28_ACT_HOME = 3,      /* on_click "home" was tapped: the host drops a pinned kit (the person left its view) */
   NC28_ACT_HOME = 3,      /* on_click "home" was tapped: the host drops a pinned kit (the person left its view) */
 };
 
