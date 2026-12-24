@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><title>Agent · streaming to the Studio</title>
+<style>body{font:14px system-ui;background:#0E1116;color:#E6E8EB;margin:0;padding:16px}h1{font-size:16px;margin:0 0 8px}
+#log{height:80vh;overflow:auto;background:#151A21;border:1px solid #2B3340;border-radius:8px;padding:8px;font:12px ui-monospace,monospace}
+.me{color:#3BCCFF}.it{color:#9BE39B}.err{color:#FF7A6B}#st{color:#8E949A}</style>
+<h1>Agent → Studio <span id="st">connecting…</span></h1><div id="log"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const target = location.hash.slice(1), log = document.getElementById("log"), st = document.getElementById("st");
+const line = (cls, t) => { const d = document.createElement("div"); d.className = cls; d.textContent = new Date().toLocaleTimeString() + "  " + t; log.append(d); log.scrollTop = 1e9; };
+const C = ["#00BFF3", "#00A651", "#FDC04E", "#F26522", "#CD0000"];
+const peer = new Peer();
+peer.on("open", (me) => {
+  line("me", "I am " + me + ", calling " + target);
+  const conn = peer.connect(target, { reliable: true });
+  const send = (o) => { const s = JSON.stringify(o); line("me", "→ " + (s.length > 120 ? s.slice(0, 120) + "… (" + s.length + " B)" : s)); conn.send(s); };
+  conn.on("data", (d) => line("it", "← " + (typeof d === "string" ? d : JSON.stringify(d))));
+  conn.on("open", async () => {
+    st.textContent = "connected to " + target;
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    send({ op: "read_replies" }); await wait(800);
+    send({ op: "draw", text: "CLEAR #0B1020" }); await wait(800);
+    // stream the five CCDC bands as rising bars, one column of pixels per message
+    for (let x = 20; x < 300; x += 4) {
+      const band = Math.min(4, Math.floor((x - 20) / 56)), top = 200 - Math.round((x - 20) * 0.55), px = [];
+      for (let y = top; y < 200; y += 2) for (let dx = 0; dx < 3; dx++) px.push([x + dx, y, C[band]]);
+      send({ op: "draw", text: "PIXELS " + JSON.stringify(px) }); await wait(120);
+    }
+    send({ op: "say", text: "HELLO" }); await wait(800);
+    line("me", "done. Leave it, or reload this page to stream again.");
+  });
+  conn.on("error", (e) => line("err", "error " + e));
+});
+peer.on("error", (e) => {
+  if (String(e.type) === "peer-unavailable") { st.textContent = "waiting for the Studio…"; line("err", "Studio not there yet, trying again in 2 s"); setTimeout(() => location.reload(), 2000); return; }
+  st.textContent = "error"; line("err", String(e));
+});
+</script>
